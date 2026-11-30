@@ -258,22 +258,6 @@ class OverlappedHandwritingRecognizer(
         segCache.clear()
     }
 
-    /**
-     * 窗口滑窗：头部裁剪 k 笔后调用。段缓存 key 平移（(j,i)→(j-k,i-k)），
-     * 被裁笔画之外的段全部复用，无需重新推理。
-     */
-    fun onStrokesTrimmed(k: Int) {
-        if (k <= 0) return
-        val shifted = HashMap<Long, List<HandwritingCandidate>>()
-        for ((key, candidates) in segCache) {
-            val j = (key / 1000L).toInt()
-            val i = (key % 1000L).toInt()
-            if (i > k) shifted[(j - k).toLong() * 1000L + (i - k)] = candidates
-        }
-        segCache.clear()
-        segCache.putAll(shifted)
-    }
-
     private fun segmentCandidates(
         j: Int,
         i: Int,
