@@ -209,7 +209,11 @@ class AsrInferenceService : Service() {
                         wholeSentence = wholeSentence,
                         // 中文流式 + 二次校正：第二遍改的字要过九键词组模型（没装模型时照旧整句采用第二遍）。
                         gate = if (selection.first != null && selection.secondDir != null && selection.recognitionLanguage == "zh")
-                            com.kingzcheung.xime.speech.SecondPassGate.forFiles(filesDir) else null) },
+                            com.kingzcheung.xime.speech.SecondPassGate.forFiles(filesDir) else null,
+                        // 极速版：说话中的字一个一个出（不改文字，只改节奏）。
+                        pace = true,
+                        // 极速版：接着说话时不回头改上一段，结束时一起改。
+                        holdLateCorrections = true) },
                     owner = callback.asBinder(), isActive = { generation.get() == token })
                 val readyAt = SystemClock.elapsedRealtime()
                 val modelState = if (constructed) "loaded" else if (ready) "resident" else "superseded"
