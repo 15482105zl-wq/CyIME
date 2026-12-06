@@ -559,8 +559,12 @@ fun CandidateBar(
     val stripRowHeight = LocalPreeditStripRow.current / LocalCandidateBarScale.current
     val stripInRow = stripRowHeight > 0.dp && previewPrefs.preeditStyle == SettingsPreferences.PREEDIT_STYLE_STRIP
     // 中缝从候选行开始，避免居中的短拼音被整段挖掉，点击拼音也不能穿到宿主。
+    // 只在这一行有字（拼音、点开的编辑条）时这样；没在打字时这一行是空的，跟着候选栏一起挖开，
+    // 不然空闲时一条底色横跨中缝（#848）。行高照留，键盘不跳。
+    val stripHoldsText = stripRowHeight > 0.dp && ((stripInRow && pinyinTabMode) || inlinePreeditEditor != null)
     val stripHeightPx = with(LocalDensity.current) { stripRowHeight.roundToPx().toFloat() }
-    SideEffect { splitGap?.reportBarTop(if (splitGapX != null) barTopInWindow?.plus(stripHeightPx) else null) }
+    val gapTopInsetPx = if (stripHoldsText) stripHeightPx else 0f
+    SideEffect { splitGap?.reportBarTop(if (splitGapX != null) barTopInWindow?.plus(gapTopInsetPx) else null) }
     // 「拼音显示声调」（11-20）：按高亮候选的读音给拼音标调，只改这里画出来的字，上屏和编辑还是原来的字母。
     val toneData = LocalPreeditToneData.current
     val toneCandidate = (state as? CandidateBarState.ChineseCandidates)?.let { it.candidates.getOrNull(it.highlightIndex) }
@@ -580,7 +584,7 @@ fun CandidateBar(
                 barDragOrigin = dragSpace.point(it)
             }
             .shiftDragOverlay({ barDragOrigin }, protectedVisuals.accentColor)
-            .clipSplitGapColumn(splitGapX, splitGap, stripHeightPx) { barOrigin }
+            .clipSplitGapColumn(splitGapX, splitGap, gapTopInsetPx) { barOrigin }
             .background(if (glassEnabled) Color.Transparent else protectedVisuals.backgroundColor)
             .then(if (stripBoost > 0f) Modifier.glassStripBoost(stripBoost) else Modifier)
             // Glass rails inherit the keyboard background; only individual controls get a material.
