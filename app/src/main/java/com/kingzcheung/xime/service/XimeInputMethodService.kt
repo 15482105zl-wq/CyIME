@@ -5550,7 +5550,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             val transformed = candidateTransform.transformFor(result)
             val shown = (transformed?.let { result.copy(candidates = it.candidates.toTypedArray()) } ?: result).let {
                 it.copy(preeditText = com.kingzcheung.xime.rime.editablePreeditText(
-                    it.preeditText, uiState.value.currentSchemaId, it.isAsciiMode))
+                    it.preeditText, uiState.value.currentSchemaId, it.isAsciiMode, it.inputText))
             }
             withContext(Dispatchers.Main) {
                 if (seq != glidePreviewSequence || session != uiState.value.inputSessionId ||

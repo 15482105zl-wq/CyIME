@@ -236,7 +236,7 @@ internal class ImeSessionController(private val service: XimeInputMethodService)
             isComposing = inputText.isNotEmpty()
         }
 
-        displayText = com.kingzcheung.xime.rime.editablePreeditText(displayText, service.uiState.value.currentSchemaId, isAsciiMode)
+        displayText = com.kingzcheung.xime.rime.editablePreeditText(displayText, service.uiState.value.currentSchemaId, isAsciiMode, inputText)
         // 用户开始实际输入时，清除候选栏中残留的 inline suggestions
         if (displayText.isNotEmpty() || displayCandidates.isNotEmpty()) {
             service.dismissInlineSuggestions()
@@ -395,7 +395,7 @@ internal class ImeSessionController(private val service: XimeInputMethodService)
             isComposing = result.inputText.isNotEmpty()
         }
 
-        displayText = com.kingzcheung.xime.rime.editablePreeditText(displayText, service.uiState.value.currentSchemaId, isAsciiMode)
+        displayText = com.kingzcheung.xime.rime.editablePreeditText(displayText, service.uiState.value.currentSchemaId, isAsciiMode, result.inputText)
         // 用户开始实际输入时，清除候选栏中残留的 inline suggestions
         if (displayText.isNotEmpty() || displayCandidates.isNotEmpty()) {
             service.dismissInlineSuggestions()

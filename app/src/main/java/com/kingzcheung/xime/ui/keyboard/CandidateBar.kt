@@ -161,7 +161,6 @@ data class CandidateBarVisuals(
     val opaqueComments: Boolean = false,
     val textShadow: androidx.compose.ui.graphics.Shadow? = null,
     val glassControlBackground: Color? = null,
-    val preservePreeditSeparators: Boolean = false,
 )
 
 private val NoSentenceSelection: androidx.compose.runtime.State<com.kingzcheung.xime.service.SentenceEditSession?> =
@@ -2370,9 +2369,9 @@ internal fun PreeditLabel(text: String, visuals: CandidateBarVisuals,
         .then(if (onEdit != null) tap.record().clickable(role = Role.Button,
             onClickLabel = "编辑拼音", onClick = { onEdit(tap.lettersBefore(slop)) }) else Modifier),
         contentAlignment = Alignment.CenterStart) {
-        // 九键编码已区分自动空格和手动分词，气泡里不要再合并成同一种符号。
-        val shownText = if (onEdit != null && !visuals.preservePreeditSeparators)
-            com.kingzcheung.xime.rime.pinyinPreviewText(text) else text
+        // 编码已区分自动分割（空格）和手动分词号（'），九键见 t9MarkedPreedit、字母键盘见 editablePreeditText；
+        // 气泡里不要再合并成同一种符号（用户 12-06）。
+        val shownText = text
         val caretAlpha = preeditCaretAlpha(!hidden && com.kingzcheung.xime.service.PREEDIT_CARET in shownText)
         // 折行时在隔音符后面垫零宽空格：tou'ming'du 整串没有空格，不垫就只能从音节中间断开。
         val displayText = if (maxLines > 1) shownText.replace("'", "'\u200B") else shownText

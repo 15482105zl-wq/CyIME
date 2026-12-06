@@ -101,6 +101,9 @@ class PinyinEditBufferTest {
         assertEquals("ni'hao", editablePreeditText("ni hao", "double_pinyin_flypy", false))
         assertEquals("ni hao", editablePreeditText("ni hao", "double_pinyin_flypy", true))
         assertEquals("ni hao", editablePreeditText("ni hao", "english", false))
+        // 带原始输入时按它分自动、手动（12-06）：自动是空格，手动是 '。
+        assertEquals("ni hao", editablePreeditText("ni hao", "rime_ice", false, "nihao"))
+        assertEquals("xi'an", editablePreeditText("xi an", "rime_ice", false, "xi'an"))
     }
 
     @Test fun nineKeyCaretInsideTheReadingMapsToTheKeysBeforeIt() {
@@ -214,5 +217,20 @@ class PinyinEditBufferTest {
     @Test fun backspaceDeletesManualSeparatorButNeverAnAutomaticBreak() {
         assertEquals("94338462" to 3, editT9Keys("zhe'duima", 4, "delete"))
         assertEquals("9433862" to 5, editT9Keys("zheduima", 6, "delete"))
+    }
+
+    /** 字母键盘的气泡同样：按原始输入里手动 ' 的位置分，自动分割画空格（12-06）。 */
+    @Test fun letterLayoutPreeditMarksManualSeparatorsFromTheInput() {
+        fun same(a: Char, b: Char) = a.lowercaseChar() == b.lowercaseChar()
+        assertEquals("zhe dui ma", markPreeditSeparators("zhe'dui'ma", "zheduima", ::same))
+        assertEquals("xi'an", markPreeditSeparators("xi an", "xi'an", ::same))
+        assertEquals("zhe'dui ma", markPreeditSeparators("zhe'dui ma", "zhe'duima", ::same))
+        assertEquals("末尾的分词号照原样", "zhe'", markPreeditSeparators("zhe'", "zhe'", ::same))
+        assertEquals("这对 ma'ya", markPreeditSeparators("这对 ma'ya", "zheduima'ya", ::same))
+        // 双拼显示全拼：字母和键对不上，返回 null，照旧显示。
+        assertNull(markPreeditSeparators("zhe'dui'ma", "vedvma", ::same))
+        // 14 键：读音字母和合并键按组对。
+        fun k14(a: Char, b: Char) = groupRepresentative(a, merged14Groups) == groupRepresentative(b, merged14Groups)
+        assertEquals("zhe'dui ma", markPreeditSeparators("zhe'dui'ma", "ZHE'DUIMA".lowercase(), ::k14))
     }
 }

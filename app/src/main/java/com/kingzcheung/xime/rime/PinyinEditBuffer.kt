@@ -232,11 +232,54 @@ internal fun dropReadingKeys(reading: String, keys: Int): String {
 internal fun pinyinPreviewText(preedit: String): String = preedit.trim()
     .replace(Regex("(?<=[a-zA-ZüÜ'])\\s+(?=[a-zA-ZüÜ'])"), "'")
 
-internal fun editablePreeditText(text: String, schema: String, isAscii: Boolean): String {
+/**
+ * 字母键盘（26 键、14 键、双拼）的编码显示：自动分割画空格，手动分词号画 '（用户 12-06：空格表示自动分割，分词号表示手动分割；
+ * 九键早就这样，见 [t9MarkedPreedit]）。按原始输入 [input] 里手动 ' 的位置分：编码末尾那段的字母和输入最后几个键逐个对得上时，
+ * 分隔符后面剩下的键数正是输入里某个 ' 后面的键数，就是手动的，否则是自动的。对不上（双拼显示全拼、纠错读音等）时返回 null。
+ */
+internal fun markPreeditSeparators(preedit: String, input: String, sameKey: (Char, Char) -> Boolean): String? {
+    fun separator(c: Char) = c == ' ' || c == '\''
+    fun key(c: Char) = c in 'a'..'z' || c in 'A'..'Z' || c == 'ü' || c == 'Ü' || c == ';' || c in '0'..'9'
+    var start = preedit.length
+    while (start > 0 && (key(preedit[start - 1]) || separator(preedit[start - 1]))) start--
+    val lead = preedit.substring(start).takeWhile(::separator)
+    val tail = preedit.substring(start + lead.length)
+    val letters = tail.filter(::key)
+    val keys = input.filter { it != '\'' && !it.isWhitespace() }
+    if (letters.isEmpty() || letters.length > keys.length || !tail.all { key(it) || separator(it) }) return null
+    val last = keys.takeLast(letters.length)
+    if (letters.indices.any { !sameKey(letters[it], last[it]) }) return null
+    val manual = HashSet<Int>()
+    var after = 0
+    for (i in input.indices.reversed()) if (input[i] == '\'') manual += after else if (!input[i].isWhitespace()) after++
+    val out = StringBuilder(preedit.length).append(preedit, 0, start).append(lead)
+    var remaining = letters.length
+    var i = 0
+    while (i < tail.length) {
+        val c = tail[i]
+        if (!separator(c)) { out.append(c); remaining--; i++; continue }
+        var end = i
+        while (end < tail.length && separator(tail[end])) end++
+        // 末尾按下的分词号（还没打下一个字）照原样。
+        if (end == tail.length) { out.append(tail, i, end); break }
+        out.append(if (remaining in manual) '\'' else ' ')
+        i = end
+    }
+    return out.toString()
+}
+
+internal fun editablePreeditText(text: String, schema: String, isAscii: Boolean, input: String? = null): String {
     if (isAscii) return text
     val profile = com.kingzcheung.xime.settings.InputProfiles.describe(schema)
     if (profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.T9) return text
-    return if (profile.capabilities.editablePinyin) pinyinPreviewText(text) else text
+    if (!profile.capabilities.editablePinyin) return text
+    if (input.isNullOrEmpty() || PinyinEditBuffer.isStrokeCode(schema)) return pinyinPreviewText(text)
+    val groups = com.kingzcheung.xime.settings.CustomKeyboardLayouts.forSchema(schema)?.rows?.flatten()
+        ?: if (profile.layout == com.kingzcheung.xime.settings.InputLayout.MERGED14) merged14Groups else emptyList()
+    fun plain(c: Char) = if (c == 'ü' || c == 'Ü') 'v' else c.lowercaseChar()
+    return markPreeditSeparators(text.trim(), input) { a, b ->
+        if (groups.isNotEmpty()) groupRepresentative(plain(a), groups) == groupRepresentative(plain(b), groups) else plain(a) == plain(b)
+    } ?: pinyinPreviewText(text)
 }
 
 internal val merged14Groups = listOf("qw", "er", "ty", "ui", "op", "as", "df", "gh", "jk", "l", "zx", "cv", "bn", "m")

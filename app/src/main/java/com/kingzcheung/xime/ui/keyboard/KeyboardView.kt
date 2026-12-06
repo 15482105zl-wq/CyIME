@@ -1825,7 +1825,6 @@ fun KeyboardView(
                     selectedTextColor = candidateSelectedTextColor,
                     isDarkTheme = state.isDarkTheme,
                     preeditBackgroundColor = keyBgColor,
-                    preservePreeditSeparators = state.inputProfile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.T9,
                 ),
                 callbacks = CandidateBarCallbacks(
                     onVisibleCandidatesChanged = {
