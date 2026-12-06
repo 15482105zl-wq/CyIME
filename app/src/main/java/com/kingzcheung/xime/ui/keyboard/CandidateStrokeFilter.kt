@@ -35,15 +35,31 @@ internal class CandidateStrokeTable(private val codes: Map<String, List<String>>
         } == true
     }
     companion object {
-        fun load(context: Context): CandidateStrokeTable {
+        fun load(context: Context): CandidateStrokeTable =
+            context.assets.open("rime_chinese/stroke.dict.yaml").bufferedReader().useLines { parse(it) }
+
+        /**
+         * 码表分三段：台湾标准笔顺（CNS11643）、「以下詞條繼承自原碼表…兼容大陸規範字形」、人手增加和超级笔画。
+         * 一个字在大陆那段有笔顺时只用大陆的：草字头台湾写 丨一一丨（4 笔），大陆规范是 一丨丨，
+         * 以前两种都算，点 丨 也出 薯蔬著菽（12-06 平板）。大陆那段没有这个字（两边一样，已去重）时照旧全用。
+         */
+        internal fun parse(lines: Sequence<String>): CandidateStrokeTable {
             val rows = HashMap<String, MutableList<String>>()
-            context.assets.open("rime_chinese/stroke.dict.yaml").bufferedReader().useLines { lines ->
-                lines.forEach { line ->
-                    val fields = line.split('\t', limit = 3)
-                    if (fields.size >= 2 && fields[0].isNotEmpty() && fields[1].isNotEmpty() &&
-                        fields[1].all { it in "hspnz" }) rows.getOrPut(fields[0]) { mutableListOf() }.add(fields[1])
+            val mainland = HashMap<String, MutableList<String>>()
+            var section = 0
+            lines.forEach { line ->
+                if (line.startsWith("#")) {
+                    if ("繼承自原碼表" in line || "继承自原码表" in line) section = 1
+                    else if ("人手增加" in line) section = 2
+                    return@forEach
+                }
+                val fields = line.split('\t', limit = 3)
+                if (fields.size >= 2 && fields[0].isNotEmpty() && fields[1].isNotEmpty() && fields[1].all { it in "hspnz" }) {
+                    rows.getOrPut(fields[0]) { mutableListOf() }.add(fields[1])
+                    if (section == 1) mainland.getOrPut(fields[0]) { mutableListOf() }.add(fields[1])
                 }
             }
+            rows.putAll(mainland)
             return CandidateStrokeTable(rows)
         }
     }

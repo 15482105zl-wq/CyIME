@@ -109,6 +109,8 @@ data class CandidatePageState(
     /** 已经点了的笔画（h s p n z），这一排右边显示出来，点它清掉。 */
     val strokeCode: String = "",
     val onClearStrokes: (() -> Unit)? = null,
+    /** 候选栏上还有字（列表只放候选栏之后的）：列表空了不算「没有这样起笔的候选」。 */
+    val barHasCandidates: Boolean = false,
     val backgroundColor: Color,
     val textColor: Color,
     val keyBackgroundColor: Color = Color.Unspecified,
@@ -438,7 +440,7 @@ private fun CandidatePageContent(
                         flingBehavior = rememberCandidateFlingBehavior(),
                         contentPadding = PaddingValues(vertical = 6.dp)
                     ) {
-                        if (candidateRows.isEmpty() && state.strokeCode.isNotEmpty()) {
+                        if (candidateRows.isEmpty() && state.strokeCode.isNotEmpty() && !state.barHasCandidates) {
                             item(contentType = "strokeEmpty") {
                                 Text("没有这样起笔的候选，按退格删掉一笔",
                                     color = state.textColor.copy(alpha = 0.6f), fontSize = 13.sp,

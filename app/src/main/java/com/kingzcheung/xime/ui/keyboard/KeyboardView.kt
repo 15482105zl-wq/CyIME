@@ -2193,6 +2193,7 @@ fun KeyboardView(
                                 if (!strokeActive || strokeTable!!.matches(word.text, strokeCode)) CandidateEntry(word.text, globalIndex = index) else null
                             }
                         } ?: expandedEntries,
+                        barHasCandidates = sentenceEdit == null && visibleBarCandidates.isNotEmpty(),
                         engineRevision = displayedExpandedRevision,
                         associationCandidates = if (sentenceEdit != null) emptyList() else barAssociationWords.drop(barAssociationCount),
                         // 笔画筛选（12-06 他：在会上下滑的列表上画笔画根本用不了）：改成列表下面固定一排笔画键，点一下加一笔。
