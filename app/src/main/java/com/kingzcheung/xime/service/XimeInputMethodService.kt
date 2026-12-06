@@ -565,7 +565,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         debugLog("Hardware keyboard: first typing key from ${device.name}, counts as a physical keyboard now")
         refreshHardwareKeyboardConnection()
     }
-    private val hardwareToolbarPosition = mutableStateOf(HardwareToolbarPosition())
+    // 拖到哪记在设置里（#849）：换到系统键盘（密码框）、进程重启再回来还停在原处。读不到时底部正中。
+    private val hardwareToolbarPosition by lazy {
+        mutableStateOf(com.kingzcheung.xime.settings.HardwareKeyboardPreferences.toolbarPosition(this)
+            ?.let { (x, y) -> HardwareToolbarPosition(x, y) } ?: HardwareToolbarPosition())
+    }
+    /** 松手停稳的位置：记下来。固定某一边、锁定时拖不动，不会走到这里。 */
+    private fun moveHardwareToolbar(position: HardwareToolbarPosition) {
+        hardwareToolbarPosition.value = position
+        com.kingzcheung.xime.settings.HardwareKeyboardPreferences.setToolbarPosition(this, position.xFraction, position.yFraction)
+    }
     /** 设置里固定了某一边就用那一边，否则用拖到的位置；拖到的位置照旧记着，改回自由拖动时还在原处。 */
     private fun hardwareToolbarPositionFor(options: com.kingzcheung.xime.settings.HardwareKeyboardOptions) =
         options.fixedEdge?.toolbarPosition() ?: hardwareToolbarPosition.value
@@ -2888,7 +2897,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                                 onCoversTyping = { toolbarCoversTyping = it },
                                 contentColor = hardwarePalette.candidateText,
                                 position = position,
-                                onPositionChange = { hardwareToolbarPosition.value = it },
+                                onPositionChange = ::moveHardwareToolbar,
                                 onBoundsChanged = { updateHardwareSurfaceBounds(toolbar = true, it) },
                             )
                           }
@@ -2954,7 +2963,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                                 },
                                 onBoundsChanged = { updateHardwareSurfaceBounds(toolbar = true, it) },
                                 position = hardwareToolbarPosition.value,
-                                onPositionChange = { hardwareToolbarPosition.value = it },
+                                onPositionChange = ::moveHardwareToolbar,
                                 dockAtEdge = state.hardwareOptions.dockAtEdge,
                                 onMovingChange = { moving ->
                                     voicePillMoving = moving
