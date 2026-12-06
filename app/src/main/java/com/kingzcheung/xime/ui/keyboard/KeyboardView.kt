@@ -932,8 +932,19 @@ fun KeyboardView(
         }
         fun applySentenceEdit(commit: Boolean) {
             if (sentenceApplying) return
+            val owner = sentenceEdit ?: return
+            // 选了前半、后半还是原来的字（候选栏上显示的就是原来的字）：按原来的字逐字确认。以前这时回车、空格什么都不做。
+            // 回车只确认修改、回到候选，不上屏（他 12-06）。
+            val restStart = if (sentenceCode.isNotEmpty() && sentenceWordCode.isEmpty() && sentenceConfirmed.isNotEmpty())
+                owner.originalRemainingStart(sentenceCode, sentenceConfirmed.joinToString("") { it.code }) else null
             if (sentenceCode.isEmpty()) {
                 finishSentenceEdit(commit, sentenceConfirmed)
+            } else if (restStart != null && !owner.t9SameReading) {
+                val bounds = owner.snapshot.boundaries
+                finishSentenceEdit(commit, sentenceConfirmed + (restStart until owner.end).map {
+                    com.kingzcheung.xime.rime.RimeEngine.SentenceEditCandidate(owner.snapshot.sentence[it].toString(),
+                        owner.snapshot.input.substring(bounds[it], bounds[it + 1]).trim('\'', ' '))
+                })
             } else if (sentenceWord.isNotEmpty() && sentenceWordCode.isNotEmpty()) {
                 selectSentenceCandidate(
                     sentenceWords.firstOrNull { it.text == sentenceWord && it.code == sentenceWordCode &&
