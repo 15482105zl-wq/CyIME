@@ -4939,3 +4939,10 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 导入方案使用自己的辅助码和设置，不受这个开关影响。	Imported schemes keep their own auxiliary codes and settings.
 按「辅」补的码显示在拼音后，例如“辅 nz·ˇ”。退格优先删除补码。	Codes added via 辅 appear after pinyin, such as 辅 nz·ˇ. Backspace removes those codes first.
 可调整字母排列和键宽，保留原词库。自建的单字母布局可用于英文直接输入、英文单词和日文罗马字。	Change key order and width while keeping the dictionary. Single-letter layouts work with English direct input, English words and Japanese romaji.
+\n还缺语法模型 {0}：方案已经能用，只是长句差一些。单独导入这个文件就补上，不用重装方案。	\nGrammar model {0} is still missing: the scheme already works, long sentences are just weaker. Import that file on its own to add it; no need to reinstall.
+这份配置读不了	This config can't be read
+{0}\n\n照这样保存，下次部署可能失败。	{0}\n\nSaving it like this may make the next deploy fail.
+回去改	Go back and edit
+仍然保存	Save anyway
+第 {0} 行的「{1}」重复了：第 {2} 行已经有一个。Rime 只会认其中一块，或者整份读不了。	Line {0}: “{1}” is repeated; line {2} already has one. Rime will use only one of them, or can't read the file at all.
+第 {0} 行附近格式不对：{1}	Format error near line {0}: {1}
