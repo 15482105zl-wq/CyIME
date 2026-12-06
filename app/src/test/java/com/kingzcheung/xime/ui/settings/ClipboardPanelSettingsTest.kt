@@ -17,6 +17,8 @@ import com.kingzcheung.xime.ui.menubar.CLIPBOARD_CLOSE_AFTER_PASTE_KEY
 import com.kingzcheung.xime.ui.theme.XimeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +32,10 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ClipboardPanelSettingsTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+
+    // 剪贴板单例会带着上一个测试的旧库连接进来（Illegal connection pointer）：前后各清一次。
+    @Before fun dropStaleClipboard() = com.kingzcheung.xime.clipboard.ClipboardTestReset.reset()
+    @After fun dropClipboard() = com.kingzcheung.xime.clipboard.ClipboardTestReset.reset()
 
     private val prefs get() = ApplicationProvider.getApplicationContext<Context>()
         .getSharedPreferences("clipboard_board", Context.MODE_PRIVATE)
