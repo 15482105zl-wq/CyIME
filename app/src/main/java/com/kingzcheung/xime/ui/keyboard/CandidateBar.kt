@@ -268,6 +268,8 @@ fun CandidateBar(
     page: KeyboardPage = KeyboardPage.Main(com.kingzcheung.xime.keyboard.MainType.FULL),
     candidatePageExpanded: Boolean = false,
     strokeFilterLabel: String = "",
+    /** 改局部时左边那个键上的字（「取消」）：不看「显示 ‹ 取消键」开关，总显示（#860），点了走 onCancelInput。 */
+    editCancelLabel: String = "",
     toolbarActions: List<ToolbarAction> = emptyList(),
     visuals: CandidateBarVisuals,
     callbacks: CandidateBarCallbacks,
@@ -384,7 +386,8 @@ fun CandidateBar(
     // 删字后的临时候选不吃退格，必须留一个出口。只影响这一排，不改普通候选的偏好。
     val recoveryCross = state is CandidateBarState.AssociationOnly && state.deletionRecovery && !showCancelButton
     val showCompositionCancel = state !is CandidateBarState.Idle && callbacks.onCancelInput != null &&
-        (showCancelButton || strokeFilterLabel.isNotEmpty() || (closesAssociation && (associationCancelCross || recoveryCross)))
+        (showCancelButton || strokeFilterLabel.isNotEmpty() || editCancelLabel.isNotEmpty() ||
+            (closesAssociation && (associationCancelCross || recoveryCross)))
     // 开了「候选滑到头回弹展开」又选了「关闭键位置：右边」（11-22 他）：取消／关联想画成「×」放在右边收起键盘那一格，
     // 左边不放；打字时点它取消、出联想时点它关联想、回到空闲后同一个位置是收起键盘。开关关着时和 1.15.101 一样。
     // 「右边一处关」= 左右滑展开开着且关闭键放右边：右边那一格只用来关，▾/▴ 不放（展开、收回只靠滑）。
@@ -708,6 +711,13 @@ fun CandidateBar(
                 KeyboardToolbarButton({ callbacks.onCancelInput?.invoke() }, edgePressedFill,
                     slotWidth = edgeSlot, restingFill = edgeButtonFill, cornerRadius = edgeCorner, continuousPill = true) {
                     Text(strokeFilterLabel, color = protectedVisuals.textColor, fontSize = 10.sp, lineHeight = 10.sp, maxLines = 2)
+                }
+                Spacer(Modifier.width(4.dp).fillMaxHeight().candidateGapTaps())
+            } else if (cancelAtLeft && editCancelLabel.isNotEmpty()) {
+                KeyboardToolbarButton({ callbacks.onCancelInput?.invoke() }, edgePressedFill,
+                    modifier = Modifier.testTag("sentence-edit-cancel"),
+                    slotWidth = edgeSlot, restingFill = edgeButtonFill, cornerRadius = edgeCorner, continuousPill = true) {
+                    Text(editCancelLabel, color = protectedVisuals.textColor, fontSize = 13.sp, maxLines = 1)
                 }
                 Spacer(Modifier.width(4.dp).fillMaxHeight().candidateGapTaps())
             } else if (cancelAtLeft && closesAssociation && (associationCancelCross || recoveryCross)) {

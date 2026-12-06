@@ -30,6 +30,23 @@ internal fun SentenceEditSession.originalRemainingStart(code: String, confirmedC
     }
 }
 
+/**
+ * 改局部时首选显示的是「原句前半 + 正在改的这段 + 原句后半」。在它上面又拖出 [displayStart, displayEnd)（#860 直接重选），
+ * 换回原句里的位置：落在正在改的这段里的端点算整段（这段原来的字）。拿不到合法范围时 null。
+ */
+internal fun SentenceEditSession.reselectRange(displayStart: Int, displayEnd: Int, replacementLength: Int): Pair<Int, Int>? {
+    val replacedEnd = start + replacementLength
+    fun original(index: Int, isEnd: Boolean): Int = when {
+        if (isEnd) index <= start else index < start -> index
+        index >= replacedEnd -> index - replacementLength + (end - start)
+        else -> if (isEnd) end else start
+    }
+    val from = original(displayStart, false)
+    val to = original(displayEnd, true)
+    if (from < 0 || from >= to || to > snapshot.sentence.length || to >= snapshot.boundaries.size) return null
+    return from to to
+}
+
 /** Retyping the original keys restores both the visible word and what Space will accept. */
 internal fun SentenceEditSession.retypedOriginal(code: String, hasPrefix: Boolean, hasReading: Boolean):
     RimeEngine.SentenceEditCandidate? =

@@ -2,6 +2,7 @@ package com.kingzcheung.xime.ui.keyboard
 
 import com.kingzcheung.xime.service.originalRemainingStart
 import com.kingzcheung.xime.service.retypedOriginal
+import com.kingzcheung.xime.service.reselectRange
 import com.kingzcheung.xime.service.isSingleCharacter
 import androidx.compose.ui.zIndex
 
@@ -963,6 +964,29 @@ fun KeyboardView(
             pendingPreeditMoves.clear()
             preeditRequest++
         }
+        // 进入改局部（长按拖选打开、改词时直接拖另一段重选共用）：从这一段原来的字和编码开始。
+        fun beginSentenceEdit(owner: com.kingzcheung.xime.service.SentenceEditSession) {
+            closePreeditEditor()
+            sentenceEdit = owner
+            sentenceCode = owner.originalCode
+            sentenceWord = owner.originalWord
+            sentenceWordCode = owner.originalCode
+            sentenceReplaceOnType = true
+            sentenceJustSelected = false
+            callbacks.onSentencePreview?.invoke(owner, sentenceCode)
+            refreshSentenceWords(owner)
+            viewModel.setCandidatePageExpanded(true)
+        }
+        // #860 改词时选错了位置：不用先退出，直接在首选上长按拖另一段。这次没确认的修改放弃，换到新的一段从原文开始改。
+        fun reselectSentenceEdit(displayStart: Int, displayEnd: Int) {
+            val owner = sentenceEdit ?: return
+            if (sentenceApplying || owner.t9SameReading) return
+            val range = owner.reselectRange(displayStart, displayEnd, sentenceReplacement(owner).length) ?: return
+            if (range.first == owner.start && range.second == owner.end) return
+            val next = owner.copy(start = range.first, end = range.second)
+            closeSentenceEdit()
+            beginSentenceEdit(next)
+        }
         fun openPreeditEditor() {
             val open = callbacks.onOpenPreeditEditor ?: return
             if (preeditOpening) return
@@ -1768,6 +1792,8 @@ fun KeyboardView(
                 page = barPage,
                 candidatePageExpanded = candidatePageExpanded,
                 strokeFilterLabel = if (strokeActive) candidateStrokeLabel(strokeCode) else "",
+                // #860 改局部时左边总有一个写着「取消」的键：放弃这次修改，回到改之前的整句（不上屏、不清空）。
+                editCancelLabel = if (sentenceEdit != null && !strokeActive) "取消" else "",
                 commentsAreGlosses = glossChinese && CandidateGlossary.isLoaded,
                 showNumberLabels = hardwareKeyboardConnected && !state.isAsciiMode && cs.pendingEnglishText.isEmpty() &&
                     !showHandwritingCandidates && !expandedDataMode,
@@ -1898,9 +1924,12 @@ fun KeyboardView(
                         }
                     },
                     allowSingleCharacterEdit = usesSentenceDragEdit(state.inputProfile) || usesT9DragReselect(state.inputProfile),
-                    onSentenceSelectionChange = { start, end -> updateSentenceDrag(start, end, cs.engineRevision) },
-                    onSentenceSelectionEnd = ::endSentenceDrag,
-                    onSentenceSelection = if (sentenceEdit == null && !showHandwritingCandidates && !glossSwap &&
+                    // 改词时重新拖选只在首选上标出范围，松手才换段；不去动输入框里的预览。
+                    onSentenceSelectionChange = { start, end -> if (sentenceEdit == null) updateSentenceDrag(start, end, cs.engineRevision) },
+                    onSentenceSelectionEnd = { if (sentenceEdit == null) endSentenceDrag() },
+                    onSentenceSelection = if (sentenceEdit != null && sentenceEdit?.t9SameReading == false) { start, end ->
+                        reselectSentenceEdit(start, end)
+                    } else if (sentenceEdit == null && !showHandwritingCandidates && !glossSwap &&
                         !state.isAsciiMode && (usesSentenceDragEdit(state.inputProfile) ||
                             usesT9DragReselect(state.inputProfile) && callbacks.onReselectSentenceRange != null) &&
                         !expandedDataMode && sentenceDragApplies(cs.candidates.firstOrNull(), inputPreferences.sentenceDragEdit)) { start, end ->
@@ -1911,16 +1940,7 @@ fun KeyboardView(
                                 callbacks.onReselectSentenceRange?.invoke(sentence, start, end)
                         } else callbacks.onOpenSentenceEdit?.invoke(start, end, cs.engineRevision) { owner ->
                             if (owner != null && callbacks.isCandidateSnapshotCurrent(cs)) {
-                                closePreeditEditor()
-                                sentenceEdit = owner
-                                sentenceCode = owner.originalCode
-                                sentenceWord = owner.originalWord
-                                sentenceWordCode = owner.originalCode
-                                sentenceReplaceOnType = true
-                                sentenceJustSelected = false
-                                callbacks.onSentencePreview?.invoke(owner, sentenceCode)
-                                refreshSentenceWords(owner)
-                                viewModel.setCandidatePageExpanded(true)
+                                beginSentenceEdit(owner)
                             } else if (callbacks.isCandidateSnapshotCurrent(cs)) {
                                 android.widget.Toast.makeText(quickContext, "这句话暂时无法按字对应编码", android.widget.Toast.LENGTH_SHORT).show()
                             }

@@ -61,4 +61,21 @@ class SentenceSelectionMappingTest {
         assertEquals(1, selected.originalRemainingStart("hkhv", "ni"))
         assertEquals(2, selected.originalRemainingStart("hv", "ni'hk"))
     }
+
+    @Test fun reselectingWhileEditingMapsTheShownSentenceBackToTheOriginal() {
+        // 我们明天下午去开会：正在改「明天」(2..4)，首选显示「我们明日下午去开会」（替换也是两个字）。
+        val bounds = (0..9).map { it * 2 }
+        val editing = session("x".repeat(18), "我们明天下午去开会", bounds, 2, 4)
+        assertEquals(4 to 6, editing.reselectRange(4, 6, 2))
+        assertEquals(0 to 2, editing.reselectRange(0, 2, 2))
+        // 拖进正在改的这段：端点算整段原来的字。
+        assertEquals(2 to 6, editing.reselectRange(3, 6, 2))
+        // 替换变成三个字：后面的位置往回挪一格。
+        assertEquals(4 to 6, editing.reselectRange(5, 7, 3))
+        // 替换删空了：后半直接接在前半后面。
+        assertEquals(4 to 6, editing.reselectRange(2, 4, 0))
+        assertEquals(1 to 2, editing.reselectRange(1, 2, 0))
+        assertNull(editing.reselectRange(5, 5, 2))
+        assertNull(editing.reselectRange(8, 12, 2))
+    }
 }
