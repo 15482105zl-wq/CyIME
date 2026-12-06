@@ -4741,9 +4741,10 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         if (restored == null && caretLeftInlineComposition(newSelStart, newSelEnd, candidatesStart, candidatesEnd))
             keyRouter.finishCompositionAfterCaretLeft()
         // 翻译栏拿着输入时用户点了应用输入框（光标变了，不是译文写出来的）：输入回到应用。
-        // 输入框被应用清空（点了发送）不算：接着在栏里打下一句。
-        if (liveToolBar.userMovedHostCaret(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd) &&
-            !(newSelStart == 0 && newSelEnd == 0 && hostFieldEmpty())) setLiveBarFocus(false)
+        // 输入框被应用清空（点了发送）不算：接着在栏里打下一句，上一句译完的原文从栏里清掉（#851）。
+        if (liveToolBar.userMovedHostCaret(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)) {
+            if (newSelStart == 0 && newSelEnd == 0 && hostFieldEmpty()) liveToolBar.hostCleared() else setLiveBarFocus(false)
+        }
         val hostCaret = if (newSelStart >= 0 && newSelStart == newSelEnd) newSelStart else -1
         if (hostCaret != voiceHostCaret) { voiceHostCaretBefore = voiceHostCaret; voiceHostCaret = hostCaret }
         if (restored != null || oldSelStart != newSelStart || oldSelEnd != newSelEnd) {
