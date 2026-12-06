@@ -4456,7 +4456,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 加入别的设备的同步：在那台设备点「显示同步码」，用上面的「扫码连接」扫，或粘贴到这里。不填就新建。	To join another device's sync, tap “Show sync code” there, then scan it with “Scan to connect” above or paste it here. Leave empty to start a new one.
 点「编辑排列」后拖动按钮，点勾号保存。按钮少又想靠边时，拖几个「空位」占住其他格。	Tap “Edit order”, drag buttons, then tap ✓ to save. To push a few buttons to one side, fill the other slots with “Blank”.
 空位	Blank
-竖屏时与底部留白共用一行	Share the bottom margin in portrait
+只在竖屏固定键盘时出现在键盘下方；横屏、悬浮或屏幕不够高时不出，按钮放进菜单	Shown below the keyboard only in portrait with a docked keyboard; in landscape, floating, or on short screens the buttons go into the menu
 入口：键盘下方那排按钮 › {0}	Entry: button row below the keys › {0}
 # 整句模型小档和首次提示（12-02）
 整句模型(小，17 MB)	Sentence model (small, 17 MB)
