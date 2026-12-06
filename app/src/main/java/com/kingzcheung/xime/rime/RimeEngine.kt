@@ -375,7 +375,8 @@ class RimeEngine {
             else if (selected.any { it.start < length && it.end > length }) null
             // 还是原来那段编码时，只收在原来音节边界上结束的词：mingtian 里不出「命题」(ming'ti)，
             // 不然选了以后剩下的 an 又成了「按」（12-06 平板 26 键）。
-            else if (cuts != null && sentenceEditKeys(code.take(length)) !in cuts) null
+            // 字数也要和原来那几个字一样：剩下的 tian 里不出「提案」(ti'an 两个字占一个字的音，12-06 平板)。
+            else if (cuts != null && cuts[sentenceEditKeys(code.take(length))] != text.codePointCount(0, text.length)) null
             else SentenceEditCandidate(text, code.take(length), selected.filter { it.end <= length })
         }.distinct()
         SentenceEditCandidates(words, options)
@@ -383,13 +384,15 @@ class RimeEngine {
 
     private fun sentenceEditKeys(value: String) = value.count { it != '\'' && !it.isWhitespace() }
 
-    /** 原句这段（从 [originalBegin] 个字到 [originalEnd]）每个字结束处的键数；[code] 已不是这段原编码时 null（随便收）。 */
-    private fun sentenceEditCuts(snapshot: SentenceEditSnapshot, code: String, originalBegin: Int, originalEnd: Int): Set<Int>? {
+    /** 原句这段（从 [originalBegin] 个字到 [originalEnd]）每个字结束处的键数 → 到那里的字数；[code] 已不是这段原编码时 null（随便收）。 */
+    private fun sentenceEditCuts(snapshot: SentenceEditSnapshot, code: String, originalBegin: Int, originalEnd: Int): Map<Int, Int>? {
         val bounds = snapshot.boundaries
         if (originalBegin < 0 || originalBegin >= originalEnd || originalEnd > bounds.lastIndex ||
             bounds[originalEnd] > snapshot.input.length) return null
         val base = bounds[originalBegin]
-        val cuts = (originalBegin + 1..originalEnd).map { if (bounds[it] < base) return null else sentenceEditKeys(snapshot.input.substring(base, bounds[it])) }.toSet()
+        val cuts = (originalBegin + 1..originalEnd).associate {
+            if (bounds[it] < base) return null else sentenceEditKeys(snapshot.input.substring(base, bounds[it])) to it - originalBegin
+        }
         return cuts.takeIf { sentenceEditKeys(code) in it }
     }
 
