@@ -359,6 +359,8 @@ class RimeEngine {
         val records = nativeSentenceEditCandidates(code, selectedIds, originalBegin, originalEnd)
         val options = parsePinyinSyllableOptions(records.filter { it.startsWith('\u001f') }
             .map { it.drop(1) }.toTypedArray(), code, 0)
+        // 自己点了拼音切分（ming'ti'an）就按点的来，不再卡原边界。
+        val cuts = if (selected.isEmpty()) sentenceEditCuts(snapshot, code, originalBegin, originalEnd) else null
         val words = records.filterNot { it.startsWith('\u001f') }.mapNotNull { record ->
             val split = record.indexOf('\t')
             val length = record.substring(0, split.takeIf { it >= 0 } ?: return@mapNotNull null).toIntOrNull()
@@ -366,9 +368,24 @@ class RimeEngine {
             val text = record.substring(split + 1)
             if (length !in 1..code.length || text.isEmpty()) null
             else if (selected.any { it.start < length && it.end > length }) null
+            // 还是原来那段编码时，只收在原来音节边界上结束的词：mingtian 里不出「命题」(ming'ti)，
+            // 不然选了以后剩下的 an 又成了「按」（12-06 平板 26 键）。
+            else if (cuts != null && sentenceEditKeys(code.take(length)) !in cuts) null
             else SentenceEditCandidate(text, code.take(length), selected.filter { it.end <= length })
         }.distinct()
         SentenceEditCandidates(words, options)
+    }
+
+    private fun sentenceEditKeys(value: String) = value.count { it != '\'' && !it.isWhitespace() }
+
+    /** 原句这段（从 [originalBegin] 个字到 [originalEnd]）每个字结束处的键数；[code] 已不是这段原编码时 null（随便收）。 */
+    private fun sentenceEditCuts(snapshot: SentenceEditSnapshot, code: String, originalBegin: Int, originalEnd: Int): Set<Int>? {
+        val bounds = snapshot.boundaries
+        if (originalBegin < 0 || originalBegin >= originalEnd || originalEnd > bounds.lastIndex ||
+            bounds[originalEnd] > snapshot.input.length) return null
+        val base = bounds[originalBegin]
+        val cuts = (originalBegin + 1..originalEnd).map { if (bounds[it] < base) return null else sentenceEditKeys(snapshot.input.substring(base, bounds[it])) }.toSet()
+        return cuts.takeIf { sentenceEditKeys(code) in it }
     }
 
     internal fun applySentenceEdit(snapshot: SentenceEditSnapshot, start: Int, end: Int,
