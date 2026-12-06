@@ -971,6 +971,7 @@ fun KeyboardView(
             preeditEditSession = null
             callbacks.onPreeditKeyInput = null
             callbacks.onDismissPreeditEditor = null
+            callbacks.onExitPreeditEditor = null
             preeditFrame = null
             preeditOpening = false
             pendingPreeditMoves.clear()
@@ -1018,6 +1019,11 @@ fun KeyboardView(
                 }
             }
         }
+        // 点 ×、返回键：引擎光标先回编码末尾（排在已按的键后面），再关。回执到时编辑条已关，不再画。
+        fun exitPreeditEditor() {
+            if (preeditEditSession != null) editPreedit(key = "preedit_cursor:end")
+            closePreeditEditor()
+        }
         SideEffect {
             callbacks.onSentenceHorizontalDelete = if (sentenceEdit != null) ({
                 if (sentenceEdit != null) callbacks.onPreeditKeyInput?.invoke("clear_all")
@@ -1044,6 +1050,8 @@ fun KeyboardView(
                 preeditEditSession != null || preeditOpening -> ({ closePreeditEditor() })
                 else -> null
             }
+            callbacks.onExitPreeditEditor = if (sentenceEdit == null && (preeditEditSession != null || preeditOpening))
+                ({ exitPreeditEditor() }) else null
             callbacks.onPreeditKeyInput = if (sentenceEdit != null) ({ key ->
                 val owner = sentenceEdit
                 val typed = sentenceEditKey(key,
@@ -1126,6 +1134,7 @@ fun KeyboardView(
         DisposableEffect(callbacks) {
             onDispose {
                 callbacks.onDismissPreeditEditor = null
+                callbacks.onExitPreeditEditor = null
                 callbacks.onPreeditKeyInput = null
                 callbacks.onSentenceHorizontalDelete = null
                 callbacks.onPreeditCursorMove = null
@@ -1567,7 +1576,7 @@ fun KeyboardView(
             val drawPreeditEditor: (@Composable () -> Unit)? = if (editFrame == null) null else ({
                 DisposableEffect(Unit) { onDispose { preeditOrigin.value = null } }
                 PreeditEditorBar(editFrame, keyBgColor, candidateTextColor, accentColor,
-                    onClose = { closePreeditEditor() },
+                    onClose = { exitPreeditEditor() },
                     onCaret = { editPreedit(caret = it) },
                     onReplace = { editPreedit(text = it) },
                     preedit = candidateState.value.preeditText,

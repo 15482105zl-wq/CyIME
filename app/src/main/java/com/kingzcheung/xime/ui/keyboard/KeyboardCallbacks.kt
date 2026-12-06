@@ -145,6 +145,9 @@ data class KeyboardCallbacks(
     var onDismissPreeditEditor: (() -> Unit)?
         get() = preeditEdit.onDismissPreeditEditor
         set(value) { preeditEdit.onDismissPreeditEditor = value }
+    var onExitPreeditEditor: (() -> Unit)?
+        get() = preeditEdit.onExitPreeditEditor
+        set(value) { preeditEdit.onExitPreeditEditor = value }
     var onPreeditKeyInput: ((String) -> Boolean)?
         get() = preeditEdit.onPreeditKeyInput
         set(value) { preeditEdit.onPreeditKeyInput = value }
@@ -311,6 +314,12 @@ data class PreeditEditCallbacks(
     val onEndSentencePreview: ((com.kingzcheung.xime.service.SentenceEditSession) -> Unit)? = null,
     /** Installed by the visible editor; the IME service consumes Back before hiding. */
     var onDismissPreeditEditor: (() -> Unit)? = null,
+    /**
+     * 用户自己关掉拼音编辑条（点 ×、返回键）：先把引擎光标放回编码末尾再关。只关不放回时，
+     * 光标留在编码中间看不见，之后退格删的是光标前的字母、删到开头就没反应（12-06 平板 ni|hao）。
+     * 选候选、九键左栏、下一项、滑行等照旧用 [onDismissPreeditEditor]，光标位置有意义。
+     */
+    var onExitPreeditEditor: (() -> Unit)? = null,
     var onPreeditKeyInput: ((String) -> Boolean)? = null,
     var onSentenceHorizontalDelete: (() -> Unit)? = null,
     /** Touch cursor gestures can enter preedit editing; physical arrows never call this. */

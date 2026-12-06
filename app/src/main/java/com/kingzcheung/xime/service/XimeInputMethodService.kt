@@ -4184,7 +4184,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             return true
         }
         if (keyCode == KeyEvent.KEYCODE_BACK && keyboardCallbacks?.onDismissPreeditEditor != null) {
-            if (event?.isCanceled != true) keyboardCallbacks?.onDismissPreeditEditor?.invoke()
+            if (event?.isCanceled != true)
+                (keyboardCallbacks?.onExitPreeditEditor ?: keyboardCallbacks?.onDismissPreeditEditor)?.invoke()
             return true
         }
         if (keyCode == KeyEvent.KEYCODE_BACK && uiState.value.showKeyboardResize) {
