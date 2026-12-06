@@ -12,6 +12,11 @@ data class PinyinEditSession(
     val isT9: Boolean,
     val t9RemainingDigits: String = "",
     val t9SelectionCount: Long = 0,
+    /**
+     * 自动分割落在第几个键后面（引擎读音里的音节分界，手动分词号不算）。只在编辑条里画成空格，
+     * 不在 [text] 里：退格删不到它，不占一次删除（用户 12-06：空格表示自动分割，分词号表示手动分割，后者占用删除）。
+     */
+    val automaticBreaks: List<Int> = emptyList(),
 ) {
     private val active = java.util.concurrent.atomic.AtomicBoolean(true)
     internal fun invalidate() { active.set(false) }
@@ -344,4 +349,85 @@ internal class PinyinMultiTap {
         group = letters; previousText = next; previousCaret = position + 1; previousTime = timeMs
         return next to previousCaret
     }
+}
+
+/**
+ * 编辑条里的自动分割（用户 12-06：空格表示自动分割，分词号表示手动分割；手动的占一次删除，自动的不占）。
+ * [text] 是编辑缓冲（按键和手动分词号），[reading] 是引擎的读音（分割是空格或 '）。读音里的分割落在第几个键后面、
+ * 缓冲里那里又没有手动分词号的，就是自动分割。读音和按键逐个对不上时返回空：编辑条不画，不猜。
+ */
+internal fun automaticEditBreaks(text: String, reading: String, sameKey: (Char, Char) -> Boolean): List<Int> {
+    fun separator(c: Char) = c == '\'' || c.isWhitespace()
+    val keys = text.filterNot(::separator)
+    val letters = reading.filterNot(::separator)
+    if (keys.isEmpty() || keys.length != letters.length || keys.indices.any { !sameKey(keys[it], letters[it]) }) return emptyList()
+    val manual = HashSet<Int>()
+    var count = 0
+    for (c in text) if (c == '\'') manual += count else if (!separator(c)) count++
+    val breaks = ArrayList<Int>()
+    count = 0
+    for (c in reading) {
+        if (!separator(c)) { count++; continue }
+        if (count in 1 until keys.length && count !in manual && breaks.lastOrNull() != count) breaks += count
+    }
+    return breaks
+}
+
+/**
+ * 字母键盘在编码中间改了键之后，Rime 只转换光标前的编码，光标后的键原样接在末尾（zhe dui|ma 读成 zhe duima），
+ * 引擎读音里没有光标后的分界。光标前用引擎新读音的分界 [fresh]，光标后沿用改之前的分界 [old]（按增删的键数挪）。
+ * [oldText]/[oldCaret] 是改之前的编辑缓冲和光标，[text]/[caret] 是改之后的。
+ */
+internal fun mergeEditBreaks(fresh: List<Int>, old: List<Int>, oldText: String, oldCaret: Int, text: String, caret: Int): List<Int> {
+    val before = codeKeysBefore(text, caret)
+    val oldBefore = codeKeysBefore(oldText, oldCaret)
+    val total = codeKeysBefore(text, text.length)
+    val delta = total - codeKeysBefore(oldText, oldText.length)
+    val manual = HashSet<Int>()
+    var count = 0
+    for (c in text) if (c == '\'') manual += count else count++
+    return (fresh.filter { it <= before } + old.filter { it >= oldBefore }.map { it + delta }.filter { it >= before })
+        .filter { it in 1 until total && it !in manual }.distinct().sorted()
+}
+
+/**
+ * 九键双拼的编辑条显示双拼键（[t9DoublePinyinKeys] 给的 [codes] 每个音节之间都有 '），读音 [reading] 里的分割和它一一对应：
+ * 空格是自动分割，' 是手动分割（只有手动的进编辑缓冲，见 ImePreeditEditor.t9EditReading）。返回自动分割在第几个键后面。
+ */
+internal fun t9DoublePinyinEditBreaks(codes: String, reading: String): List<Int> {
+    val separators = reading.filter { it == ' ' || it == '\'' }
+    val breaks = ArrayList<Int>()
+    var keys = 0
+    var index = 0
+    for (c in codes) {
+        if (c != '\'') { keys++; continue }
+        if (separators.getOrNull(index++) != '\'') breaks += keys
+    }
+    return breaks
+}
+
+/**
+ * 编辑条上显示的编码：在自动分割处插空格（只显示）。[rawOffset]、[displayOffset] 在显示位置和编辑缓冲位置之间换算；
+ * 光标在自动分割上时画在空格前面，紧贴前一个字母（退格删的就是它）。
+ */
+internal class PreeditEditorText(code: String, breaks: List<Int>) {
+    val text: String
+    private val raws: IntArray
+    init {
+        val at = breaks.toHashSet()
+        val shown = StringBuilder(code.length + breaks.size)
+        val map = ArrayList<Int>(code.length + breaks.size + 1).apply { add(0) }
+        var keys = 0
+        code.forEachIndexed { index, c ->
+            if (c != '\'' && keys in at && shown.isNotEmpty() && shown.last() != '\'' && shown.last() != ' ') {
+                shown.append(' '); map.add(index)
+            }
+            shown.append(c); map.add(index + 1)
+            if (c != '\'') keys++
+        }
+        text = shown.toString()
+        raws = map.toIntArray()
+    }
+    fun rawOffset(display: Int): Int = raws[display.coerceIn(0, raws.lastIndex)]
+    fun displayOffset(raw: Int): Int = raws.indexOfFirst { it >= raw }.let { if (it < 0) raws.lastIndex else it }
 }
