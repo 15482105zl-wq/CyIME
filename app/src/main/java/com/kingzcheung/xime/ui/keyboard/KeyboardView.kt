@@ -3,6 +3,7 @@ package com.kingzcheung.xime.ui.keyboard
 import com.kingzcheung.xime.service.originalRemainingStart
 import com.kingzcheung.xime.service.retypedOriginal
 import com.kingzcheung.xime.service.reselectRange
+import com.kingzcheung.xime.service.shownCode
 import com.kingzcheung.xime.service.isSingleCharacter
 import androidx.compose.ui.zIndex
 
@@ -1638,7 +1639,8 @@ fun KeyboardView(
                     val owner = sentenceEdit!!
                     CandidateBarState.ChineseCandidates(
                         candidates = listOf(owner.sentence(sentenceReplacement(owner))) + sentenceWordIndices.map { sentenceWords[it].text },
-                        comments = emptyList(), inputText = sentenceCode, preeditText = sentenceCode,
+                        comments = emptyList(), inputText = sentenceCode,
+                        preeditText = owner.shownCode(sentenceCode, sentenceConfirmed.joinToString("") { it.code }),
                         hasMore = sentenceWordIndices.isNotEmpty(),
                     )
                 } else if (showHandwritingCandidates) {

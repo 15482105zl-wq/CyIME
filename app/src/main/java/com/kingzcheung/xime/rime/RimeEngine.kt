@@ -336,6 +336,8 @@ class RimeEngine {
 
     data class SentenceEditSnapshot(
         val input: String, val sentence: String, val boundaries: List<Int>, val revision: Long,
+        /** 整句每个字的读音（首选注释拆开）；拆不出一字一音时空。只拿来显示，不参与查词。 */
+        val readings: List<String> = emptyList(),
     )
 
     internal fun sentenceEditSnapshot(revision: Long): SentenceEditSnapshot? = locked {
@@ -343,7 +345,10 @@ class RimeEngine {
         val values = nativeSentenceEditSnapshot()
         if (values.size < 5) return@locked null
         val boundaries = values.drop(2).map { it.toIntOrNull() ?: return@locked null }
-        SentenceEditSnapshot(values[0], values[1], boundaries, revision)
+        val readings = nativeGetCandidatesWithComments()?.firstOrNull()?.takeIf { it.getOrNull(0) == values[1] }
+            ?.getOrNull(1).orEmpty().split(' ', '\'').filter { it.isNotEmpty() }
+            .takeIf { it.size == values[1].length && it.all { r -> r.all { c -> c in 'a'..'z' || c == 'ü' } } }.orEmpty()
+        SentenceEditSnapshot(values[0], values[1], boundaries, revision, readings)
     }
 
     data class SentenceEditCandidate(
@@ -760,8 +765,13 @@ class RimeEngine {
             com.kingzcheung.xime.settings.CustomKeyboardLayouts.forSchema(schema)?.mergedGroups.orEmpty()
         if (groups.none { it.length > 1 } || nativeIsAsciiMode()) return preedit
         val snapshot = nativePinyinEditSnapshot()
-        val confirmed = snapshot.getOrNull(2)?.toIntOrNull()?.coerceIn(0, input.length) ?: 0
-        val prefix = snapshot.getOrNull(3).orEmpty()
+        val confirmedAt = snapshot.getOrNull(2)?.toIntOrNull()?.coerceIn(0, input.length) ?: 0
+        val confirmedText = snapshot.getOrNull(3).orEmpty()
+        // 长按改完局部后整句是一个已选的段，Rime 算整串都确认了：以前把整句当前缀再接大写原码（明天… + MUBG…），
+        // 回车也上屏这串（12-06 平板 14 键）。这时按没确认显示整句的读音。
+        val wholeEdited = input.isNotEmpty() && confirmedAt >= input.length && top != null && confirmedText == top.text
+        val confirmed = if (wholeEdited) 0 else confirmedAt
+        val prefix = if (wholeEdited) "" else confirmedText
         // 14 键双拼的首选读音是全拼，换成这个方案的双拼键才能和合并编码一一对上。
         fun readingOf(comment: String) =
             if (profile.scheme == com.kingzcheung.xime.settings.InputScheme.DOUBLE_PINYIN) doublePinyinReading(comment, schema) else comment

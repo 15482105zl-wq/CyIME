@@ -78,4 +78,22 @@ class SentenceSelectionMappingTest {
         assertNull(editing.reselectRange(5, 5, 2))
         assertNull(editing.reselectRange(8, 12, 2))
     }
+
+    @Test fun mergedKeyCodeShowsTheOriginalReadingWhileUnchanged() {
+        // 14 键：我们明天 = wo men ming tian，内部码 UQ mEB mUBG TUAB（明天 12-06 平板显示成 mUBGTUAB）。
+        val input = "UQmEBmUBGTUAB"
+        val snapshot = RimeEngine.SentenceEditSnapshot(input, "我们明天", listOf(0, 2, 5, 9, 13), 1,
+            listOf("wo", "men", "ming", "tian"))
+        val editing = SentenceEditSession(1, "pinyin_14jian", snapshot, 2, 4)
+        assertEquals("ming'tian", editing.shownCode("mUBGTUAB", ""))
+        // 选了「明」以后剩下的还是原来的「天」。
+        assertEquals("tian", editing.shownCode("TUAB", "mUBG"))
+        // 自己新打的编码照旧。
+        assertEquals("TUQ", editing.shownCode("TUQ", ""))
+        // 读音字母数对不上键数（简拼等）时不换。
+        val short = SentenceEditSession(1, "pinyin_14jian", snapshot.copy(readings = listOf("wo", "men", "ming", "ti")), 2, 4)
+        assertEquals("mUBGTUAB", short.shownCode("mUBGTUAB", ""))
+        // 没有读音（26 键小写编码）照旧。
+        assertEquals("mingtian", session("womenmingtian", "我们明天", listOf(0, 2, 5, 9, 13), 2, 4).shownCode("mingtian", ""))
+    }
 }

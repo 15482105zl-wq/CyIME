@@ -18,6 +18,21 @@ data class SentenceEditSession(
         fun sentence(word: String) = snapshot.sentence.take(start) + word + snapshot.sentence.drop(end)
     }
 
+/**
+ * 改局部时编码泡里显示的编码。14 键（和自建合并键布局）的原编码是合并键的内部码（明天 = mUBGTUAB），
+ * 照原样显示看不懂（12-06 平板）：还是原句那段编码时换成那几个字的读音。自己新打的编码照旧。
+ */
+internal fun SentenceEditSession.shownCode(code: String, confirmedCode: String): String {
+    val readings = snapshot.readings
+    if (code.none { it.isUpperCase() } || readings.size != snapshot.sentence.length) return code
+    val from = originalRemainingStart(code, confirmedCode) ?: return code
+    fun keys(value: String) = value.count { it != '\'' && !it.isWhitespace() }
+    // 每个字的读音字母数要和它的键数一样（14 键一个字母一个键），简拼之类对不上就不换。
+    if ((from until end).any { keys(snapshot.input.substring(snapshot.boundaries[it], snapshot.boundaries[it + 1])) != readings[it].length })
+        return code
+    return readings.subList(from, end).joinToString("'")
+}
+
 /** Original character where the remaining unchanged code begins, or null after unrelated edits. */
 internal fun SentenceEditSession.originalRemainingStart(code: String, confirmedCode: String): Int? {
     fun keys(value: String) = value.filterNot { it == '\'' || it.isWhitespace() }

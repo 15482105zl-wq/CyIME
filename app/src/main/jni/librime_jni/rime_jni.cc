@@ -783,6 +783,40 @@ public:
         return result;
     }
 
+    // 改完的整句原来没有注释（读音）和编码分段：编码条只能照原样显示输入，14 键就是大写内部码 MUBG…，
+    // 回车也把这串上屏（12-06 平板）。按字典补回每个字的读音（和翻译器给整句的注释一样，空格分开），
+    // 编码按字的边界分开。补不出来就照旧留空。
+    void fillSentenceEditReading(const rime::an<rime::Session>& session, const rime::an<rime::Phrase>& original,
+                                 rime::DictEntry& entry, const std::string& input, const rime::Spans& spans) {
+        auto* component = rime::Dictionary::Require("dictionary");
+        if (!session || !session->schema() || !component || !original->language() || entry.code.empty()) return;
+        rime::the<rime::Dictionary> dict(component->Create(rime::Ticket(session->schema(), "translator")));
+        if (!dict || !dict->Load() || !dict->primary_table() || dict->name() != original->language()->name()) return;
+        std::string comment;
+        for (const auto id : entry.code) {
+            const auto syllable = dict->primary_table()->GetSyllableById(id);
+            if (syllable.empty()) return;
+            if (!comment.empty()) comment += ' ';
+            comment += syllable;
+        }
+        const auto& before = original->preedit();
+        const char delimiter = before.find('\'') != std::string::npos && before.find(' ') == std::string::npos ? '\'' : ' ';
+        std::string preedit;
+        size_t offset = 0;
+        for (size_t i = 0; i < entry.code.size(); ++i) {
+            const auto next = spans.NextStop(offset);
+            if (next <= offset || next > input.size()) return;
+            const auto part = input.substr(offset, next - offset);
+            if (!preedit.empty() && preedit.back() != '\'' && preedit.back() != ' ' &&
+                part.front() != '\'' && part.front() != ' ') preedit += delimiter;
+            preedit += part;
+            offset = next;
+        }
+        if (offset != input.size()) return;
+        entry.comment = std::move(comment);
+        entry.preedit = std::move(preedit);
+    }
+
     bool applySentenceEdit(const std::string& input, const std::string& sentence,
                            size_t begin, size_t end, const std::string& code,
                            const std::string& replacement, const std::vector<int>& lengths,
@@ -833,6 +867,7 @@ public:
             for (size_t i = 0; i <= begin; ++i) spans.AddVertex(std::stoul(snapshot[i + 2]));
             for (size_t i = end + 1; i + 2 < snapshot.size(); ++i)
                 spans.AddVertex(start + std::stoul(snapshot[i + 2]) - finish);
+            fillSentenceEditReading(source, original, entry, next, spans);
             auto phrase = rime::New<rime::Phrase>(original->language(), "cyime_sentence_edit", 0, next.size(),
                                                   rime::New<rime::DictEntry>(entry));
             phrase->set_syllabifier(rime::New<SentenceEditSyllabifier>(std::move(spans)));
@@ -944,6 +979,7 @@ public:
         }
         for (size_t i = end + 1; i + 2 < snapshot.size(); ++i)
             spans.AddVertex(start + code.size() + std::stoul(snapshot[i + 2]) - finish);
+        fillSentenceEditReading(source, original, entry, next, spans);
         auto phrase = rime::New<rime::Phrase>(language, "cyime_sentence_edit", 0, next.size(), rime::New<rime::DictEntry>(entry));
         phrase->set_syllabifier(rime::New<SentenceEditSyllabifier>(std::move(spans)));
         rime::Segment segment(0, next.size());
