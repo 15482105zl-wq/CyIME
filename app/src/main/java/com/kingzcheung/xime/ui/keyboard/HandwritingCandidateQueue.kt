@@ -21,18 +21,32 @@ internal class HandwritingCandidateQueue {
         if (choices.isEmpty()) null else segment.copy(candidates = choices)
     }
 
+    /** 队列末尾那个还没上屏的字：下一批笔画可能是它的后半（见 [com.kingzcheung.xime.handwriting.HandwritingJoin]）。 */
+    fun tail(): Segment? = pending.lastOrNull()
+
+    /** 合成一个字的段：末尾还是它要替换的那段才替换；否则（已上屏、删掉了）退回它自己的候选。 */
+    private fun joined(options: List<Segment>): Pair<Boolean, List<Segment>> {
+        val first = options.firstOrNull()?.takeIf { it.joins != null } ?: return false to options
+        if (pending.isNotEmpty() && first.joins === pending.last()) return true to options
+        val own = first.separate.filter { it.char.isNotBlank() }.distinctBy { it.char }.take(10)
+        val fallback = if (own.isEmpty()) options.drop(1) else listOf(first.copy(candidates = own, joins = null, separate = emptyList())) + options.drop(1)
+        return false to fallback
+    }
+
     fun append(segments: List<Segment>) {
         if (stale) return
         previewPhrases = null
-        segments.options().forEach(pending::addLast)
+        val (replace, options) = joined(segments.options())
+        if (replace) pending.removeLast()
+        options.forEach(pending::addLast)
         rebuild()
     }
 
     /** 写的过程中显示的候选；[segments] 为空时撤掉预览，回到已认好的候选。不改动已认好的部分。 */
     fun preview(segments: List<Segment>) {
         if (stale) return
-        val options = segments.options()
-        previewPhrases = if (options.isEmpty()) null else phrasesOf(pending + options)
+        val (replace, options) = joined(segments.options())
+        previewPhrases = if (options.isEmpty()) null else phrasesOf((if (replace) pending.toList().dropLast(1) else pending.toList()) + options)
     }
 
     /** 新的一个字开始写。 */

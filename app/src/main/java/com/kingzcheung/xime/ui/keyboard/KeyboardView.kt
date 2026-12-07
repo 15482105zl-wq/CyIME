@@ -1456,6 +1456,7 @@ fun KeyboardView(
                 canStart = { !candidateState.value.isComposing },
                 inkColor = com.kingzcheung.xime.handwriting.rememberHandwritingInk(keyboardBgColor),
                 onNewCharacter = { handwritingPending.newInk() },
+                pendingTail = { handwritingPending.tail() },
                 onRecognition = { segments ->
                     handwritingPending.append(segments)
                     refreshHandwritingCandidates()
@@ -2703,6 +2704,7 @@ fun KeyboardView(
                                 }
                             },
                             onNewCharacter = { handwritingPending.newInk() },
+                            pendingTail = { handwritingPending.tail() },
                             onRecognition = { segments ->
                                 if (segments.any { it.replacesPending }) handwritingPending.clear()
                                 handwritingPending.append(segments)

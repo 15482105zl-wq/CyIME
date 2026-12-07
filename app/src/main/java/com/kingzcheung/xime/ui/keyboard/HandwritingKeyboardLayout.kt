@@ -129,6 +129,8 @@ fun HandwritingKeyboardLayout(
     onRecognition: ((List<OverlappedHandwritingRecognizer.Segment>) -> Unit)? = null,
     /** 边写边识别：写的过程中当前笔迹的识别结果；空列表表示撤掉（见 HandwritingInputSession）。 */
     onPreview: ((List<OverlappedHandwritingRecognizer.Segment>) -> Unit)? = null,
+    /** 候选队列末尾还没上屏的那个字（中文：停顿后接着写同一个字时和新笔画合起来重认，见 HandwritingJoin）。 */
+    pendingTail: () -> OverlappedHandwritingRecognizer.Segment? = { null },
     onButtonFeedback: ((String) -> Unit)? = null,
     keyTextColor: Color = Color(0xFF333333),
     keyBackgroundColor: Color = Color(0xFFE0E0E0),
@@ -189,6 +191,7 @@ fun HandwritingKeyboardLayout(
     val newCharacter by rememberUpdatedState(onNewCharacter)
     val result by rememberUpdatedState(onRecognition)
     val preview by rememberUpdatedState(onPreview)
+    val tail by rememberUpdatedState(pendingTail)
     val feedback by rememberUpdatedState(onButtonFeedback)
     // The rows sit on the keyboard's own background (gradient, image or glass); a solid panel colour
     // here showed as a dark band around the bottom row on gradient themes.
@@ -284,12 +287,15 @@ fun HandwritingKeyboardLayout(
             } else {
                 // 只传不可变快照；每次创建新窗口，取消的本地推理不会污染下一字缓存。
                 val gaps = HandwritingStrokeFx.windowGaps(strokes).map { it * OverlappedHandwritingRecognizer.GAP_SPLIT_MS / pauseMs }
+                // 在主线程上取：队列只在主线程改
+                val previous = if (recognitionLanguage == InputLanguage.CHINESE) tail() else null
                 recognitionMutex.withLock {
                     withContext(Dispatchers.Default) {
                         // 英文（内置模型里的字母）也按并排书写切分；中文保持叠写习惯
                         val points = strokes.map { stroke -> stroke.map { it.x to it.y } }
                         val startsWord = recognitionLanguage == InputLanguage.ENGLISH && wordSpacing.next(points).startsWord
-                        val recognized = (if (recognitionLanguage == InputLanguage.CHINESE) OverlappedHandwritingRecognizer()
+                        val recognized = (if (recognitionLanguage == InputLanguage.CHINESE)
+                            OverlappedHandwritingRecognizer(hanWideRatio = OverlappedHandwritingRecognizer.HAN_WIDE_RATIO)
                             else OverlappedHandwritingRecognizer(maxSegments = SIDE_BY_SIDE_MAX_CHARS, sideBySide = true,
                                 maxStrokesPerSegment = if (recognitionLanguage == InputLanguage.ENGLISH) 4
                                     else OverlappedHandwritingRecognizer.DEFAULT_MAX_STROKES_PER_SEGMENT,
@@ -307,7 +313,13 @@ fun HandwritingKeyboardLayout(
                             },
                         ).segments
                         val withParts = if (recognitionLanguage == InputLanguage.CHINESE)
-                            com.kingzcheung.xime.handwriting.HandwritingParts.suggest(context, recognized)
+                            com.kingzcheung.xime.handwriting.HandwritingJoin.join(previous, points,
+                                com.kingzcheung.xime.handwriting.HandwritingParts.suggest(context, recognized),
+                                OverlappedHandwritingRecognizer.DEFAULT_MAX_STROKES_PER_SEGMENT) { ink ->
+                                ensureActive()
+                                com.kingzcheung.xime.settings.CharacterSwitchLists.withoutHidden(context,
+                                    HandwritingEngine.predict(ink, 8, recognitionLanguage)) { it.char }
+                            }
                         else recognized
                         spaced(withParts, startsWord)
                     }
