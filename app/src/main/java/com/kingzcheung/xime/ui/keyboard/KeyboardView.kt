@@ -1316,7 +1316,9 @@ fun KeyboardView(
                     onChoose = { key, option -> toolbarFeedback(); choose(plugin.pluginId, key, option) })
             }
             // 内置按钮（12-07）：长按也弹列表，「输入方式」换布局、「表情」最近几个，最后一格都是「设置」（同菜单里长按）。
-            val builtinMenu = (item as? ToolbarButtonItem.Builtin)?.let { builtin ->
+            val builtinMenu = (item as? ToolbarButtonItem.Builtin)?.takeIf {
+                com.kingzcheung.xime.settings.LayoutFeatures.supports(com.kingzcheung.xime.settings.LayoutFeature.TOOLBAR_QUICK_MENU, state.inputProfile)
+            }?.let { builtin ->
                 val title = builtin.button.label
                 when (builtin.button) {
                     ToolbarButton.SCHEMA -> ToolbarQuickMenus.menu(title, openSettings) {

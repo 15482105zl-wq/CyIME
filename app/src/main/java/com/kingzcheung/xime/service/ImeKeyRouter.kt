@@ -4053,11 +4053,17 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
             }
             val ui = service.uiState.value
             // 动手前留底，删掉后 3 秒内能撤销（12-07）；底没留成照样删，只是不出「撤销」。
-            val outcome = service.rimeEngine.forgetCandidateUndoable(
+            val outcome = if (com.kingzcheung.xime.settings.LayoutFeatures.supports(
+                    com.kingzcheung.xime.settings.LayoutFeature.FORGET_UNDO, ui.inputProfile))
+                service.rimeEngine.forgetCandidateUndoable(
+                    target.index, snapshot.engineRevision, target.text, global,
+                    forgetTypedEnglish = ui.typesEnglishCapitals(), demoteDictionaryEnglish = ui.composesEnglishInChinese(),
+                    snapshotFile = forgetUndo.snapshotFile,
+                )
+            else com.kingzcheung.xime.rime.RimeEngine.ForgetOutcome(service.rimeEngine.forgetCandidateAtRevision(
                 target.index, snapshot.engineRevision, target.text, global,
                 forgetTypedEnglish = ui.typesEnglishCapitals(), demoteDictionaryEnglish = ui.composesEnglishInChinese(),
-                snapshotFile = forgetUndo.snapshotFile,
-            )
+            ), null)
             val result = outcome.result
             FileLogger.i(XimeInputMethodService.TAG,
                 "ForgetCandidate: len=${target.text.length} global=$global index=${target.index} result=$result undo=${outcome.undo != null}")

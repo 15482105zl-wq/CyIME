@@ -84,7 +84,10 @@ internal fun rememberImeKeyboardCallbacks(
                 DeleteDragSession(move) { service.finishDeleteDrag(generation) }
             },
             undo = UndoCallbacks(
-                startDeleteHold = {
+                startDeleteHold = start@{
+                    if (!com.kingzcheung.xime.settings.LayoutFeatures.supports(
+                            com.kingzcheung.xime.settings.LayoutFeature.HELD_DELETE_UNDO, service.uiState.value.inputProfile))
+                        return@start DeleteHoldSession {}
                     val held = ImeHeldBackspace(service, state.inputSessionId)
                     held.start()
                     DeleteHoldSession(held::finish)

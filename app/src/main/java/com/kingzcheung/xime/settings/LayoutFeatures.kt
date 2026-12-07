@@ -32,9 +32,18 @@ enum class LayoutFeature(
     AUX_CODE("辅助码", PINYIN_FAMILY, setOf(LayoutNeed.LETTER_OR_DIGIT_KEYS)),
     /** 中文滑行输入（字母键上划过一串字母出词）。 */
     CHINESE_GLIDE("中文滑行输入", PINYIN_FAMILY + InputScheme.EXTERNAL, setOf(LayoutNeed.ONE_KEY_PER_LETTER)),
+    /** 按住删除键连删以后下滑撤回，放回这次连删掉的字（12-07 长按优化）。每种布局都有删除键，什么都不要求。 */
+    HELD_DELETE_UNDO("按住删除连删后下滑撤回", ALL_SCHEMES, emptySet()),
+    /** 长按删除候选以后键盘顶上 3 秒「撤销」（12-07 长按优化）。候选栏各布局共用。 */
+    FORGET_UNDO("删除候选后撤销", ALL_SCHEMES, emptySet()),
+    /** 工具栏按钮长按出快捷选项：输入方式换布局、表情最近几个、其余进设置（12-07 长按优化）。工具栏各布局共用。 */
+    TOOLBAR_QUICK_MENU("工具栏按钮长按快捷选项", ALL_SCHEMES, emptySet()),
 }
 
 private val PINYIN_FAMILY: Set<InputScheme> get() = setOf(InputScheme.PINYIN, InputScheme.DOUBLE_PINYIN)
+
+/** 和输入方案无关的功能（删除键、候选栏、工具栏上的）。 */
+private val ALL_SCHEMES: Set<InputScheme> get() = InputScheme.entries.toSet()
 
 /** 功能对布局的要求。[text] 是缺这项时给人看的原因。 */
 enum class LayoutNeed(val text: String, val met: (LayoutTraits) -> Boolean) {
