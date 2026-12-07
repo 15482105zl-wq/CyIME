@@ -2851,6 +2851,7 @@ fun KeyboardView(
         // 下面三块盖在键盘上的提示（语音没起来、方案还在加载、正在加载词库）各自是单独的函数：写在这个大 lambda 里
         // 它在正式包里会超过 256 个寄存器，R8 会写错指令（见 proguard-rules.pro）。
         state.voiceNotice?.let { notice -> KeyboardVoiceNoticeLayer(notice, keyTextColor, keyboardBgColor, keyboardContext) }
+        state.forgetUndoMessage?.let { message -> KeyboardForgetUndoLayer(message, keyTextColor, keyboardBgColor, callbacks.onUndoForget) }
 
         // 点了还在部署的方案：这块键盘就是那个方案在加载，和「正在加载词库」同一个样子，好了自动换上。
         // 不再在别的键盘上方挂一行一直转的提示：翻到数字、符号、手写、语音、英文时不显示；点「先不换」留在原来的键盘
@@ -3787,6 +3788,25 @@ private fun androidx.compose.foundation.layout.BoxScope.KeyboardVoiceNoticeLayer
                 } else Modifier)
                 .padding(horizontal = 12.dp, vertical = 6.dp).testTag("voice-notice"),
             textDecoration = if (opensSettings) androidx.compose.ui.text.style.TextDecoration.Underline else null)
+    }
+}
+
+/**
+ * 长按删除候选后盖在键盘顶上的一行：说删掉了什么，右边「撤销」（12-07）。和语音提示同一个位置、同一个样子；
+ * 只盖这一行，下面的键照常能按（按键、选字就收起，见 CandidateForgetUndo）。
+ */
+@Composable
+internal fun androidx.compose.foundation.layout.BoxScope.KeyboardForgetUndoLayer(
+    message: String, keyTextColor: Color, keyboardBgColor: Color, onUndo: (() -> Unit)?,
+) {
+    Box(Modifier.matchParentSize().then(Modifier.zIndex(21f)), contentAlignment = Alignment.TopCenter) {
+        Row(Modifier.padding(8.dp).background(keyboardBgColor.copy(alpha = 0.95f), RoundedCornerShape(8.dp))
+            .padding(start = 12.dp).testTag("forget-undo"), verticalAlignment = Alignment.CenterVertically) {
+            Text(message, color = keyTextColor, fontSize = 13.sp, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+            if (onUndo != null) TextButton(onClick = onUndo, modifier = Modifier.testTag("forget-undo-action")) {
+                Text("撤销", color = keyTextColor, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            } else Spacer(Modifier.width(12.dp))
+        }
     }
 }
 

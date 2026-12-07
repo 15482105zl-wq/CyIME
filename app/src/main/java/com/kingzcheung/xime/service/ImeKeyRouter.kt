@@ -57,6 +57,8 @@ internal fun CandidateState.canSpeculateLetterKey(): Boolean =
         inputText.firstOrNull() != 'U' && pendingEnglishText.isEmpty() && !hasPrevPage && candidateFocus == null
 
 internal class ImeKeyRouter(private val service: XimeInputMethodService) {
+    /** 长按删除候选后的「撤销」（12-07）。 */
+    private val forgetUndo = CandidateForgetUndo(service)
     // Tag only the queued keys from one glide; ordinary typing still publishes every result.
     private var submittingGlide = false
     private val glideBatch = ThreadLocal<Boolean>()
@@ -1646,6 +1648,7 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     internal fun handleKeyPress(key: String, isShifted: Boolean, hardwarePageDirection: Int = 0,
         languageSwitchMode: com.kingzcheung.xime.settings.LanguageSwitchMode? = null,
         hardwareEvent: KeyEvent? = null, mergedKey: Boolean = false, customSwipe: CustomMergedSwipe? = null) {
+        forgetUndo.dismiss()
         if (hasPendingCandidateCommit) {
             service.noteInputDropped("key_pending_commit")
             return
@@ -3254,6 +3257,7 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
 
     /** Each tap keeps its FIFO position; a hold allows only one outstanding repeat. */
     internal fun handleDeleteKey() {
+        forgetUndo.dismiss()
         // Keep this physical action at its original position, including D-D-A and D-A-D.
         val hold = com.kingzcheung.xime.keyboard.RepeatInput.current.get()
         if (hold != null && !hold.acquire()) return
@@ -3936,6 +3940,7 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     }
 
     internal fun selectCandidate(index: Int) {
+        forgetUndo.dismiss()
         if (usesDirectFieldInput && !service.candidateState.value.isShowingRecentClipboard) return
         service.composeViewRef?.let { service.feedbackManager.performKeyPressEffect(view = it) }
 
@@ -4047,19 +4052,41 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
                 return@postRimeJob
             }
             val ui = service.uiState.value
-            val result = service.rimeEngine.forgetCandidateAtRevision(
+            // 动手前留底，删掉后 3 秒内能撤销（12-07）；底没留成照样删，只是不出「撤销」。
+            val outcome = service.rimeEngine.forgetCandidateUndoable(
                 target.index, snapshot.engineRevision, target.text, global,
                 forgetTypedEnglish = ui.typesEnglishCapitals(), demoteDictionaryEnglish = ui.composesEnglishInChinese(),
+                snapshotFile = forgetUndo.snapshotFile,
             )
+            val result = outcome.result
             FileLogger.i(XimeInputMethodService.TAG,
-                "ForgetCandidate: len=${target.text.length} global=$global index=${target.index} result=$result")
+                "ForgetCandidate: len=${target.text.length} global=$global index=${target.index} result=$result undo=${outcome.undo != null}")
             // 原生删除失败也可能已经换了候选版本。九键须连同左栏、插件和滑行备选一起重读。
             withEditor {
-                val refreshT9 = service.keyboardCallbacks?.onT9RefreshAfterPreeditEdit
-                if (isT9Schema(ui.currentSchemaId) && refreshT9 != null) refreshT9() else service.updateUI()
-                showForgetResult(target.text, result)
+                refreshAfterForget(ui.currentSchemaId)
+                val undo = outcome.undo
+                if (undo != null) forgetUndo.offer(undo, forgetMessage(target.text, result)) else showForgetResult(target.text, result)
             }
         }
+    }
+
+    /** 键盘顶上「撤销」：把刚才删掉的候选放回（用户词库、英文记忆、固定位置），再重出候选。 */
+    internal fun undoForgetCandidate() {
+        val undo = forgetUndo.take() ?: return
+        postRimeJob("forget-undo") {
+            val restored = service.rimeEngine.undoForget(undo)
+            FileLogger.i(XimeInputMethodService.TAG, "ForgetCandidate undo: len=${undo.text.length} restored=$restored")
+            withEditor {
+                refreshAfterForget(service.uiState.value.currentSchemaId)
+                val message = if (restored) "已放回「${undo.text}」" else "输入已经变了，没能放回「${undo.text}」"
+                android.widget.Toast.makeText(service, message, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun refreshAfterForget(schemaId: String) {
+        val refreshT9 = service.keyboardCallbacks?.onT9RefreshAfterPreeditEdit
+        if (isT9Schema(schemaId) && refreshT9 != null) refreshT9() else service.updateUI()
     }
     
     internal fun pageDown() {
@@ -4089,6 +4116,7 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
      * 拿不到上屏内容（编码已消费、字却丢失，即此前"展开页点选无法上屏"的根因）。
      */
     internal fun selectCandidateGlobal(globalIndex: Int) {
+        forgetUndo.dismiss()
         // 点选震动反馈与候选栏同源（performKeyPressEffect），保证手感一致
         service.composeViewRef?.let { service.feedbackManager.performKeyPressEffect(view = it) }
         // 入队前先按全局索引取全量候选：调用线程读到的 expandedCandidates 正是
@@ -4246,16 +4274,20 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     }
 
     private fun showForgetResult(text: String, result: Int) {
-        val message = when (result) {
+        val message = forgetMessage(text, result)
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(service, message, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun forgetMessage(text: String, result: Int): String {
+        return when (result) {
             -1 -> "这条候选不支持忘记"
             0 -> "未能忘记，请重新长按候选"
             1 -> "已忘记「$text」，词库里已有的字词仍可输入"
             3 -> "已忘记「$text」，以后再选会重新学习"
             4 -> "「$text」以后排到后面，再选它就回到原位"
             else -> "「$text」没有学习记录，排序不变"
-        }
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            android.widget.Toast.makeText(service, message, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 

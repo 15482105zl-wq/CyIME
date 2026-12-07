@@ -1921,6 +1921,7 @@ class RimeEngine {
     private external fun nativeUnlearn(rows: String): Int
     private external fun nativeLearn(rows: String): Int
     private external fun nativeExportUserDict(file: String): Boolean
+    private external fun nativeExportUserDictForUndo(file: String): Boolean
     private external fun nativeRestoreUserDict(file: String): Int
     private external fun nativeT9SelectPinyinDirect(pinyin: String, digitLength: Int): Boolean
     private external fun nativeT9FixLetter(letter: String): Boolean
@@ -2180,6 +2181,12 @@ class RimeEngine {
         val actual = if (global) nativeGetCandidateBatch(index, 1).firstOrNull()?.firstOrNull()
             else nativeGetCandidates()?.getOrNull(index)
         if (actual != expectedText) return@locked 0
+        forgetValidated(index, expectedText, global, forgetTypedEnglish, demoteDictionaryEnglish)
+    }
+
+    /** 已在锁里核对过原文和版本：真正忘掉。 */
+    private fun forgetValidated(index: Int, expectedText: String, global: Boolean,
+        forgetTypedEnglish: Boolean, demoteDictionaryEnglish: Boolean): Int {
         candidateRevision.incrementAndGet()
         // 回车记过的英文词由 Lua 从文件给出。忘掉后如果词库也有，照原规则一次就把它排到后面。
         val typed = forgetTypedEnglish && EnglishWordMemory.forget(File(userDataDir), expectedText)
@@ -2190,9 +2197,72 @@ class RimeEngine {
         if ((result == 2 || typed && result == 1) && demoteDictionaryEnglish &&
             EnglishWordMemory.demote(File(userDataDir), expectedText)) {
             nativeRefreshComposition()
-            return@locked 4
+            return 4
         }
-        result
+        return result
+    }
+
+    /**
+     * 长按删除候选之前留的底，撤销时照它放回（12-07，他的目的：删错了能马上找回来）。
+     * 用户词库整份快照（[exportUserDict] 同一格式）、两份英文记忆文件原样、固定过的位置；
+     * 只在同一方案、同一串编码下能用（撤销只到下一次按键之前）。九键长句模型自己学的那一层不在里面。
+     */
+    internal class ForgetSnapshot(
+        val text: String, val schemaId: String, val input: String,
+        val userDict: File, val englishFiles: Map<String, ByteArray?>, val pinnedPlace: Int?,
+    )
+
+    /** [forgetCandidateUndoable] 的结果：[undo] 为 null 时不能撤销（快照没留成，或什么都没改）。 */
+    internal class ForgetOutcome(val result: Int, val undo: ForgetSnapshot?)
+
+    /**
+     * 同 [forgetCandidateAtRevision]，核对通过后、动手之前先把会改到的东西存进 [snapshotFile]。
+     * 快照存不下来时照样忘掉（和以前一样），只是不能撤销。
+     */
+    @androidx.annotation.WorkerThread
+    internal fun forgetCandidateUndoable(
+        index: Int, revision: Long, expectedText: String, global: Boolean,
+        forgetTypedEnglish: Boolean, demoteDictionaryEnglish: Boolean, snapshotFile: File,
+    ): ForgetOutcome = locked {
+        if (index < 0 || expectedText.isEmpty() || !isCandidateRevisionCurrent(revision) ||
+            !isInitialized || !nativeHasSession() || nativeIsMaintaining()) return@locked ForgetOutcome(0, null)
+        val actual = if (global) nativeGetCandidateBatch(index, 1).firstOrNull()?.firstOrNull()
+            else nativeGetCandidates()?.getOrNull(index)
+        if (actual != expectedText) return@locked ForgetOutcome(0, null)
+        val snapshot = runCatching {
+            snapshotFile.parentFile?.mkdirs()
+            snapshotFile.delete()
+            if (!nativeExportUserDictForUndo(snapshotFile.path)) return@runCatching null
+            val dir = File(userDataDir)
+            val english = listOf(EnglishWordMemory.FILE_NAME, EnglishWordMemory.DEMOTED_FILE_NAME).associateWith { name ->
+                File(dir, name).takeIf { it.isFile }?.readBytes()
+            }
+            val pin = nativeCandidatePinInfo(expectedText)?.takeIf { it.getOrNull(0) == 1 }?.getOrElse(1) { 0 }
+            ForgetSnapshot(expectedText, nativeGetCurrentSchema().orEmpty(), nativeGetInput().orEmpty(),
+                snapshotFile, english, pin)
+        }.getOrNull()
+        val result = forgetValidated(index, expectedText, global, forgetTypedEnglish, demoteDictionaryEnglish)
+        ForgetOutcome(result, snapshot.takeIf { result in UNDOABLE_FORGET_RESULTS })
+    }
+
+    /**
+     * 撤销刚才的删除：用户词库回到快照、英文记忆文件放回、固定的放回原位，再重出候选。
+     * 方案或编码已经变了不做（返回 false）。
+     */
+    @androidx.annotation.WorkerThread
+    internal fun undoForget(snapshot: ForgetSnapshot): Boolean = locked {
+        if (!isInitialized || !nativeHasSession() || nativeIsMaintaining()) return@locked false
+        if (nativeGetCurrentSchema().orEmpty() != snapshot.schemaId || nativeGetInput().orEmpty() != snapshot.input) return@locked false
+        candidateRevision.incrementAndGet()
+        if (nativeRestoreUserDict(snapshot.userDict.path) < 0) return@locked false
+        val dir = File(userDataDir)
+        snapshot.englishFiles.forEach { (name, bytes) ->
+            val file = File(dir, name)
+            runCatching { if (bytes == null) file.delete() else file.writeBytes(bytes) }
+        }
+        snapshot.pinnedPlace?.let { nativeSetCandidatePinnedAt(snapshot.text, it) }
+        nativeRefreshComposition()
+        true
     }
 
     /**
@@ -2616,3 +2686,6 @@ internal class PrefetchResources(
 private const val SENTENCE_WORD_SEARCH = 200
 /** 长按拆词时在引擎前几个候选里找候选栏首选那句（见 [RimeEngine.firstSentenceWords]）。 */
 private const val SENTENCE_ROW_SEARCH = 10
+
+/** 忘掉后能撤销的结果：1 已忘掉仍有候选、3 已忘掉未再看到、4 英文词后移（2 没有学习记录、0 失败什么都没改）。 */
+internal val UNDOABLE_FORGET_RESULTS = setOf(1, 3, 4)

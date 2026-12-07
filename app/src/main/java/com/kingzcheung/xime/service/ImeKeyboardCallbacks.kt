@@ -19,6 +19,7 @@ import com.kingzcheung.xime.ui.keyboard.T9Callbacks
 import com.kingzcheung.xime.ui.keyboard.ToolPanelCallbacks
 import com.kingzcheung.xime.ui.keyboard.DeleteDragSession
 import com.kingzcheung.xime.ui.keyboard.DeleteHoldSession
+import com.kingzcheung.xime.ui.keyboard.UndoCallbacks
 import com.kingzcheung.xime.ui.keyboard.isT9Schema
 import com.kingzcheung.xime.util.FileLogger
 import kotlin.math.abs
@@ -82,11 +83,14 @@ internal fun rememberImeKeyboardCallbacks(
                 }
                 DeleteDragSession(move) { service.finishDeleteDrag(generation) }
             },
-            startDeleteHold = {
-                val held = ImeHeldBackspace(service, state.inputSessionId)
-                held.start()
-                DeleteHoldSession(held::finish)
-            },
+            undo = UndoCallbacks(
+                startDeleteHold = {
+                    val held = ImeHeldBackspace(service, state.inputSessionId)
+                    held.start()
+                    DeleteHoldSession(held::finish)
+                },
+                onUndoForget = { service.keyRouter.undoForgetCandidate() },
+            ),
             isDeleteDragging = { service.deleteDragActive.value },
             onLetterNeighbors = { schema, encoded -> service.keyRouter.letterNeighbors = schema to encoded },
             inputAdmissionTicket = {

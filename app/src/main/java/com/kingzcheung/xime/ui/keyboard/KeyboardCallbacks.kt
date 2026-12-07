@@ -83,8 +83,6 @@ data class KeyboardCallbacks(
     /** Create a gesture-local editor; its argument is the net number of characters to remove
      *  before the caret, or minus the number to remove after it (right swipe = forward delete). */
     val startDeleteDrag: (() -> DeleteDragSession)? = null,
-    /** 删除键按住连删开始：返回的会话在松手时结束，这次删掉的字能下滑撤回（12-07）。 */
-    val startDeleteHold: (() -> DeleteHoldSession)? = null,
     val isDeleteDragging: () -> Boolean = { false },
     val glide: GlideCallbacks = GlideCallbacks(),
     val t9: T9Callbacks = T9Callbacks(),
@@ -93,7 +91,11 @@ data class KeyboardCallbacks(
     val clipboard: ClipboardCallbacks = ClipboardCallbacks(),
     val toolPanel: ToolPanelCallbacks = ToolPanelCallbacks(),
     val floating: FloatingCallbacks = FloatingCallbacks(),
+    val undo: UndoCallbacks = UndoCallbacks(),
 ) {
+    // UndoCallbacks
+    val startDeleteHold: (() -> DeleteHoldSession)? get() = undo.startDeleteHold
+    val onUndoForget: (() -> Unit)? get() = undo.onUndoForget
     // GlideCallbacks
     val onGlideWord: ((List<com.kingzcheung.xime.glide.GlideCandidate>, (String) -> String) -> Unit)? get() = glide.onGlideWord
     val onGlideCode: ((String, List<String>, Long?) -> Unit)? get() = glide.onGlideCode
@@ -333,6 +335,14 @@ data class PreeditEditCallbacks(
     /** Takes back the last chosen syllable; the second lambda runs when nothing was taken back. */
     val onUndoPinyinSyllable: ((com.kingzcheung.xime.rime.PinyinSyllableChoices, () -> Unit,
         (com.kingzcheung.xime.rime.PinyinSyllableChoices?) -> Unit) -> Unit)? = null,
+)
+
+/** 撤回、撤销（12-07 长按优化）。见 [KeyboardCallbacks]。 */
+data class UndoCallbacks(
+    /** 删除键按住连删开始：返回的会话在松手时结束，这次删掉的字能下滑撤回。 */
+    val startDeleteHold: (() -> DeleteHoldSession)? = null,
+    /** 长按删除候选后键盘顶上的「撤销」：把刚删的放回。 */
+    val onUndoForget: (() -> Unit)? = null,
 )
 
 /** 候选长按卡片（删除、固定、拆词重选）和候选展开页。见 [KeyboardCallbacks]。 */

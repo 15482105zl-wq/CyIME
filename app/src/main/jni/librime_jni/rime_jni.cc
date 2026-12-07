@@ -1549,7 +1549,10 @@ public:
     }
 
     // Developer tool: the current schema's user dictionary as a text snapshot at `file`.
-    bool exportUserDict(const std::string& file) {
+    // commitPending：先把翻译器还没写进去的上一次学习写进去（长按删除候选的撤销用，12-07）。不写的话快照里少了
+    // 它，删除时 forgetLearning 又会把它写进去，撤销按快照放回时就把这次学习抹掉了。别的导出照旧不碰，
+    // 免得提前写进去后，刚上屏马上按删除退回学习（Rime 自己的撤销）失效。
+    bool exportUserDict(const std::string& file, bool commitPending = false) {
         if (!rime || !session_id_) return false;
         auto session = rime::Service::instance().GetSession(static_cast<rime::SessionId>(session_id_));
         if (!session || !session->schema()) return false;
@@ -1559,6 +1562,7 @@ public:
         const rime::Ticket ticket(session->schema(), "translator");
         rime::the<rime::UserDictionary> userDictionary(userDictionaries->Create(ticket));
         if (!userDictionary || !userDictionary->Load()) return false;
+        if (commitPending && !userDictionary->readonly()) userDictionary->CommitPendingTransaction();
         return userDictionary->Export(rime::path(file));
     }
 
@@ -4284,6 +4288,14 @@ Java_com_kingzcheung_xime_rime_RimeEngine_nativeExportUserDict(JNIEnv* env, jobj
     const std::string copy(text ? text : "");
     if (text) env->ReleaseStringUTFChars(file, text);
     return Rime::Instance().exportUserDict(copy) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeExportUserDictForUndo(JNIEnv* env, jobject, jstring file) {
+    const char* text = env->GetStringUTFChars(file, nullptr);
+    const std::string copy(text ? text : "");
+    if (text) env->ReleaseStringUTFChars(file, text);
+    return Rime::Instance().exportUserDict(copy, true) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jint JNICALL
