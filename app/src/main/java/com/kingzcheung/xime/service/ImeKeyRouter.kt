@@ -2445,10 +2445,14 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
                         com.kingzcheung.xime.settings.LanguageSwitchMode.CURRENT_ENGLISH) {
                         val state = service.uiState.value
                         val schemaId = service.rimeEngine.getCurrentSchema()
-                        val nativeLanguageEnabled = com.kingzcheung.xime.settings.InputModes.languageOf(
-                            schemaId, state.schemas) in com.kingzcheung.xime.settings.LanguagePreferences.enabled(service)
+                        val schemaLanguage = com.kingzcheung.xime.settings.InputModes.languageOf(schemaId, state.schemas)
+                        val enabledLanguages = com.kingzcheung.xime.settings.LanguagePreferences.enabled(service)
+                        val nativeLanguageEnabled = schemaLanguage in enabledLanguages
                         val optimisticTarget = if (nativeLanguageEnabled) !state.isAsciiMode else true
-                        withEditor {
+                        // 德语这类语言上点语言键是回排第一的语言（不是英文）：不先把界面翻成英文，等切完再换。
+                        val goesHome = !state.isAsciiMode && com.kingzcheung.xime.settings.LanguageSwitchPreferences.homeFrom(
+                            schemaLanguage, com.kingzcheung.xime.settings.InputModes.languageOrder(service), enabledLanguages) != null
+                        if (!goesHome) withEditor {
                             service.uiState.value = service.uiState.value.copy(isAsciiMode = optimisticTarget)
                             service.keyboardViewModel.dispatch(
                                 com.kingzcheung.xime.ui.keyboard.KeyboardDispatchAction.AsciiModeChanged(optimisticTarget, schemaId)
