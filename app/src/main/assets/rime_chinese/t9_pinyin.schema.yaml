@@ -13,6 +13,10 @@ cylm:
   params: "mu=0.04;eos=0.6;abbrev_full=-4;incremental=1;beam=8;per_span=8;per_span_abbrev=16;per_span1=24;nbest=4;t9_beam=6;t9_per_span=6;skip_inner=1;hit_cap=5000;word_cap=50000;id_cap=50000;dec_cap=25000;nbest=16;typo=-3;typo_first=8.4;adapt_add=1.0"
   budget_ms: 6
 t9:
+  # 2026-12-07 语法规则（grammar-eval-1207）：再/又/在。奖励分在九键诊断一半上定；把/便/叹词在九键诊断一半上不涨，不开。
+  grammar_zai_bonus: 2
+  grammar_you_bonus: 3
+  grammar_zai_place_bonus: 1
   joint_decoder: true
   source_budget: 128
   pool_budget: 64

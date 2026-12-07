@@ -3219,7 +3219,7 @@ index 99e45117..e900f9f7 100644
   public:
    ScriptTranslation(ScriptTranslator* translator,
                      Corrector* corrector,
-@@ -144,29 +183,72 @@ class ScriptTranslation : public Translation {
+@@ -144,29 +183,82 @@ class ScriptTranslation : public Translation {
                      size_t start,
                      size_t end_of_input,
                      int max_sentences,
@@ -3280,6 +3280,16 @@ index 99e45117..e900f9f7 100644
 +  }
 +  // CyLM's best sentence takes the place of Rime's sentence (cyime_rime/t9_cylm_sentence.cc).
 +  void ApplyCylmSentence(Dictionary* dict) {
++    // Grammar rules for 再/又 first (cyime_rime/t9_sentence_rescore.cc, T9PreferGrammarVariant).
++    if ((t9_grammar_zai_bonus_ > 0 || t9_grammar_you_bonus_ > 0 || t9_grammar_zai_place_bonus_ > 0 ||
++         t9_grammar_interjection_bonus_ > 0 || t9_grammar_ba_bonus_ > 0 || t9_grammar_bian_bonus_ > 0) && !aux_) {
++      const an<PhraseSyllabifier> phrase_syllabifier = syllabifier_;
++      const bool ids = dict && (t9_grammar_ba_bonus_ > 0 || t9_grammar_bian_bonus_ > 0);
++      T9PreferGrammarVariant(T9Query(phrase_syllabifier), t9_ngram_.get(), t9_grammar_zai_bonus_,
++                             t9_grammar_you_bonus_, t9_grammar_zai_place_bonus_, t9_grammar_interjection_bonus_,
++                             t9_grammar_ba_bonus_, t9_grammar_bian_bonus_, ids ? &T9SyllableIds(dict) : nullptr,
++                             &sentences_);
++    }
 +    // Under 辅助码 conditions CyLM's sentence is not made with them; the sentences of the filtered graph stay.
 +    if (!t9_cylm_ || sentences_.empty() || aux_) return;
 +    T9ApplyCylmSentence(t9_cylm_.get(), cylm_long_alternative_, syllabifier_->input(), t9_left_context_, dict,
