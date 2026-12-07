@@ -94,11 +94,10 @@ speller:
     - fuzz/un$/uen/
     - fuzz/ui$/uei/
     - fuzz/iu$/iou/
-    - fuzz/([aeiou])ng$/$1gn/
+    # 不收韵母字母顺序打反（ang 打成 agn、ian 打成 ain、ao 打成 oa）：九键/14 键一个键几个字母，换序读法几乎都是别的音，
+    # 学过的词又按用户词优先，92462 出了 显存（xian c）、样本（yang b），打对的 在吗 排到第 64（12-07）。
     - fuzz/([dtngkhrzcs])o(u|ng)$/$1o/
     - fuzz/ong$/on/
-    - fuzz/ao$/oa/
-    - fuzz/([iu])a(o|ng?)$/a$1$2/
     # 每一位可独立为精确字母或合并键，不将精确字母重新映射成歧义编码。
     - derive/^(.{0})[qw](.*)$/$1Q$2/
     - derive/^(.{0})[er](.*)$/$1E$2/
