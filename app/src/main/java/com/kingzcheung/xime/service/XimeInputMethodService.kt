@@ -4347,9 +4347,12 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             settingsResizeBounds = null
             settingsArrangeBounds = null
         }
+        // 重启输入（没经过 onFinishInput）时编码还在，先记下；接不上原框再看新框里是不是带着它（InlineHandoff）。
+        captureInlineHandoff()
         // 宿主在打拼音时重启了同一个输入框（QQ 留言板等每改一次字就重设文字）：编码原样还在就接着打。
         val resumingAfterLock = lockCompositionSuspended
         if (resumeCompositionAfterRestart(attribute, restarting, resumingAfterLock)) {
+            inlineHandoff = null
             clipboardBarObserver.update(imeWindowShown, ::clipboardManager.isInitialized)
             lockCompositionSuspended = false
             if (resumingAfterLock) {
@@ -4532,6 +4535,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             pendingEditorPreparation = preparation
         }
         attribute?.let { updateEnterKeyText(it) }
+        adoptInlineHandoff(attribute)
     }
 
     private suspend fun collectClipboardSuggestions() {
@@ -5172,6 +5176,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         EnterKeyAction.label(editorInfo.imeOptions, appSend = SettingsPreferences.isEnterSendsEnabled(this))
 
     override fun onFinishInput() {
+        // 在清拼音之前记下：宿主换了个框接着用这段字时，新框开始输入时接回来（InlineHandoff）。
+        captureInlineHandoff()
         clipboardBarObserver.stop()
         keyRouter.selectedEnglishCompletion.clear()
         gameShowExplicit = false
@@ -5642,6 +5648,74 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             lockCompositionSuspended = true
         }
     }
+    /** 上一个输入框结束时写在框里的编码；见 [InlineHandoff]。只在主线程读写。 */
+    private var inlineHandoff: InlineHandoff? = null
+
+    /** 编码显示在输入框、正在打字母拼音时记下编码和按键；别的情况不动已记下的那份（onFinishInput 后重启时这里已没有编码）。 */
+    private fun captureInlineHandoff() {
+        val code = inlineComposition.text ?: return
+        val state = uiState.value
+        val candidates = candidateState.value
+        // onStartInput 里 currentInputEditorInfo 已是新框；上一个框的包名看 lastEditorIdentity。
+        val packageName = lastEditorIdentity?.first ?: currentInputEditorInfo?.packageName
+        val keys = inlineHandoffKeys(candidates.inputText, code)
+        if (!inlineComposition.active || keys == null || packageName.isNullOrEmpty() || !candidates.isComposing ||
+            state.inputTarget.isInternal || state.isVoiceMode || voiceRecordingStarted || state.isAsciiMode ||
+            isSecretEditor() || isTerminalEditor() || schemaController.japaneseReadingOnScreen() ||
+            isT9Schema(state.currentSchemaId) || com.kingzcheung.xime.settings.DoublePinyinSchemes.isK14(state.currentSchemaId) ||
+            TerminalEditor.inputTextLocation(this) != SettingsPreferences.INPUT_TEXT_INPUT_BOX) return
+        inlineHandoff = InlineHandoff(packageName, code, keys, state.currentSchemaId, SystemClock.uptimeMillis())
+    }
+
+    /**
+     * 新输入框开始时：上一个框刚写的编码被宿主带到了这个框（光标前正好是它），重新标成组合区，按过的键重新送进引擎接着打。
+     * 对不上就什么都不碰，照新框处理。只记长度、位置、耗时，不记文字。
+     */
+    private fun adoptInlineHandoff(attribute: EditorInfo?) {
+        val handoff = inlineHandoff ?: return
+        inlineHandoff = null
+        val ic = currentInputConnection ?: return
+        val age = SystemClock.uptimeMillis() - handoff.at
+        if (attribute == null || attribute.packageName != handoff.packageName || age !in 0..INLINE_HANDOFF_WINDOW_MS) return
+        val state = uiState.value
+        if (inlineComposition.active || state.inputTarget.isInternal || state.isVoiceMode || state.isAsciiMode ||
+            editorInputPolicy.field.scoped || EditorInfoClassifier.isSecretEditor(attribute) ||
+            EditorInfoClassifier.isTerminalEditor(attribute) ||
+            TerminalEditor.inputTextLocation(this) != SettingsPreferences.INPUT_TEXT_INPUT_BOX) {
+            FileLogger.w("InputLifecycle", "inline handoff skipped: field=${editorInputPolicy.field.kind} age=$age")
+            return
+        }
+        val selStart = attribute.initialSelStart
+        val selEnd = attribute.initialSelEnd
+        val window = handoff.code.length + 1
+        val before = (if (AndroidPlatform.initialSurroundingText) attribute.getInitialTextBeforeCursor(window, 0) else null)
+            ?: runCatching { ic.getTextBeforeCursor(window, 0) }.getOrNull()
+        val after = (if (AndroidPlatform.initialSurroundingText) attribute.getInitialTextAfterCursor(1, 0) else null)
+            ?: runCatching { ic.getTextAfterCursor(1, 0) }.getOrNull()
+        val region = inlineHandoffRegion(handoff, attribute.packageName, state.currentSchemaId, SystemClock.uptimeMillis(),
+            selStart, selEnd, before, after)
+        val adopted = region != null && runCatching {
+            ic.beginBatchEdit()
+            try { ic.setComposingRegion(region.start, region.end) } finally { ic.endBatchEdit() }
+        }.getOrDefault(false)
+        val replay = adopted && !candidateState.value.isComposing
+        FileLogger.w("InputLifecycle", "inline handoff: len=${handoff.code.length} keys=${handoff.keys.length} age=$age " +
+            "sel=$selStart/$selEnd before=${before?.length} after=${after?.length} located=${region != null} " +
+            "adopted=$adopted replay=$replay")
+        if (!adopted || region == null) return
+        inlineComposition.adopted(handoff.code, region.start)
+        // 光标前文字混着编码，不拿来回答；等宿主报来。
+        (ic as? TrackedInputConnection)?.memory?.started(-1, -1, enabled = true)
+        if (!replay) return
+        val session = uiState.value.inputSessionId
+        // 等 onStartInputView 把键盘和引擎准备排上队再送键；期间换了框、已经接着打了就不送。
+        mainHandler.post {
+            if (uiState.value.inputSessionId != session || candidateState.value.isComposing ||
+                !inlineComposition.active || inlineComposition.text != handoff.code) return@post
+            handoff.keys.forEach { keyRouter.handleKeyPress(it.toString(), false) }
+        }
+    }
+
     /** 上一个输入框（包名、fieldId、inputType），判断重启输入是否仍是同一个框。 */
     private var lastEditorIdentity: Triple<String?, Int, Int>? = null
     /**
