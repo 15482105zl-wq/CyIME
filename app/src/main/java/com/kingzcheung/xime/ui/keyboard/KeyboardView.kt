@@ -161,14 +161,14 @@ internal const val DEPLOY_NOTICE_DELAY_MS = 600L
  * 12-07 群友（自建均匀十八键 + 自然码）：长按候选不能局部修改，开关开着也没用，是这里只放了每键一个字母的布局。
  * 引擎按同一套合并键拼写对字（和 14 键一样），改的时候按的键原样接到编码后面，不用换。
  * 九键、送大写或符号的导入布局等其它方案照旧用长按首选里的拆词重选，两种入口不同时出现。
+ * 开不开由 [com.kingzcheung.xime.settings.LayoutFeatures] 按布局能力定（12-07 起），这里不再列布局名单：
+ * 新建的布局只要按的键能原样接到编码后面，自动就有。
  */
 internal fun usesSentenceDragEdit(profile: com.kingzcheung.xime.settings.InputProfile): Boolean =
-    (profile.scheme == com.kingzcheung.xime.settings.InputScheme.DOUBLE_PINYIN ||
-        profile.scheme == com.kingzcheung.xime.settings.InputScheme.PINYIN) &&
-        (profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.ALPHABETIC ||
-            profile.layout == com.kingzcheung.xime.settings.InputLayout.MERGED14 ||
-            (profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.MERGED &&
-                com.kingzcheung.xime.settings.KeysConfigHelper.tapsSingleLetters(profile.layout.id)))
+    com.kingzcheung.xime.settings.LayoutTraits.of(profile.layout).let { traits ->
+        traits.tap != com.kingzcheung.xime.settings.TapCode.DIGIT && com.kingzcheung.xime.settings.LayoutFeatures.supports(
+            com.kingzcheung.xime.settings.LayoutFeature.SENTENCE_DRAG_EDIT, profile, traits)
+    }
 
 /**
  * 九键全拼：上拖单字用原句的字界和真实读音查同音字，不开第二个九键会话。
@@ -176,8 +176,10 @@ internal fun usesSentenceDragEdit(profile: com.kingzcheung.xime.settings.InputPr
  * 和 26 键一样，有了拖选就不再出长按拆词。九键双拼的注释是全拼、对不上数字键数，不打开。
  */
 internal fun usesT9DragReselect(profile: com.kingzcheung.xime.settings.InputProfile): Boolean =
-    profile.scheme == com.kingzcheung.xime.settings.InputScheme.PINYIN &&
-        profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.T9
+    com.kingzcheung.xime.settings.LayoutTraits.of(profile.layout).let { traits ->
+        traits.tap == com.kingzcheung.xime.settings.TapCode.DIGIT && com.kingzcheung.xime.settings.LayoutFeatures.supports(
+            com.kingzcheung.xime.settings.LayoutFeature.SENTENCE_DRAG_EDIT, profile, traits)
+    }
 
 /**
  * 首选上拖选改局部默认开（11-24 他：「默认打开 你只能在6个字以上生效」；11-26 他：5 个字也要能改，门槛放到 5 个字），
@@ -2135,7 +2137,10 @@ fun KeyboardView(
                 }
                 val isT9Layout = keyboardState is KeyboardLayoutState.T9Pinyin
                 val syllableRevision = candidateState.value.engineRevision
+                // 九键左边本来就是拼音栏（LayoutFeatures 里登记的例外）；别的布局，内置、自建、合并键都有。
                 val canChooseSyllable = sentenceEdit == null && !isT9Layout && !state.isAsciiMode &&
+                    com.kingzcheung.xime.settings.LayoutFeatures.supports(
+                        com.kingzcheung.xime.settings.LayoutFeature.SYLLABLE_RAIL, state.inputProfile) &&
                     state.inputProfile.language == com.kingzcheung.xime.settings.InputLanguage.CHINESE &&
                     state.inputProfile.capabilities.editablePinyin && candidateState.value.isComposing
                 val merged14 = state.inputProfile.layout == com.kingzcheung.xime.settings.InputLayout.MERGED14

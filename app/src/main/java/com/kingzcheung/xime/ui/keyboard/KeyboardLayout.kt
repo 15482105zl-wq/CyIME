@@ -203,7 +203,7 @@ fun KeyboardLayout(
     // 统一辅助码（语言与方案 › 辅助码，默认关；选了形码表也算开着）：全拼、双拼的 26 键和 14 键打拼音时 Shift 键变成「辅」，
     // 点它给刚打完的字补形码、笔画或声调（AuxCodeController），开着时高亮，再点收起。
     val auxOnShift = if (LocalKeyboardInputPreferences.current.auxCodeEnabled && !isAsciiMode && candidateState != null &&
-        com.kingzcheung.xime.service.AuxCodeController.layoutSupports(uiState.inputProfile.scheme, uiState.inputProfile.layout.kind))
+        com.kingzcheung.xime.service.AuxCodeController.layoutSupports(uiState.inputProfile))
         remember(candidateState) {
             androidx.compose.runtime.derivedStateOf {
                 candidateState.value.auxCodeOpen || auxCodeKeyShown(candidateState.value.inputText, ingOnShift?.value == true)

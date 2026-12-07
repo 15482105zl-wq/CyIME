@@ -86,17 +86,16 @@ internal class AuxCodeController(private val service: XimeInputMethodService) {
             prefs.getBoolean(ENABLED_KEY, false) ||
                 SpellingPatches.AuxCode.of(prefs.getString(SpellingPatches.AUX_CODE_KEY, null)) != null
 
-        /** 这个键盘、这个方案能用辅助码：中文拼音 / 双拼的 26 键、九键、14 键。 */
-        fun layoutSupports(scheme: InputScheme, kind: LayoutKind): Boolean =
-            scheme in setOf(InputScheme.PINYIN, InputScheme.DOUBLE_PINYIN) &&
-                kind in setOf(LayoutKind.ALPHABETIC, LayoutKind.T9, LayoutKind.MERGED)
+        /** 这个键盘、这个方案能用辅助码：中文全拼 / 双拼，键上是字母或九键数字的布局（内置、自建、合并键都算），见 [LayoutFeatures]。 */
+        fun layoutSupports(profile: InputProfile): Boolean =
+            com.kingzcheung.xime.settings.LayoutFeatures.supports(com.kingzcheung.xime.settings.LayoutFeature.AUX_CODE, profile)
     }
 
     private fun prefs() = SettingsPreferences.getPrefsPublic(service)
 
     private fun available(): Boolean {
         val state = service.uiState.value
-        return !state.isAsciiMode && layoutSupports(state.inputProfile.scheme, state.inputProfile.layout.kind) &&
+        return !state.isAsciiMode && layoutSupports(state.inputProfile) &&
             enabled(prefs())
     }
 

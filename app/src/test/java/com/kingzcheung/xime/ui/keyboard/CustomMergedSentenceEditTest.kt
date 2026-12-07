@@ -12,7 +12,11 @@ import com.kingzcheung.xime.settings.InputProfile
 import com.kingzcheung.xime.settings.InputProfiles
 import com.kingzcheung.xime.settings.InputScheme
 import com.kingzcheung.xime.settings.KeysConfigHelper
+import com.kingzcheung.xime.settings.LayoutFeature
+import com.kingzcheung.xime.settings.LayoutFeatures
 import com.kingzcheung.xime.settings.LayoutKind
+import com.kingzcheung.xime.settings.LayoutTraits
+import com.kingzcheung.xime.settings.TapCode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,6 +44,10 @@ class CustomMergedSentenceEditTest {
         val keys = InputProfiles.customLayout(layout)
         assertEquals(LayoutKind.MERGED, keys.kind)
         assertTrue(KeysConfigHelper.tapsSingleLetters(layout.id))
+        // 能力从键上推出来（LayoutFeatures），不看布局叫什么：we 键送 w，有合并键。
+        val traits = LayoutTraits.of(keys)
+        assertEquals(TapCode.LOWERCASE_LETTER, traits.tap)
+        assertTrue(traits.mergedKeys)
 
         val pinyin = InputProfile(InputLanguage.CHINESE, InputScheme.PINYIN, keys, EngineProfile.Rime(layout.id))
         assertTrue("自建十八键全拼", usesSentenceDragEdit(pinyin))
@@ -47,6 +55,9 @@ class CustomMergedSentenceEditTest {
         val double = InputProfile(InputLanguage.CHINESE, InputScheme.DOUBLE_PINYIN, keys, EngineProfile.Rime(natural))
         assertTrue("自建十八键双拼", usesSentenceDragEdit(double))
         assertFalse("五笔不开", usesSentenceDragEdit(double.copy(scheme = InputScheme.WUBI)))
+        // 其它按布局能力开的功能也自动有，不用逐个补。
+        assertTrue("左栏选读音", LayoutFeatures.supports(LayoutFeature.SYLLABLE_RAIL, pinyin))
+        assertTrue("辅助码", LayoutFeatures.supports(LayoutFeature.AUX_CODE, double))
 
         // 改的时候点 we 键送的是 w：原样接到编码后面，不换成 14 键的大写代表字母。
         assertEquals("w", sentenceEditKey("w", merged14 = false))

@@ -727,18 +727,12 @@ object KeysConfigHelper {
     fun ownSectionForSchema(schemaId: String): String? = _schemaSectionBindings[schemaId]
 
     /**
-     * 判断自定义键盘 section 是否为「单字母按键」布局（无双字母合并键，如乱序十七 `qwerty_lxsq17`）。
-     * 单字母布局每个键只发送单个确定字符，可直接支持局部修改而不受 14/17/18 合并键限制。
+     * 布局里有没有一个键上不止一个字母（14/17/18 键的 we、自建十八键的 we）。乱序十七每键一个字母，没有。
+     * 只给 [LayoutTraits.of] 用：功能开不开按 [LayoutFeatures] 定，别处不直接问这个。
      */
-    internal fun isSingleLetterSection(layoutId: String): Boolean {
-        if (layoutId in setOf("qwerty_14", "qwerty_17", "qwerty_18")) return false
-        val rows = _mergedRows[layoutId] ?: return false
-        if (rows.isEmpty()) return false
-        val configs = _mergedGestureConfigs[layoutId].orEmpty()
-        return rows.flatten().all { cell ->
-            val value = configs[cell]?.tap?.value?.takeIf { it.isNotEmpty() } ?: cell
-            cell.length == 1 && value.length == 1
-        }
+    internal fun hasMergedKeys(layoutId: String): Boolean {
+        CustomKeyboardLayouts.find(layoutId)?.let { return it.mergedGroups.isNotEmpty() }
+        return _mergedRows[layoutId].orEmpty().flatten().any { it.length > 1 }
     }
 
     /**

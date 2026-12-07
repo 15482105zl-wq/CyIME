@@ -440,7 +440,7 @@ private fun T9ModeOrAuxKey(
     onCtrlShortcut: ((Char) -> Unit)?,
 ) {
     val auxT9 = LocalKeyboardInputPreferences.current.auxCodeEnabled && !uiState.isAsciiMode &&
-        com.kingzcheung.xime.service.AuxCodeController.layoutSupports(uiState.inputProfile.scheme, uiState.inputProfile.layout.kind)
+        com.kingzcheung.xime.service.AuxCodeController.layoutSupports(uiState.inputProfile)
     val auxShown by remember(candidateState) {
         androidx.compose.runtime.derivedStateOf {
             candidateState.value.let { it.auxCodeOpen || it.isComposing && it.inputText.isNotEmpty() }
