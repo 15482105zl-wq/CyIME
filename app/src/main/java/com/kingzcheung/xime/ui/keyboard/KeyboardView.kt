@@ -2035,7 +2035,7 @@ fun KeyboardView(
                             val parts = sentenceParts(callbacks, cs, word, first = first, state.inputProfile, inputPreferences.sentenceDragEdit)
                             val swap = if (glossSwap) null else t9SameReadingSwap(callbacks, cs, word, first, state.inputProfile,
                                 state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
-                            val tones = emojiTones(callbacks, cs, word) { toned ->
+                            val tones = emojiTones(callbacks, cs, word, state.inputProfile) { toned ->
                                 if (callbacks.isCandidateSnapshotCurrent(cs)) callbacks.onEmojiCandidateTone?.invoke(
                                     railEntry?.first ?: index, railEntry != null, word, toned)
                             }
@@ -2373,7 +2373,7 @@ fun KeyboardView(
                                 val parts = sentenceParts(callbacks, cs, word, first = entry.globalIndex == 0, state.inputProfile, inputPreferences.sentenceDragEdit)
                                 val swap = t9SameReadingSwap(callbacks, cs, word, entry.globalIndex == 0,
                                     state.inputProfile, state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
-                                val tones = emojiTones(callbacks, cs, word) { toned ->
+                                val tones = emojiTones(callbacks, cs, word, state.inputProfile) { toned ->
                                     if (callbacks.isCandidateSnapshotCurrent(cs))
                                         callbacks.onEmojiCandidateTone?.invoke(entry.globalIndex, true, word, toned)
                                 }
@@ -3637,8 +3637,10 @@ private class EmojiTones(val variants: List<String>, val pick: (String) -> Unit)
  * （引擎 emoji_limit.h），肤色不一个个摆出来，长按这一个表情在卡片里选。不是能换肤色的表情、不在组词时不出。
  */
 private fun emojiTones(callbacks: KeyboardCallbacks, cs: com.kingzcheung.xime.service.CandidateState, word: String,
-    pick: (String) -> Unit): EmojiTones? {
+    profile: com.kingzcheung.xime.settings.InputProfile, pick: (String) -> Unit): EmojiTones? {
     if (callbacks.onEmojiCandidateTone == null || !cs.isComposing) return null
+    // 所有布局都有（LayoutFeatures 里不对布局提要求），走同一个登记，布局矩阵测试才管得到它。
+    if (!com.kingzcheung.xime.settings.LayoutFeatures.supports(com.kingzcheung.xime.settings.LayoutFeature.CANDIDATE_EMOJI, profile)) return null
     val variants = com.kingzcheung.xime.data.EmojiSkinTone.variants(word).takeIf { it.size > 1 } ?: return null
     return EmojiTones(variants, pick)
 }

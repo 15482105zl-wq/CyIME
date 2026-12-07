@@ -38,6 +38,12 @@ enum class LayoutFeature(
     FORGET_UNDO("删除候选后撤销", ALL_SCHEMES, emptySet()),
     /** 工具栏按钮长按出快捷选项：输入方式换布局、表情最近几个、其余进设置（12-07 长按优化）。工具栏各布局共用。 */
     TOOLBAR_QUICK_MENU("工具栏按钮长按快捷选项", ALL_SCHEMES, emptySet()),
+    /**
+     * 候选里的表情：最多一个、最早排第三（引擎 emoji_limit.h，接在每个方案后面，和布局无关），长按换肤色
+     * （KeyboardView emojiTones）。不要求布局有什么：所有布局都开。
+     */
+    CANDIDATE_EMOJI("候选里的表情（最多一个、最早第三、长按换肤色）",
+        PINYIN_FAMILY + InputScheme.EXTERNAL + InputScheme.ZHUYIN, emptySet()),
 }
 
 private val PINYIN_FAMILY: Set<InputScheme> get() = setOf(InputScheme.PINYIN, InputScheme.DOUBLE_PINYIN)
