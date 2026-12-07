@@ -209,9 +209,17 @@ object SettingsPreferences {
         getPrefs(context).edit().putBoolean(KEY_SPLIT_KEYBOARD, enabled).apply()
     }
 
-    /** 这块屏幕上分体键盘是否真的分开：「分体键盘」开着，且屏幕够宽；屏幕太窄时用完整键盘，存着的开关不改。 */
-    fun isSplitKeyboardShown(context: Context, screenWidthDp: Int = context.resources.configuration.screenWidthDp): Boolean =
-        isSplitKeyboardEnabled(context) && com.kingzcheung.xime.ui.keyboard.SplitKeyboardGeometry.fitsScreen(screenWidthDp)
+    /**
+     * 这块屏幕上分体键盘是否真的分开：「分体键盘」开着，且不是手机竖屏（折叠屏展开除外）、屏幕够宽；
+     * 不分时用完整键盘，存着的开关不改。规则见 SplitKeyboardGeometry.fitsScreen。
+     */
+    fun isSplitKeyboardShown(
+        context: Context,
+        screenWidthDp: Int = context.resources.configuration.screenWidthDp,
+        screenHeightDp: Int = context.resources.configuration.screenHeightDp,
+        smallestWidthDp: Int = context.resources.configuration.smallestScreenWidthDp,
+    ): Boolean = isSplitKeyboardEnabled(context) && com.kingzcheung.xime.ui.keyboard.SplitKeyboardGeometry.fitsScreen(
+        screenWidthDp, screenHeightDp, smallestWidthDp, com.kingzcheung.xime.ui.keyboard.KeyboardFoldState.fold)
 
     const val KEY_SPLIT_RIGHT_G = "split_keyboard_right_g"
 

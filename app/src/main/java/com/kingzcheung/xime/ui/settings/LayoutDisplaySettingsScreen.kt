@@ -203,7 +203,7 @@ private fun LayoutDisplayPage(
                 SettingsSection(title = "分体与键宽", content = {
                     val split = com.kingzcheung.xime.ui.keyboard.rememberKeyboardInputPreferences().splitKeyboardEnabled
                     SettingsToggleItem(SplitKeyboardIcon, "分体键盘",
-                        "26 键和 14 键分成左右两半，九键分成数字和字母两半，屏幕窄时不分",
+                        "26 键和 14 键分成左右两半，九键分成数字和字母两半；手机竖屏不分，折叠屏展开时可以分",
                         checked = split, onCheckedChange = { SettingsPreferences.setSplitKeyboardEnabled(context, it) })
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     val rightG = com.kingzcheung.xime.ui.keyboard.rememberKeyboardInputPreferences().splitRightG

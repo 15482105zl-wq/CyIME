@@ -413,9 +413,9 @@ fun KeyboardView(
     val opacityEditingState = remember(resizeActive) { mutableStateOf(false) }
     val resizeControlDensity = LocalDensity.current
     val storedInputPreferences = rememberKeyboardInputPreferences(state.isDarkTheme)
-    // 屏幕太窄（手机竖屏）时分体自动用完整键盘：整个键盘（字母区、中缝、调节框）都按不分体排；
-    // 转到够宽的方向再分开。存着的「分体键盘」不改。
-    val splitFitsScreen = SplitKeyboardGeometry.fitsScreen(LocalConfiguration.current.screenWidthDp)
+    // 手机竖屏、屏幕太窄时分体自动用完整键盘：整个键盘（字母区、中缝、调节框）都按不分体排；
+    // 转到够宽的方向、折叠屏展开（窗口跨折痕）再分开。存着的「分体键盘」不改。读折痕：开合时跟着重组。
+    val splitFitsScreen = SplitKeyboardGeometry.fitsScreen(LocalConfiguration.current, KeyboardFoldState.fold)
     val inputPreferences = remember(storedInputPreferences, splitFitsScreen) {
         if (storedInputPreferences.splitKeyboardEnabled && !splitFitsScreen)
             storedInputPreferences.copy(splitKeyboardEnabled = false) else storedInputPreferences

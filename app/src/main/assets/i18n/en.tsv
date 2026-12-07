@@ -3701,7 +3701,7 @@ Language · 语言	Language · 语言
 0 改在回车上{0}输入	0 moves to {0} on Enter
 1 关闭、2 刷新、3 重做、4 全选、5 剪切、6 查找、7 撤销、8 复制、9 粘贴。	1 close, 2 refresh, 3 redo, 4 select all, 5 cut, 6 find, 7 undo, 8 copy, 9 paste.
 14 键等合并键布局里，各键宽度更均匀	More even key widths on 14-key and other merged layouts
-26 键和 14 键分成左右两半，屏幕窄时不分	Split QWERTY and 14-key into two halves; not on narrow screens
+26 键和 14 键分成左右两半，九键分成数字和字母两半；手机竖屏不分，折叠屏展开时可以分	Split QWERTY and 14-key into two halves and 9-key into numbers and letters; not on phones held upright, except unfolded foldables
 ; 下载 X-ASR 更准	; download X-ASR for better accuracy
 Gboard 导出的压缩包直接导入。	Import the archive exported from Gboard as is.
 Shift、Ctrl、空格、删除键的小技巧	Tips for Shift, Ctrl, Space and Delete

@@ -64,11 +64,40 @@ internal object SplitKeyboardGeometry {
     const val FALLBACK_GAP_FRACTION = 0.25f
     /** 每半至少保留的单键宽度。 */
     const val MIN_UNIT_DP = 28f
-    /** 屏幕宽度不到这个值（手机竖屏）时分体太窄，自动用完整键盘；转到够宽的方向再分开（用户 11-05）。 */
+    /** 屏幕宽度不到这个值时分体太窄，自动用完整键盘；转到够宽的方向再分开（用户 11-05）。 */
     const val MIN_SCREEN_WIDTH_DP = 600
+    /** 较短边不到这个值的设备算手机（Android 平板、折叠屏内屏的较短边都在 600dp 以上）。 */
+    const val PHONE_MAX_SMALLEST_WIDTH_DP = 600
+    /** 竖折痕离窗口中线超过窗口宽的这个比例，不当作「窗口跨在折痕两边」（三折叠只露一块、副屏）。 */
+    private const val MAX_FOLD_OFFCENTER = 0.2f
 
-    /** 这个屏幕宽度上分体放得下；分体两半总是贴边占满屏宽，所以按屏宽判断，不按键盘宽。 */
-    fun fitsScreen(screenWidthDp: Int): Boolean = screenWidthDp >= MIN_SCREEN_WIDTH_DP
+    /**
+     * 这块屏幕上分体能不能分开（他 12-07「竖屏禁用，除非折叠屏」）：
+     * - 窗口跨在一条竖折痕两边（折叠屏展开，系统通过 FoldingFeature 报告）：分体；
+     * - 手机竖屏（较短边不到 [PHONE_MAX_SMALLEST_WIDTH_DP]、高不小于宽）：不分体，哪怕调了显示大小屏宽超过 600dp；
+     * - 其余（手机横屏、平板）：屏宽够 [MIN_SCREEN_WIDTH_DP] 就分体。分体两半贴边占满屏宽，所以按屏宽判断，不按键盘宽。
+     * 普通手机不报折痕；折叠屏合上用外屏时也不报，外屏竖着就是手机竖屏。
+     */
+    fun fitsScreen(screenWidthDp: Int, screenHeightDp: Int, smallestWidthDp: Int, fold: KeyboardFold?): Boolean {
+        if (spansVerticalFold(fold)) return true
+        val phonePortrait = smallestWidthDp in 1 until PHONE_MAX_SMALLEST_WIDTH_DP && screenHeightDp >= screenWidthDp
+        if (phonePortrait) return false
+        return screenWidthDp >= MIN_SCREEN_WIDTH_DP
+    }
+
+    /** 用系统配置和当前折痕判断（[KeyboardFoldState.fold] 只在输入法服务里有值，设置页等其他地方是 null）。 */
+    fun fitsScreen(configuration: android.content.res.Configuration, fold: KeyboardFold? = KeyboardFoldState.fold): Boolean =
+        fitsScreen(configuration.screenWidthDp, configuration.screenHeightDp, configuration.smallestScreenWidthDp, fold)
+
+    /** 输入法窗口横跨一条竖折痕：折痕在窗口里面、靠近中线（左右两块屏都有键盘）。 */
+    fun spansVerticalFold(fold: KeyboardFold?): Boolean {
+        if (fold == null || !fold.vertical) return false
+        val width = fold.windowWidth
+        if (!width.isFinite() || width <= 0f) return false
+        if (fold.left <= 0f || fold.right >= width) return false
+        val middle = (fold.left + fold.right) / 2f
+        return kotlin.math.abs(middle - width / 2f) <= width * MAX_FOLD_OFFCENTER
+    }
 
     /** 取消键宽上限后，键区左右仍保留的外边距（与 [keyboardGridMetrics] 的 gutter 一致）。 */
     fun gutterDp(floating: Boolean, horizontalInsetDp: Float = 8f): Float {

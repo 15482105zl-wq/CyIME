@@ -3194,7 +3194,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                                      // 始终传入回调：当前方案不支持分体时由覆盖层禁用按钮，
                                      // 而不是让按钮整个消失（用户无法判断是禁用还是坏了）。
                                      splitKeyboardSupported = com.kingzcheung.xime.ui.keyboard.splitsFullWidth(state.currentSchemaId, state.isAsciiMode, state.isFloatingMode) &&
-                                         com.kingzcheung.xime.ui.keyboard.SplitKeyboardGeometry.fitsScreen(resources.configuration.screenWidthDp),
+                                         com.kingzcheung.xime.ui.keyboard.SplitKeyboardGeometry.fitsScreen(resources.configuration),
                                      onSplitKeyboardChange = { enabled ->
                                          // 返回已撤销调节时，旧面板的最后一帧不能再改写分体开关。
                                          if (uiState.value.showKeyboardResize)
