@@ -1442,6 +1442,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         serviceScope.launch {
             androidx.compose.runtime.snapshotFlow { uiState.value.voiceKeyboardLanguages }.collect {
                 voiceRecognitionHandler.onInputLanguageChanged()
+                // 换了语言，按下要用的模型可能不同：语音图标重查是否已在内存（用户 12-07）。
+                com.kingzcheung.xime.speech.VoiceModelResidency.refresh(this@XimeInputMethodService, it.recognitionLanguage)
             }
         }
     }
@@ -5373,6 +5375,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         glassBlurWindows.values.forEach { it.setVisible(true) }
         openPendingOcrPanel()
         startVoiceAfterPermission()
+        // 收起期间模型可能被空闲卸载、设置里换了模型：语音图标重查一次是否「按下就能说」（后台查，不拉起语音进程）。
+        com.kingzcheung.xime.speech.VoiceModelResidency.refresh(this, uiState.value.voiceKeyboardLanguages.recognitionLanguage)
         requestHardwareCursorUpdates()
         startRuntimeObservation()
         // 键盘弹出时对比系统取色与缓存的动态主题色，壁纸取色变化则重建主题并热更新 UI。

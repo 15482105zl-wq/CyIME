@@ -1112,9 +1112,14 @@ internal fun ToolbarActionButton(
         val surface = fill.copy(alpha = 1f)
         if (textContrast(visuals.accentColor, surface) >= 3f) visuals.accentColor.copy(alpha = 1f) else tint.copy(alpha = 1f)
     }
+    // 离线语音模型已在内存、按下就能说：图标稍微变绿，绿色主题改成右上角小圆点（用户 12-07，见 VoiceReadyColors）。
+    // 开着时照旧是强调色，不叠这一层。
+    val readyMark = if (action.item.id == "voice" && !action.active && voiceModelReady())
+        voiceReadyMark(tint, visuals.accentColor) else null
     val iconTint = when {
         glassActiveFill != null -> if (glassActiveFill.luminance() > 0.5f) Color.Black else Color.White
         action.active -> visuals.accentColor
+        readyMark != null -> readyMark.iconTint
         else -> tint
     }
     // 大屏参照 Gboard：整格都可点，按下/开启的底色是随格宽向两边拉长的胶囊；窄格仍是圆形。
@@ -1135,6 +1140,7 @@ internal fun ToolbarActionButton(
             .semantics {
                 selected = action.active
                 if (voiceActive) stateDescription = if (voiceState == RecognitionState.PROCESSING) "正在转录" else "正在聆听，点击结束"
+                else if (readyMark != null) stateDescription = VOICE_READY_DESCRIPTION
             }
             .then(if (inlineEditor?.active == true || LocalArrangingToolbar.current) Modifier else if (pressMenu != null) Modifier.toolbarPressMenu({ currentPressMenu }, pressMenuState, source, pressMenuScope,
                 onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
@@ -1160,7 +1166,9 @@ internal fun ToolbarActionButton(
         if (voiceActive && voiceState == RecognitionState.PROCESSING) {
             androidx.compose.material3.CircularProgressIndicator(Modifier.size(36.dp), color = visuals.accentColor, strokeWidth = 2.dp)
         }
-        ToolbarButtonIcon(action.item, tint = iconTint, modifier = Modifier.size(22.dp * LocalCandidateSizeFactor.current), active = action.active)
+        ToolbarButtonIcon(action.item, tint = iconTint, active = action.active,
+            modifier = Modifier.size(22.dp * LocalCandidateSizeFactor.current).voiceReadyDot(readyMark?.dot)
+                .then(if (readyMark != null) Modifier.testTag("voice-ready-mark") else Modifier))
     }
     }
 }
