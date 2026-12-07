@@ -171,7 +171,7 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                     // 和 26 键页是同一个开关（九键还没有中英混输）。
                     SettingsSection(title = "14 键混输", content = {
                         SettingsToggleItem(Icons.TwoTone.Abc, "中英混输",
-                            "14 键支持中英文整句输入，九键暂不支持。关闭后，九键和 14 键仅保留中文中常用的英文词，如 ok、bug、B站。",
+                            "14 键支持中英文整句输入，九键不支持。关闭后，九键和 14 键仅保留中文中常用的英文词，如 ok、bug、B站。",
                             checked = settings.mixedInput, onCheckedChange = {
                                 settings = settings.copy(mixedInput = it); settings.save(context)
                             }, costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.MIXED_INPUT)

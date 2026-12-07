@@ -3234,7 +3234,7 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
     if (pinned == null) {
         KeyboardConfirmCard(
             title = "忘掉学习",
-            message = message ?: "删除「$word」的学习记录？内置词将恢复原有排序，自学词将从用户词库中移除。",
+            message = message ?: "删除「$word」的学习记录？词库原有的词回到原来的位置，你自己造的新词会被删掉。",
             confirmLabel = "忘掉",
             destructive = true,
             tag = "forget-learning-confirm",

@@ -126,7 +126,7 @@ class SpeechRecognitionManager(
             !OnlineSpeechPlugin.supports(context, language) && backendFactory == null) {
             releasePreStart()
             errorCallback?.invoke(if (language == InputLanguage.UNSPECIFIED) "当前方案未标注语言，请在「已安装的方案」里给它选语言"
-                else "当前在线语音插件尚未声明${language.displayName}支持，请使用本地多语言模型", true)
+                else "当前在线语音插件不支持${language.displayName}，请改用本机多语言模型", true)
             setState(RecognitionState.ERROR)
             return
         }

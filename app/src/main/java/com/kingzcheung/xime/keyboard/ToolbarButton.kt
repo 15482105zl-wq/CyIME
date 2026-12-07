@@ -67,7 +67,7 @@ enum class ToolbarButton(
     FLICK_DISC("flick_disc", "拂动圆盘", Icons.TwoTone.Explore),
     // 「输入纠错记录」：正在打时点它记下这串键和候选，再打开那一页（report/TypoReports）。
     // 不在默认菜单里；打开「自动记录输入错误」时放进菜单一次（TypoReports.setRecording）。
-    TYPO_REPORT("typo_report", "反馈错词", Icons.TwoTone.ReportProblem),
+    TYPO_REPORT("typo_report", "错词反馈", Icons.TwoTone.ReportProblem),
     // 「问题反馈」：点一下开始录日志，再点结束并打开填问题的页面（feedback/Feedbacks）。
     // 不在默认菜单里；第一次在「问题反馈」页开始记录时放进菜单一次。
     FEEDBACK_LOG("feedback_log", "记录日志", Icons.TwoTone.BugReport),

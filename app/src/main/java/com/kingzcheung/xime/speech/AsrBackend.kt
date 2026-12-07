@@ -22,7 +22,7 @@ interface AsrBackend {
     fun start(): Boolean
     /** Legacy online plugins have no language contract; preserve Chinese and reject unverified routing. */
     fun start(language: InputLanguage): Boolean {
-        require(language == InputLanguage.CHINESE) { "当前语音后端尚未声明${language.displayName}支持，请使用本地多语言模型" }
+        require(language == InputLanguage.CHINESE) { "当前语音服务不支持${language.displayName}，请改用本机多语言模型" }
         return start()
     }
     /** Only true if the current recognizer and its configured pipeline support this language. */

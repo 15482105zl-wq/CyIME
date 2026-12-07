@@ -334,8 +334,7 @@ Zipformer · 中文	Zipformer · Chinese
 14 键	14-key
 九键	9-key
 语音识别：说完一句出字	Speech recognition: text after each sentence
-语音识别：边说边出字	Speech recognition: text as you speak
-整句精修(中文)	Sentence refinement (Chinese)
+整句定稿(中文)	Sentence finalizing (Chinese)
 另一个边说边出字的中文模型	Another as-you-speak Chinese model
 日语专用语音模型	Japanese speech model
 字幕：分清谁在说话	Captions: tell who is speaking
@@ -812,7 +811,7 @@ Clipboard sync plugin {0} 未声明同步协议，拒绝启动	=
 方案自定义文件不是 YAML 映射	Scheme custom file isn't a YAML mapping
 方案已自定义追加词库，暂不能自动合并；原配置已保留	The scheme already adds custom dictionaries and can't be merged automatically yet; the original config is kept
 方案已自定义追加翻译器，暂不能自动合并英文词；原配置已保留	The scheme already adds a custom translator, so English words can't be merged automatically yet; the original config is kept
-暂不支持此方案的 patch 写法；原配置已保留	This scheme's patch style isn't supported yet; the original config is kept
+无法自动修改这个方案的配置文件，原配置已保留	Couldn't update this scheme's config file automatically; the original config is kept
 方案没有可扩展的拼音词典	The scheme has no pinyin dictionary that can be extended
 无效的方案词典名	Invalid scheme dictionary name
 已启用的词库文件缺失，请重新导入	An enabled dictionary file is missing. Please import it again
@@ -863,8 +862,8 @@ name: 雾凇拼音	=
 无法删除布局配置	Can't delete the layout config
 等待应用布局	Waiting to apply the layout
 无法保存符号设置	Can't save symbol settings
-默认雾凇词库 · 支持市场同名更新	Default rime-ice dictionary · updates from the market under the same name
-共享日语词库 · 支持市场同名方案更新	Shared Japanese dictionary · updates from the market under the same name
+雾凇词库 · 可从方案市场更新	rime-ice dictionary · updatable from the scheme market
+共享日语词库 · 可从方案市场更新	Shared Japanese dictionary · updatable from the scheme market
 文件太大，请改用分享	File too large; please use Share instead
 这些词只用于改进 CyIME 词库，整理出的词库会随 CyIME 公开发布。发送前可逐词取消。魔搭接收勾选的词、拼音、次数、方案、应用版本及独立随机编号；原始贡献按此用途处理，公开的是汇总后的词库。	These words are only used to improve CyIME's dictionary, and the compiled dictionary is published with CyIME. You can untick any word before sending. ModelScope receives the ticked words, pinyin, counts, scheme, app version and a separate random ID; raw contributions are handled for this purpose only, and only the aggregated dictionary is published.
 发送前可逐词取消。魔搭接收勾选的词、拼音、次数、方案、应用版本及独立随机编号；原始贡献按此用途处理，公开的是汇总后的词库。	You can untick any word before sending. ModelScope receives the ticked words, pinyin, counts, scheme, app version and a separate random ID; raw contributions are handled for this purpose only, and only the aggregated dictionary is published.
@@ -1165,7 +1164,7 @@ zhuan 也出“装”，zhuang 也出“专”	zhuan also gives “装”, zhuan
 压缩包不存在，请先下载	Archive doesn't exist; download it first
 {0}(已被 {1} 使用)	{0} (used by {1})
 CyIME 内置目录(远程索引暂不可用)	CyIME built-in catalog (remote index unavailable)
-当前语音后端尚未声明{0}支持，请使用本地多语言模型	The current voice backend doesn't declare {0} support yet; please use the local multilingual model
+当前语音服务不支持{0}，请改用本机多语言模型	The current voice service doesn't support {0}; please use the on-device multilingual model
 所选{0}语音模型尚未完整下载，请在模型管理中下载	The selected {0} voice model isn't fully downloaded; download it in model management
 当前方案未标注语言，请在「已安装的方案」里给它选语言	The current scheme has no language set; choose its language in “Installed schemes”
 暂时没有{0}语音识别	No {0} speech recognition yet
@@ -1220,7 +1219,7 @@ Paraformer · 中英	Paraformer · Chinese-English
 X-ASR · 中英整句定稿	X-ASR · Chinese-English sentence finalizing
 SenseVoice · 多语言	SenseVoice · Multilingual
 支持中英日粤韩，停顿后出字；可独立识别，也可为流式模型二次校正。	Supports Chinese, English, Japanese, Cantonese and Korean; text appears after pauses. Works alone or refines a streaming model.
-当前在线语音插件尚未声明{0}支持，请使用本地多语言模型	The current online voice plugin doesn't declare {0} support yet; please use the local multilingual model
+当前在线语音插件不支持{0}，请改用本机多语言模型	The current online voice plugin doesn't support {0}; please use the on-device multilingual model
 语音引擎没能启动：本地语音模型没下载或加载失败，请到 设置 → 语音转文本 检查模型	Voice engine couldn't start: the local voice model isn't downloaded or failed to load. Check the model in Settings → Speech to text
 语音识别	Speech recognition
 录音已停止：{0}	Recording stopped: {0}
@@ -2507,7 +2506,7 @@ SenseVoice 校正	SenseVoice correction
 整句定稿 · X-ASR	Sentence finalizing · X-ASR
 整句定稿 · SenseVoice	Sentence finalizing · SenseVoice
 边说边出字 (226 MB)	Text as you speak (226 MB)
-停顿后才出字 (228 MB)	Text after pauses (228 MB)
+停顿后出字 (228 MB)	Text after pauses (228 MB)
 边说边出字 (133 MB)	Text as you speak (133 MB)
 说话中先出预览 (153 MB)	Preview while speaking (153 MB)
 说话中先出预览 (586 MB)	Preview while speaking (586 MB)
@@ -2516,7 +2515,7 @@ SenseVoice 校正	SenseVoice correction
 下载中 {0}%	Downloading {0}%
 未下载	Not downloaded
 中英 · 边说边出字 · 226 MB	Chinese-English · text as you speak · 226 MB
-中英日粤韩 · 停顿出字 · 228 MB	Chinese, English, Japanese, Cantonese, Korean · text after pauses · 228 MB
+中英日粤韩 · 停顿后出字 · 228 MB	Chinese, English, Japanese, Cantonese, Korean · text after pauses · 228 MB
 中文 · 边说边出字 · 133 MB	Chinese · text as you speak · 133 MB
 日语 · 说话中先出预览 · 153 MB	Japanese · preview while speaking · 153 MB
 日语 · 说话中先出预览 · 586 MB	Japanese · preview while speaking · 586 MB
@@ -4284,14 +4283,14 @@ WebDAV 同步与备份	WebDAV sync and backup
 按钮不满一行时靠左，多到要滑动时照旧。	Few buttons sit on the left; a full, scrolling row is unchanged.
 按钮不满一行时居中，多到要滑动时照旧。	Few buttons sit in the middle; a full, scrolling row is unchanged.
 按钮不满一行时靠右，多到要滑动时照旧。	Few buttons sit on the right; a full, scrolling row is unchanged.
-CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。在「输入纠错记录」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录输入错误」默认关闭，记下的只存在本机。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. When uploading or sharing from “Typos to report”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record typos automatically” is off by default and what it records stays on this device. What you normally handwrite and type is never uploaded automatically.
+CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。在「错词反馈」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录错词」默认关闭，记下的只存在本机。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. When uploading or sharing from “Typo reports”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record wrong words automatically” is off by default and what it records stays on this device. What you normally handwrite and type is never uploaded automatically.
 打错的句子	Typos to report
 打错了	Typo
 记下	Record
 自动记下打错的句子	Record typos automatically
 删了重打或首选不对的句子保存在本机，勾选后可分享	Sentences you retyped or whose first suggestion was wrong stay on this device. Select which ones to share.
 删了重打或首选不对的句子保存在本机，勾选后可上传或分享	Sentences you retyped or whose first suggestion was wrong stay on this device. Select which ones to upload or share.
-打字时候选里没有想要的，点键盘菜单里的「反馈错词」，这一句就记下来。密码框、无痕时不记；像电话、验证码、网址的句子不记。	When the candidates don't have what you want, tap “Typo” in the keyboard menu to record it. Nothing is recorded in password fields or incognito, or for sentences that look like phone numbers, codes or links.
+打字时候选里没有想要的，点键盘菜单里的「错词反馈」，这一句就记下来。密码框、无痕时不记；像电话、验证码、网址的句子不记。	When the candidates don't have what you want, tap “Typo reports” in the keyboard menu to record it. Nothing is recorded in password fields or incognito, or for sentences that look like phone numbers, codes or links.
 还没有记下的句子	Nothing recorded yet
 已选 {0} / {1} 条	{0} / {1} selected
 上传 {0} 条	Upload {0}
@@ -4307,7 +4306,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 改想打的句子	Edit the sentence you meant
 删掉这条	Delete this item
 会把勾选的这几条发给作者，只用来改进打字：打的字母或数字、出来的句子、想打的句子、候选栏前几个、输入方式、哪一天、应用版本和一个随机编号。不发你在哪个应用里打的、前后文字和几点钟。	The ticked items are sent to the author only to improve typing: the letters or digits typed, the sentence that came out, the sentence you meant, the top candidates, input method, date, app version and a random ID. The app you typed in, surrounding text and time of day are not sent.
-CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。在「输入纠错记录」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录输入错误」默认关闭，记下的只存在本机。在「问题反馈」页上传或分享时，只有你写的问题、勾选的日志、机型、系统、键盘设置、用过键盘的应用名、版本及随机编号，用于查问题；录日志要自己点开始，日志里打的字在记下之前就换成记号，录下的只存在本机。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. When uploading or sharing from “Typos to report”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record typos automatically” is off by default and what it records stays on this device. When uploading or sharing from “Report a problem”, only what you wrote, the ticked logs, device model, system, keyboard settings, names of the apps where you used the keyboard, version and a random ID are sent, to track down the problem; logging only starts when you tap Start, typed text is replaced by placeholders before it is written, and logs stay on this device. What you normally handwrite and type is never uploaded automatically.
+CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。在「错词反馈」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录错词」默认关闭，记下的只存在本机。在「问题反馈」页上传或分享时，只有你写的问题、勾选的日志、机型、系统、键盘设置、用过键盘的应用名、版本及随机编号，用于查问题；录日志要自己点开始，日志里打的字在记下之前就换成记号，录下的只存在本机。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. When uploading or sharing from “Typo reports”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record wrong words automatically” is off by default and what it records stays on this device. When uploading or sharing from “Report a problem”, only what you wrote, the ticked logs, device model, system, keyboard settings, names of the apps where you used the keyboard, version and a random ID are sent, to track down the problem; logging only starts when you tap Start, typed text is replaced by placeholders before it is written, and logs stay on this device. What you normally handwrite and type is never uploaded automatically.
 问题反馈	Report a problem
 录日志	Log
 开始记录了。把问题弄出来一次，再点菜单里的「记录日志」结束	Logging started. Make the problem happen once, then tap “Log” in the menu again to stop
@@ -4536,8 +4535,8 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 无痕模式已开启，新复制的内容不会保存到历史记录	Private mode is on. New clipboard items will not be saved
 已锁定当前版本，不再自动更新	Current version pinned. Automatic updates disabled
 输出简体中文	Output Simplified Chinese
-已下载并保留。可在语音设置的「说完后」中选择此模型进行整句识别。	Downloaded and kept. Select this model under After speaking for sentence recognition.
-日语使用整句识别模型。	Japanese uses the sentence recognition model.
+已下载并保留。可在语音设置的「说完后」中选它整句定稿。	Downloaded and kept. Pick it under After speaking in voice settings to finalize whole sentences.
+日语用「停顿后出字」的模型就能识别。	Japanese works with the “text after pauses” model.
 「字幕」插件安装失败。请前往“设置 → 扩展 → 插件”重新安装。	Captions installation failed. Reinstall it in Settings → Extensions → Plugins.
 正在启用{0}，预计几秒后生效	Enabling {0}. This may take a few seconds
 当前版本 {0}，点击检查更新	Current version {0}. Tap to check for updates
@@ -4561,7 +4560,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 已设置为{0}，下次切换到此方案时生效	Set to {0}. Applies the next time you select this scheme
 已上传 {0} 条记录	Uploaded {0} records
 记录设置	Recording settings
-候选栏中没有所需文字时，可点击键盘菜单中的「反馈错词」记录当前句子。	If a candidate is missing, tap “Typing error” in the keyboard menu to record the sentence.
+候选栏中没有所需文字时，可点击键盘菜单中的「错词反馈」记录当前句子。	If a candidate is missing, tap “Typo reports” in the keyboard menu to record the sentence.
 密码框和无痕模式下不记录，也不记录疑似包含电话号码、验证码或网址的句子。	Password fields, private mode and sentences that may contain phone numbers, verification codes or URLs are excluded.
 暂无记录	No records
 预期输入内容	Intended text
@@ -4680,7 +4679,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 已选中当前设置，点击其他选项可立即生效。	Current settings are selected. Changes take effect immediately.
 停顿处插入空格，口述“逗号”“句号”时仍输入对应标点	Insert spaces at pauses and keep dictated punctuation
 准备完成后自动切换	Switch automatically when ready
-删除「{0}」的学习记录？内置词将恢复原有排序，自学词将从用户词库中移除。	Delete learning history for “{0}”? Built-in words return to their original ranking. Learned words are removed.
+删除「{0}」的学习记录？词库原有的词回到原来的位置，你自己造的新词会被删掉。	Delete learning history for “{0}”? Dictionary words go back to their original position; new words you created are removed.
 清除此字的辅助码	Clear hints for this character
 拖动调整键盘大小，点击打开尺寸设置	Drag to resize the keyboard or tap for size settings
 语音样本不足，请在对方继续说话后重试	Not enough speech. Try again after the speaker says more
@@ -4708,7 +4707,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 当前安装包未经官方签名，可能已被修改。输入法可读取输入内容，请卸载此版本并从官方下载页重新安装 CyIME。	This package lacks the official signature and may have been modified. An input method can read what you type. Uninstall this version and reinstall CyIME from the official download page.
 浅色角标在键盘上隐藏，仍可输入对应符号。	Faded corner labels are hidden but their symbols remain available.
 全拼和双拼支持中英文整句输入。关闭后，仅保留中文中常用的英文词，如 ok、bug、B站。	Enter Chinese and English together in full or double pinyin. When off, only common English terms such as ok, bug and B站 are offered.
-14 键支持中英文整句输入，九键暂不支持。关闭后，九键和 14 键仅保留中文中常用的英文词，如 ok、bug、B站。	Mixed sentences are supported on 14 keys but not nine keys. When off, both layouts offer only common English terms such as ok, bug and B站.
+14 键支持中英文整句输入，九键不支持。关闭后，九键和 14 键仅保留中文中常用的英文词，如 ok、bug、B站。	Mixed sentences are supported on 14 keys but not nine keys. When off, both layouts offer only common English terms such as ok, bug and B站.
 跳过检测并开始使用	Skip detection and start
 使用移动数据下载	Download using mobile data
 需下载 {0}。关闭后将在连接 Wi-Fi 时自动下载。	Download size: {0}. When off, downloads start automatically on Wi-Fi.
@@ -4737,9 +4736,9 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 使用整句模型改善九键长句选词	Use the sentence model to improve nine-key suggestions
 使用 26 键、14 键或手写，不保留整句模型	Use 26 keys, 14 keys or handwriting without keeping the sentence model
 语音输入模式	Speech input mode
-实时识别	Live recognition
+边说边出字	Text as you speak
 说话时实时显示文字，停顿后自动纠错并添加标点	Show text as you speak, then correct and punctuate it at pauses
-整句识别	Sentence recognition
+停顿后出字	Text after pauses
 说完一句后显示带标点的识别结果，模型占用空间较小	Show punctuated text at the end of each sentence with a smaller model
 关闭语音输入，仅保留字幕所需的语音模型	Disable dictation and keep only speech models required for captions
 保留桌面上的「字幕」快捷方式	Keep the Captions shortcut
@@ -4789,7 +4788,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 输入拼音后，按 1–5 添加声调（5 为轻声）。数字键不再用于选词，请使用空格键和方向键。关闭后，需先按 ` 再按 1–5	Press 1–5 after pinyin to add a tone (5 for neutral). Use Space and arrow keys instead of numbers to select candidates. When off, press ` before 1–5
 日志仅记录键盘功能的使用情况、错误信息和所在应用。输入内容会在记录前替换为字数标记（如“〔3字〕”）。无痕模式和密码框中不记录。日志保存在本机，发送前可预览。	Logs include only keyboard features used, errors and the app in use. Text is replaced by a character count before logging. Private mode and password fields are excluded. Logs stay on this device and can be reviewed before sending.
 仅保留最近一段日志。问题出现后，请点击「保存近期日志并填写问题」。应用崩溃或无响应时会自动保存日志。{0}后自动停止。	Only recent activity is kept. Select Save recent logs and describe the problem when the issue occurs. Logs are saved automatically on a crash or freeze. Stops automatically in {0}.
-候选栏中没有所需文字时，可点击键盘菜单中的「反馈错词」记录当前句子。密码框和无痕模式下不记录，也不记录疑似包含电话号码、验证码或网址的句子。	If a candidate is missing, tap “Typo” in the keyboard menu to record the sentence. Password fields, private mode and sentences that may contain phone numbers, verification codes or URLs are excluded.
+候选栏中没有所需文字时，可点击键盘菜单中的「错词反馈」记录当前句子。密码框和无痕模式下不记录，也不记录疑似包含电话号码、验证码或网址的句子。	If a candidate is missing, tap “Typo reports” in the keyboard menu to record the sentence. Password fields, private mode and sentences that may contain phone numbers, verification codes or URLs are excluded.
 整句模型版本	Sentence model version
 下载量较小，适合日常输入	Smaller download for everyday typing
 优先提升九键和 14 键的选词准确率，建议使用 Wi-Fi 下载	Prioritizes accuracy on nine and 14 keys. Download over Wi-Fi
@@ -4800,20 +4799,20 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 候选栏不再显示表情，表情面板仍可使用	Candidates no longer include emoji; the emoji panel still works
 关闭按键发光效果	Keys no longer light up when pressed
 停笔后显示识别结果	Text appears only after you pause
-下载{0}方案(约 {1} MB，要联网)，装好后在在方案栏中启用。	Download the {0} scheme (about {1} MB, needs internet), then turn it on in the scheme bar.
+下载{0}方案(约 {1} MB，要联网)，装好后在方案栏中启用。	Download the {0} scheme (about {1} MB, needs internet), then turn it on in the scheme bar.
 在方案栏中启用{0}，切换至中文 26 键后即可使用，当前键盘保持不变。	Turn on {0} in the scheme bar; switch to Chinese QWERTY on the keyboard to use it. Your current keyboard stays the same.
 保留当前输入方式：{0}。	Typing method stays {0}.
 安装「字幕」插件，并在系统确认后添加桌面快捷方式。	Install the Captions plugin and add a Captions icon to the home screen (the system will ask once).
 停用「字幕」桌面快捷方式。图标变灰后可长按移除。	Turn off the home-screen Captions icon (once grayed out, hold it to remove).
-这台{0}{1}。同时运行两个语音模型可能影响响应速度，建议使用整句识别。	This {0} {1}. Text-as-you-speak runs two speech models at once and may lag, so “text after each sentence” is used first.
-已选择优先节省内存，使用整句识别可节省 226 MB。	You chose to save as much as possible, so “text after each sentence” is used first, saving 226 MB.
-{0}剩余空间不到 3 GB，使用整句识别可节省 226 MB。	{0} has less than 3 GB free, so “text after each sentence” is used first, saving 226 MB.
+这台{0}{1}。同时运行两个语音模型可能卡顿，建议先用「停顿后出字」。	This {0} {1}. Running two speech models at once may lag, so “text after pauses” is suggested first.
+已选择优先节省内存，先用「停顿后出字」可少占 226 MB。	You chose to save memory, so “text after pauses” is used first, saving 226 MB.
+{0}剩余空间不到 3 GB，先用「停顿后出字」可少占 226 MB。	{0} has less than 3 GB free, so “text after pauses” is used first, saving 226 MB.
 仅删除已解压的副本，仍可从安装包恢复。	This removes the unpacked copy; it can be restored from the app package any time.
 语音模型将在空闲 {0} 分钟后卸载，下次使用时需重新加载。	Speech unloads after {0} idle minutes; slightly slower to start next time.
 用于识别字幕中的语音。	Captions use it to hear other people.
 停顿后重新识别整句，修正文字并添加标点。	After you stop, it re-recognizes the last sentence to fix typos and add punctuation.
-整句识别并自动添加标点，支持中文、英语、日语和粤语。	Text appears after each sentence, with fewer errors and automatic punctuation; understands Chinese, English, Japanese and Cantonese.
-实时显示语音识别结果。	Text appears as you speak, no waiting.
+停顿后整句出字并自动加标点，支持中文、英语、日语和粤语。	Text appears after each pause with automatic punctuation; understands Chinese, English, Japanese and Cantonese.
+说话时文字跟着出来。	Text appears as you speak.
 实时生成字幕。	Captions appear while listening, so readers can keep up.
 保留当前使用的日语识别模型。	You already chose it for Japanese, so it's kept.
 用于区分字幕中的说话人。	Tells who is speaking in captions.
@@ -4821,13 +4820,13 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 支持九键、14 键、26 键和双拼，占用空间约为完整版的一半。	Used by 9-key, 14-key, QWERTY and double pinyin; half the size of the full version and almost as accurate.
 支持九键、14 键、26 键和双拼，占用 17 MB。	Used by 9-key, 14-key, QWERTY and double pinyin; only 17 MB and just as fast. Strongly recommended.
 手写输入所需，占用 7 MB。	Needed for handwriting input; only 7 MB.
-优先节省内存：使用整句识别。可在语音设置中重新下载实时识别模型。	Save as much as possible: use “text after each sentence” first. You can download more later in voice settings.
-优先节省内存：移除整句精修模型（136 MB）。可在语音设置中重新下载。	Save as much as possible: skip sentence refinement (136 MB) for now. You can download it later in voice settings.
+优先节省内存：先用「停顿后出字」。以后可在语音设置中再下载边说边出字的模型。	Save memory: use “text after pauses” first. You can download the text-as-you-speak model later in voice settings.
+优先节省内存：移除整句定稿模型（136 MB）。可在语音设置中重新下载。	Save memory: remove the sentence finalizing model (136 MB). You can download it again in voice settings.
 优先节省内存：改用精简版整句模型（17 MB）。	Save as much as possible: use the small model, only 17 MB.
 语音输入和字幕均未启用。	You don't use voice or captions.
-整句识别无需此模型。	“Text after each sentence” is enough; this isn't needed.
+「停顿后出字」用不到此模型。	“Text after pauses” doesn't need this model.
 字幕功能无需此模型。	Captions only; this isn't needed.
-已有实时识别模型。	Does the same job as “text as you speak”.
+和「边说边出字」模型作用重复。	Does the same job as the “text as you speak” model.
 未使用日语识别。	You don't use Japanese.
 未启用字幕。	You don't use captions.
 未使用拼音输入。	You don't type pinyin.
@@ -4860,13 +4859,12 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 语音输入已开启「自动加标点」。	Turned on “Auto punctuation” for voice input.
 语音输入已关闭「自动加标点」。	Turned off “Auto punctuation” for voice input.
 {0}。也可从键盘菜单打开字幕。将保留说话人识别模型{1}	{0}; also available from the keyboard menu. Keeps the model that tells speakers apart{1}
-剩余空间不足。移除此模型可释放 136 MB，不影响整句识别。	Low storage. Remove this model to free 136 MB without affecting sentence recognition.
+剩余空间不足。移除此模型可释放 136 MB，整句定稿照常可用。	Low storage. Removing this model frees 136 MB; sentence finalizing still works.
 在方案栏中隐藏未使用的 {0} 种双拼：{1}。可在“设置 → 双拼”中重新启用。	Hide {0} unused double pinyin schemes: {1}. Re-enable them in Settings → Double pinyin.
 记录日志	Log
-反馈错词	Typo
-语音识别：整句识别	Speech: sentence recognition
-语音识别：实时识别	Speech: live recognition
-旧版中文实时识别	Legacy live Chinese recognition
+语音识别：停顿后出字	Speech: text after pauses
+语音识别：边说边出字	Speech: text as you speak
+旧版中文边说边出字	Legacy Chinese text-as-you-speak
 字幕：说话人识别	Captions: speaker recognition
 整句模型（完整版）	Sentence model (full)
 整句模型（精简版）	Sentence model (compact)
@@ -4876,11 +4874,11 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 当前使用移动数据。连接 Wi-Fi 后将自动下载 {0}。	Using mobile data. The {0} download will start on Wi-Fi.
 候选栏不再显示生僻字	Hide rare characters in candidates
 内存信息不可用	Memory information unavailable
-输入纠错记录	Typing error reports
+错词反馈	Typo reports
 轻量版{0}（推荐）	Lite{0} (recommended)
 仅保留必要模型，使用轻量版整句模型，语音空闲后尽快释放内存	Keep essential models, use the lite sentence model and release idle speech models promptly
-自动记录输入错误	Record typing errors automatically
-分享输入纠错记录	Share typing error reports
+自动记录错词	Record wrong words automatically
+分享错词反馈	Share typo reports
 
 # 跨端备份
 包含词库和学习记录	Include dictionaries and learning history

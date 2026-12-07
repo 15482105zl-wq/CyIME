@@ -6680,7 +6680,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     }
 
     /**
-     * 菜单「反馈错词」：正在打时记下这串键和候选（「打不出来」），再打开「输入纠错记录」页。
+     * 菜单「错词反馈」：正在打时记下这串键和候选（「打不出来」），再打开「错词反馈」页。
      * 不看「自动记下」开关，这是用户自己点的；无痕、密码框照样不记。
      */
     internal fun openTypoReport() {
