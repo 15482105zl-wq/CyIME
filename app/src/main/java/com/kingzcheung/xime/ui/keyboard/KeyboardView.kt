@@ -679,7 +679,7 @@ fun KeyboardView(
         sidesFilled = inputPreferences.fillBlankAreas && !state.handwritingExpanded,
         // 分体两半按屏幕对称：挖孔或横屏导航栏只在一边时，另一边也往里让同样多。
         symmetricSides = inputPreferences.splitKeyboardEnabled && !state.handwritingExpanded &&
-            supportsSplitKeyboard(state.currentSchemaId, state.isAsciiMode),
+            splitsFullWidth(state.currentSchemaId, state.isAsciiMode, state.isFloatingMode),
     ) {
         // 候选栏随键盘半速放大：按卡片实际尺寸算，调节尺寸时跟着预览走；剪贴板上拉和搜索时卡片临时变高，不跟。
         val barScaleFrozen = LocalClipboardPanelExpansion.current != null || state.clipboardSearchVisible
@@ -3125,8 +3125,10 @@ fun KeyboardView(
     }
     } // FloatingKeyboardContainer: resize overlay must stay outside the floating card.
     resizeOverlay?.let { controls ->
+        // 调节框按分体画（外侧贴边、拖中缝）：26/14 键和固定九键都是；比例上下限、正方形吸附仍只给 26/14 键按分体算。
         val splitActive = inputPreferences.splitKeyboardEnabled &&
-            supportsSplitKeyboard(state.currentSchemaId, state.isAsciiMode)
+            splitsFullWidth(state.currentSchemaId, state.isAsciiMode, state.isFloatingMode)
+        val letterSplit = splitActive && supportsSplitKeyboard(state.currentSchemaId, state.isAsciiMode)
         val splitLandscape = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
         val splitContext = LocalContext.current
         val splitPitchDp = rememberCalibratedKeyPitchDp()
@@ -3149,8 +3151,8 @@ fun KeyboardView(
             initialBottomPaddingDp = initialPadding,
             bottomKeyClearance = floatingBottomClearance,
             density = resizeControlDensity,
-            aspectLimits = KeyboardAspectLimits.forLayout(state.inputProfile.layout.kind, splitActive, splitGapFraction),
-            squareSnap = KeyboardSquareSnap.forLayout(state.inputProfile.layout.kind, splitActive, splitGapFraction,
+            aspectLimits = KeyboardAspectLimits.forLayout(state.inputProfile.layout.kind, letterSplit, splitGapFraction),
+            squareSnap = KeyboardSquareSnap.forLayout(state.inputProfile.layout.kind, letterSplit, splitGapFraction,
                 inputPreferences.wideKeys, numberRow = inputPreferences.numberRow,
                 numberRowFullHeight = inputPreferences.numberRowFullHeight)
                 ?.copy(candidateZoom = candidateTextZoom(rememberCandidateTextSize())),
