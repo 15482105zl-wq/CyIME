@@ -157,8 +157,10 @@ internal const val DEPLOY_NOTICE_DELAY_MS = 600L
 /**
  * 首选上拖选改局部（PR #363）：26 键全拼和双拼都有（11-18 全拼也接上，原来只有双拼，全拼上找不到）；
  * 内置 14 键全拼、双拼也有（11-20：引擎按合并键编码对字，已能换词；按键换成合并键的大写代表字母，见 [sentenceEditKey]）。
- * 自建布局里每个键都只出一个字母的（没有双字母合并键，如乱序十七）也有，和 26 键一样（PR #516）。
- * 九键、自建双字母合并键布局等其它方案照旧用长按首选里的拆词重选，两种入口不同时出现。
+ * 合并键布局里每个键点按只送一个小写字母的也有：乱序十七（PR #516）、自建的双字母合并键布局（十八键、二十键，we 键送 w）。
+ * 12-07 群友（自建均匀十八键 + 自然码）：长按候选不能局部修改，开关开着也没用，是这里只放了每键一个字母的布局。
+ * 引擎按同一套合并键拼写对字（和 14 键一样），改的时候按的键原样接到编码后面，不用换。
+ * 九键、送大写或符号的导入布局等其它方案照旧用长按首选里的拆词重选，两种入口不同时出现。
  */
 internal fun usesSentenceDragEdit(profile: com.kingzcheung.xime.settings.InputProfile): Boolean =
     (profile.scheme == com.kingzcheung.xime.settings.InputScheme.DOUBLE_PINYIN ||
@@ -166,7 +168,7 @@ internal fun usesSentenceDragEdit(profile: com.kingzcheung.xime.settings.InputPr
         (profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.ALPHABETIC ||
             profile.layout == com.kingzcheung.xime.settings.InputLayout.MERGED14 ||
             (profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.MERGED &&
-                com.kingzcheung.xime.settings.KeysConfigHelper.isSingleLetterSection(profile.layout.id)))
+                com.kingzcheung.xime.settings.KeysConfigHelper.tapsSingleLetters(profile.layout.id)))
 
 /**
  * 九键全拼：上拖单字用原句的字界和真实读音查同音字，不开第二个九键会话。
@@ -195,6 +197,19 @@ internal fun sentenceEditKey(key: String, merged14: Boolean): String? = when {
     com.kingzcheung.xime.rime.MergedLetterInput.isGroup(key, merged14) -> key.first().uppercase()
     key.length == 1 && (key[0].lowercaseChar() in 'a'..'z' || key == ";" || key == "'") -> key.lowercase()
     else -> null
+}
+
+/**
+ * 改局部时编码泡里的编码（见 [shownCode]）：合并键布局（14 键、自建十八键等）上原句那段换成读音，
+ * 双拼按这个方案的双拼键对键数；「双拼编码显示全拼」开着时和编码条一样显示全拼。26 键照原样显示。
+ */
+internal fun sentenceShownCode(owner: com.kingzcheung.xime.service.SentenceEditSession, code: String, confirmedCode: String,
+    profile: com.kingzcheung.xime.settings.InputProfile, ascii: Boolean, context: android.content.Context): String {
+    if (ascii || profile.layout.kind != com.kingzcheung.xime.settings.LayoutKind.MERGED) return code
+    val doublePinyin = profile.scheme == com.kingzcheung.xime.settings.InputScheme.DOUBLE_PINYIN
+    return owner.shownCode(code, confirmedCode, mergedKeys = true,
+        keysOf = if (doublePinyin) ({ reading -> com.kingzcheung.xime.rime.doublePinyinReading(reading, owner.schema) }) else ({ reading -> reading }),
+        fullPinyin = doublePinyin && !com.kingzcheung.xime.settings.SpellingPatches.doublePinyinRawPreedit(context))
 }
 
 /** Keep choices for the unconfirmed suffix when an earlier candidate is selected. */
@@ -1697,7 +1712,8 @@ fun KeyboardView(
                     CandidateBarState.ChineseCandidates(
                         candidates = listOf(owner.sentence(sentenceReplacement(owner))) + sentenceWordIndices.map { sentenceWords[it].text },
                         comments = emptyList(), inputText = sentenceCode,
-                        preeditText = owner.shownCode(sentenceCode, sentenceConfirmed.joinToString("") { it.code }),
+                        preeditText = sentenceShownCode(owner, sentenceCode, sentenceConfirmed.joinToString("") { it.code },
+                            state.inputProfile, state.isAsciiMode, keyboardContext),
                         hasMore = sentenceWordIndices.isNotEmpty(),
                     )
                 } else if (showHandwritingCandidates) {

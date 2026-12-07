@@ -4490,7 +4490,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 请在工具栏或菜单中保留“设置”	Keep Settings on the toolbar or in the menu
 入口：键盘底部按钮 › {0}	Open from bottom keyboard buttons › {0}
 拖选长句片段重新选词	Drag to reselect part of a sentence
-首选词达到 5 个字时，长按并横向拖动可选中片段重新选词。长按不拖动可固定或删除。全拼和双拼的 26 键、内置 14 键及自建单字母布局支持上滑后左右滑动修改单字。九键全拼完整输入后，可上滑选择同音字，点击整句确认，按退格取消。	For a top candidate of at least 5 characters, hold and drag horizontally to reselect a segment. Hold without dragging to pin or delete. On 26-key, built-in 14-key and custom single-letter layouts with full or double pinyin, swipe up then sideways to edit a character. After entering full nine-key pinyin, swipe up for homophones. Tap the sentence to confirm or Backspace to cancel.
+首选词达到 5 个字时，长按并横向拖动可选中片段重新选词。长按不拖动可固定或删除。全拼和双拼的 26 键、14 键及自建布局（含十八键等合并键布局）支持上滑后左右滑动修改单字。九键全拼完整输入后，可上滑选择同音字，点击整句确认，按退格取消。	For a top candidate of at least 5 characters, hold and drag horizontally to reselect a segment. Hold without dragging to pin or delete. On 26-key, 14-key and custom layouts (merged-key ones like 18-key included) with full or double pinyin, swipe up then sideways to edit a character. After entering full nine-key pinyin, swipe up for homophones. Tap the sentence to confirm or Backspace to cancel.
 联想时在候选栏左侧显示 ⊗，点击可关闭联想。隐藏取消键时仍显示此按钮。	Tap ⊗ on the left to dismiss predictions. It remains visible when the cancel key is hidden.
 默认关闭。开启后仍保留右侧的 ▾ 按钮。	Off by default. The ▾ button remains visible when enabled.
 输入单字拼音后，按「辅」添加声调、起始笔画或形码，筛选匹配的候选字。	After entering pinyin, tap 辅 to filter candidates by tone, starting strokes or shape code.

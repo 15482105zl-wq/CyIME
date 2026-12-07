@@ -742,6 +742,25 @@ object KeysConfigHelper {
     }
 
     /**
+     * 合并键布局里每个键点按都只送一个小写字母：自建布局（we 键送 w，长按/左滑再出 e）、乱序十七、内置 17/18 键。
+     * 编码就是这些字母，首选上拖选改局部时按的键原样接到编码后面，和 26 键一样能改（12-07 群友：自建十八键不能局部修改）。
+     * 14 键送大写代表字母，另外处理；键送大写、数字、符号的导入布局不算，仍用长按首选里的拆词重选。
+     */
+    internal fun tapsSingleLetters(layoutId: String): Boolean {
+        if (layoutId == "qwerty_14") return false
+        CustomKeyboardLayouts.find(layoutId)?.let { layout ->
+            return layout.valid() && layout.typingRows().flatten().all { it == ";" || it.isNotEmpty() && it.all { c -> c in 'a'..'z' } }
+        }
+        val rows = _mergedRows[layoutId] ?: return false
+        if (rows.isEmpty()) return false
+        val configs = _mergedGestureConfigs[layoutId].orEmpty()
+        return rows.flatten().all { cell ->
+            val value = configs[cell]?.tap?.value?.takeIf { it.isNotEmpty() } ?: cell
+            value.length == 1 && value[0] in 'a'..'z'
+        }
+    }
+
+    /**
      * 绑定解析：仅认 schemas 声明（xime.yaml / xime.custom.yaml keyboard.<section>.schemas），
      * 未声明的方案一律全键盘（26 键），不做 id 关键字猜测。
      * 代码布局 section（t9/stroke）不是行数据布局，不作为合并键解析结果。
