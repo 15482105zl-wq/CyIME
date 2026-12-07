@@ -252,6 +252,13 @@ object CustomImageTheme {
         return true
     }
 
+    /** 清空轮播图片（主图不动）。在 IO 线程调用。 */
+    fun clearSlides(context: Context) {
+        com.kingzcheung.xime.settings.BackgroundMotionPreferences.setSlides(context, emptyList())
+        com.kingzcheung.xime.settings.BackgroundMotionPreferences.forgetSlidePlacements(context)
+        themesDir(context).listFiles()?.filter { it.name.startsWith(SLIDE_PREFIX) }?.forEach { it.delete() }
+    }
+
     /** 去掉一张轮播图片，文件一起删；其余的顺序不变。在 IO 线程调用。 */
     fun removeSlide(context: Context, src: String) {
         val prefs = com.kingzcheung.xime.settings.BackgroundMotionPreferences
