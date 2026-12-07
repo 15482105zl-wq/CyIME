@@ -346,6 +346,15 @@ class PolicyTranslation : public Translation {
         tail_.push_back(cand);
       }
     }
+    // 2026-12-07 #871 v3 follow-up (他主打 14 键：「都、我、没有、不要」的首选被英文抢走绝对不行；规则不加例外): on 14 keys
+    // an English word not picked before never comes first while there is a Chinese candidate. Raising common short
+    // words (k14_english common_short_quality) put go before 后, do before 都, my before 没有, by before 不要 for 70 short
+    // codes; words that led a single weak reading before (it for UT before 哦有) follow the same rule. The first Chinese
+    // candidate goes back in front before anything below orders the menu, so the rules that look at the first
+    // candidate (an exact reading before a corrected one: 后 before 头 for GO) work as before, and the English word
+    // follows (ok second for OJ). Learned words keep the place their user frequency gives them. Nine keys unchanged.
+    // Checked again at the end: a rule below can put the word back in front (CEO typed as CEO passes the guessed 测评).
+    K14EnglishNotFirst();
     // Chinese candidates use native matching evidence and native weights only.
     // Preserve the slots of English, dates, commands and pinned non-Phrase items.
     struct Ranked { an<Candidate> candidate; int group; double coverage; };
@@ -890,12 +899,24 @@ class PolicyTranslation : public Translation {
           std::rotate(head_.begin(), typed, typed + 1);
       }
     }
+    K14EnglishNotFirst();
     if (particles) particles->Promote(input, particle_start, head_, hidden, seen_);
     Advance();
   }
   bool Next() override { current_.reset(); Advance(); return !exhausted(); }
   an<Candidate> Peek() override { return current_; }
  private:
+  // 14 keys: an English word not picked before (cyime_k14_english) gives the first place to the first Chinese candidate.
+  void K14EnglishNotFirst() {
+    if (head_.size() < 2) return;
+    const auto top = As<Phrase>(Candidate::GetGenuineCandidate(head_.front()));
+    if (!top || !top->language() || top->language()->name() != "cyime_k14_english" || top->entry().commit_count > 0 ||
+        !HanCharacters(top->text()).empty()) return;
+    const auto chinese = std::find_if(head_.begin() + 1, head_.end(), [](const an<Candidate>& c) {
+      return !HanCharacters(c->text()).empty();
+    });
+    if (chinese != head_.end()) std::rotate(head_.begin(), chinese, chinese + 1);
+  }
   // A word in the user's own dictionary: picked before (user_phrase, or a table word with commits).
   static bool Learned(const an<Candidate>& c) {
     const auto p = As<Phrase>(Candidate::GetGenuineCandidate(c));
