@@ -1395,7 +1395,7 @@ private fun AutofillSuggestionBar(
             // 先全部向系统要好（只能要一次，见 InlineSuggestionViews），才知道每条多宽、怎么分页。
             // 高度和 [InlineSuggestionView] 里一样，谁先要都是同一个大小。
             androidx.compose.runtime.LaunchedEffect(suggestions, heightPx) {
-                if (heightPx > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) suggestions.forEach { suggestion ->
+                if (heightPx > 0 && com.kingzcheung.xime.platform.AndroidPlatform.inlineSuggestions) suggestions.forEach { suggestion ->
                     (suggestion as? android.view.inputmethod.InlineSuggestion)?.let {
                         com.kingzcheung.xime.service.InlineSuggestionViews.inflate(it, context,
                             android.util.Size(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, heightPx))
