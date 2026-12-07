@@ -42,6 +42,15 @@ internal fun normalizeSymbolKeyHoldSeconds(value: Float): Float =
 internal fun normalizeSymbolLongPressSeconds(value: Float): Float =
     ((value.takeIf { it.isFinite() } ?: 0.5f).coerceIn(0.1f, 1f) * 20).roundToInt() / 20f
 
+/** 字母键（26/14/17/18 键、自定义）按住弹出长按列表（大小写、声调、邻键字母）的时长，原来定死在手势里。 */
+internal const val LETTER_BUBBLE_LONG_PRESS_MS = 400L
+
+/** 九键（含拂动时）长按出数字的时长，原来定死在键上。 */
+internal const val T9_DIGIT_LONG_PRESS_MS = 300L
+
+/** 「长按时长」滑条换算后最短多少（滑条最短 0.1 秒时字母列表算出来 80 毫秒，太快容易误弹）。 */
+internal const val MIN_SCALED_LONG_PRESS_MS = 150L
+
 /** 九键「下一项」拖到候选算拖动选词的距离：键盘区宽或高的 20%–80%，每档 10%，默认 50%（用户 10-25 定的一半）。 */
 /** 角标不透明度：10%~100%，按 5% 一档；读坏了当 100%（原样）。 */
 internal fun normalizeCornerHintOpacity(value: Float): Float =
@@ -240,6 +249,11 @@ data class KeyboardInputPreferences(
     val symbolInputMode: SymbolInputMode = SymbolInputMode.SWIPE_UP,
     /** 「长按输入」角标的触发时长，见 [normalizeSymbolLongPressSeconds]；只在角标为长按输入（含被 26 键滑行锁成长按）时起作用。 */
     val symbolLongPressSeconds: Float = 0.5f,
+    /**
+     * 「长按时长」滑条拖过以后（12-07，他的目的：长按快慢一处调好）：字母键长按列表、九键数字也跟着这根滑条按比例变，
+     * 见 [scaledLongPressMs]。没拖过时它们照旧 0.4 / 0.3 秒，升级不改手感。
+     */
+    val longPressScalesAll: Boolean = false,
     val reverseSymbolSwipe: Boolean = false,
     /** 打字中（有拼音、候选或联想）清空时连同整个输入框一起清，默认关只清拼音（10-31 别人提的需求）。 */
     val clearAllWhileComposing: Boolean = false,
@@ -347,6 +361,13 @@ data class KeyboardInputPreferences(
     val symbolKeyHoldMs: Long get() = (normalizeSymbolKeyHoldSeconds(symbolKeyHoldSeconds) * 1000).roundToInt().toLong()
     val symbolLongPressMs: Long get() = (normalizeSymbolLongPressSeconds(symbolLongPressSeconds) * 1000).roundToInt().toLong()
     /**
+     * 原来定死的长按时长（字母键长按列表 [LETTER_BUBBLE_LONG_PRESS_MS]、九键数字 [T9_DIGIT_LONG_PRESS_MS]）按「长按时长」滑条换算：
+     * 滑条在默认 0.5 秒时原样，拖到 0.25 秒时都减半；滑条没拖过（[longPressScalesAll] 关）时一律原样。
+     * 删除键连删、空格长按、候选和工具栏长按不走这里（各有自己的设置或跟系统）。
+     */
+    fun scaledLongPressMs(baseMs: Long): Long = if (!longPressScalesAll) baseMs
+        else (baseMs * symbolLongPressMs / DEFAULT_SYMBOL_LONG_PRESS_MS).coerceAtLeast(MIN_SCALED_LONG_PRESS_MS)
+    /**
      * 滑行在按住多久后不再接管：长按到点就已经输入角标，之后再拖动不能又滑出一个词。
      * 角标为长按输入（自己选的，或开着 26 键滑行被锁成长按）时取 [symbolLongPressMs] 和原来 300 毫秒里短的那个；其余不变。
      */
@@ -355,6 +376,8 @@ data class KeyboardInputPreferences(
     companion object {
         /** 中英混输开关；输入法每次按字母键读它（ImeKeyRouter），改了下一键就生效。 */
         const val MIXED_INPUT_KEY = "mixed_input"
+        /** 「长按时长」滑条拖过（[longPressScalesAll]）。 */
+        const val LONG_PRESS_SCALES_ALL_KEY = "long_press_scales_all"
         /** 点一下 Shift 就锁定大写（[shiftTapLocks]），默认关。 */
         const val SHIFT_TAP_LOCKS_KEY = "shift_tap_locks"
         /** 生僻字开关；同繁体输出，输入法按字母、数字键前读它（ImeKeyRouter）。 */
@@ -597,6 +620,7 @@ data class KeyboardInputPreferences(
                 symbolLongPressSeconds = // 旧默认 0.3 秒迁移为 0.5 秒（用户 11-15）；自己调过的时长保留。
                     normalizeSymbolLongPressSeconds(prefs.getFloat("symbol_long_press_seconds_v2",
                         prefs.getFloat("symbol_long_press_seconds", 0.3f).let { if (it == 0.3f) 0.5f else it })),
+                longPressScalesAll = prefs.getBoolean(LONG_PRESS_SCALES_ALL_KEY, false),
                 reverseSymbolSwipe = prefs.getBoolean("reverse_symbol_swipe", false),
                 clearAllWhileComposing = prefs.getBoolean(CLEAR_ALL_WHILE_COMPOSING_KEY, false),
                 clearBeforeCursorOnly = prefs.getBoolean(CLEAR_BEFORE_CURSOR_ONLY_KEY, false),
@@ -680,6 +704,7 @@ data class KeyboardInputPreferences(
             .putFloat(SYMBOL_SWIPE_DP_KEY, normalizeSymbolSwipeDistance(symbolSwipeDp))
             .putString("symbol_input_mode", symbolInputMode.name)
             .putFloat("symbol_long_press_seconds_v2", normalizeSymbolLongPressSeconds(symbolLongPressSeconds))
+            .putBoolean(LONG_PRESS_SCALES_ALL_KEY, longPressScalesAll)
             .putBoolean("reverse_symbol_swipe", reverseSymbolSwipe)
             .putBoolean(CLEAR_ALL_WHILE_COMPOSING_KEY, clearAllWhileComposing)
             .putBoolean(CLEAR_BEFORE_CURSOR_ONLY_KEY, clearBeforeCursorOnly)

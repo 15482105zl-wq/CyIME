@@ -136,16 +136,17 @@ internal fun InputExperienceSettings(
                 } + hiddenNote, style = MaterialTheme.typography.bodySmall)
                 glideLock?.let { SettingsLockNote(if (t9OnlyLock) "${it.message}：九键改为长按输入数字和角标"
                     else "${it.message}：角标改为长按输入") }
-                // 只在「长按输入」（含被滑行锁成长按）时有用，这时才显示（用户 11-08：关闭角标滑动后要能调长按时间）。
-                if (corner == com.kingzcheung.xime.ui.keyboard.CornerInputChoice.LONG_PRESS) {
-                    // 搜索「长按时间」等落到上面「按键角标的符号和数字」（SettingsSearch 的关键词），不单设锚点：没选长按时这里不显示。
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("长按多久输入角标：${symbolLongPressLabel(settings.symbolLongPressSeconds)} 秒")
-                        Text("所有键盘共用", style = MaterialTheme.typography.bodySmall)
-                        Slider(value = settings.symbolLongPressSeconds, modifier = Modifier.testTag("symbol-long-press-slider"),
-                            onValueChange = { settings = settings.copy(symbolLongPressSeconds = normalizeSymbolLongPressSeconds(it)) },
-                            onValueChangeFinished = { settings.save(context) }, valueRange = 0.1f..1f, steps = 17)
-                    }
+                // 一根滑条管按键上的长按快慢（12-07，他的目的：长按快慢一处调好）。原来只在「长按输入」时出现、只管角标
+                // （用户 11-08）；现在一直显示，角标、字母键长按列表、九键数字一起按比例变。没拖过时字母 0.4、九键 0.3 秒原样。
+                Column(Modifier.settingsSearchAnchor("长按时长", bleed = 16.dp, bleedVertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("长按时长：${symbolLongPressLabel(settings.symbolLongPressSeconds)} 秒")
+                    Text(longPressDurationNote(settings, corner == com.kingzcheung.xime.ui.keyboard.CornerInputChoice.LONG_PRESS),
+                        style = MaterialTheme.typography.bodySmall)
+                    Slider(value = settings.symbolLongPressSeconds, modifier = Modifier.testTag("symbol-long-press-slider"),
+                        onValueChange = { settings = settings.copy(symbolLongPressSeconds = normalizeSymbolLongPressSeconds(it),
+                            longPressScalesAll = true) },
+                        onValueChangeFinished = { settings.save(context) }, valueRange = 0.1f..1f, steps = 17)
                 }
             }
             Row(Modifier.settingsSearchAnchor("反转上下滑方向", bleed = 16.dp, bleedVertical = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -575,6 +576,23 @@ internal fun InputExperienceSettings(
         }
     })
 }
+
+/**
+ * 「长按时长」下面那行：现在各种长按实际按多久（所有键盘共用）。角标不是「长按输入」时不写角标；
+ * 删除键连删、空格、候选和工具栏的长按不归这根滑条管，写明免得以为坏了。
+ */
+internal fun longPressDurationNote(settings: com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences, cornerLongPress: Boolean): String {
+    val letters = millisLabel(settings.scaledLongPressMs(com.kingzcheung.xime.ui.keyboard.LETTER_BUBBLE_LONG_PRESS_MS))
+    val digits = millisLabel(settings.scaledLongPressMs(com.kingzcheung.xime.ui.keyboard.T9_DIGIT_LONG_PRESS_MS))
+    // 每种情况一整句字面量：界面英文表按整句匹配（en.tsv）。
+    return if (cornerLongPress) {
+        val corners = symbolLongPressLabel(settings.symbolLongPressSeconds)
+        "长按输入角标 $corners 秒，字母键长按列表 $letters 秒，九键长按数字 $digits 秒。所有键盘共用；删除键连删、空格、候选和工具栏的长按另算"
+    } else "字母键长按列表 $letters 秒，九键长按数字 $digits 秒。所有键盘共用；删除键连删、空格、候选和工具栏的长按另算"
+}
+
+private fun millisLabel(ms: Long): String =
+    String.format(java.util.Locale.ROOT, "%.2f", ms / 1000f).trimEnd('0').trimEnd('.')
 
 /** 0.3、0.25、1：去掉多余的 0。 */
 internal fun symbolLongPressLabel(seconds: Float): String =

@@ -1396,7 +1396,7 @@ internal fun NineKeyButton(
         isTypingKey = isTypingKey,
         longPressItems = digitLongPress?.let { listOf(digit) },
         onLongPressSelect = digitLongPress?.let { handler -> { _: String -> handler() } },
-        longPressTimeoutMillis = digitLongPress?.let { 300L },
+        longPressTimeoutMillis = digitLongPress?.let { LocalKeyboardInputPreferences.current.scaledLongPressMs(T9_DIGIT_LONG_PRESS_MS) },
         icon = icon,
         iconSizeDp = iconSizeDp,
         onSwipeLeft = onSwipeLeft,

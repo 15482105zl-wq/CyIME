@@ -498,7 +498,8 @@ fun SwipeableKeyButton(
         onLongPressSelect = if (flickLongPressNow) null else { _ -> onFlickLongPress?.invoke() },
         onLongPress = if (flickLongPressNow) { { onFlickLongPress?.invoke() } } else null,
         longPressBubbleText = flickLongPressLabel?.takeIf { flickLongPressNow },
-        longPressTimeoutMillis = if (flickLongPressNow) inputPreferences.symbolLongPressMs else 300L,
+        longPressTimeoutMillis = if (flickLongPressNow) inputPreferences.symbolLongPressMs
+            else inputPreferences.scaledLongPressMs(T9_DIGIT_LONG_PRESS_MS),
         onLongPressFeedback = { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
     ) else KeyGestureActions(
         text = text,
@@ -546,6 +547,7 @@ fun SwipeableKeyButton(
         longPressTextMenu = longPressTextMenu,
         onLongPressSelect = onLongPressSelect,
         longPressTimeoutMillis = longPressTimeoutMillis,
+        bubbleTimeoutMillis = inputPreferences.scaledLongPressMs(LETTER_BUBBLE_LONG_PRESS_MS),
         onLongPressFeedback = { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
     ).let { actions ->
         // 「上下滑输入符号」关着：长按也不出角标（「长按输入」、滑行时的两格角标、底排标点长按都不加）。
