@@ -48,6 +48,9 @@ engine:
     - fallback_segmentor
   translators:
     - punct_translator
+    # 英文词放在中文前面一个（2026-12-07 GitHub #871），理由同九键 t9_pinyin.schema.yaml：Rime 只在相邻的翻译器之间比候选，
+    # 排在生僻字补字后面的英文要等中文全出完才轮到。
+    - t9_english_translator@k14_english
     - script_translator
     # 中英混输（设置「中英混输」，默认关；关着时只看一下开关就返回）：一句里夹英文单词，整句一起出，和 26 键同一套
     # （引擎 librime_jni/mixed_input.cc，英文按 14 键的合并键查词，下面 cyime_mixed_order 用词模型决定排第几）。
@@ -55,7 +58,6 @@ engine:
     # 生僻字（设置「生僻字」，默认关；关着时只看一下开关就返回），见 lua/cyime_rare_chars.lua。
     - lua_translator@*cyime_rare_chars
     - reverse_lookup_translator
-    - t9_english_translator@k14_english
     - lua_translator@*uuid
   # 与 26 键、九键同一套候选规则：长按删掉的候选不再出现、同字候选去重（cyime_candidate_policy），再去重一次。
   filters:
@@ -324,6 +326,10 @@ k14_english:
   # 再由它放到所有拼全了的中文候选后面，最早第 6 位。选过的词照常按用户词频往前排。2026-11-08 以前排在全部中文后面
   # （九键 shit 第 87、14 键 B站 第 118），等于打不出来。三个键以下的纯英文词不变。
   exact_quality: 1.01
+  # 三个键以下、在中文里常用的英文词（ok、app，cyime_english_weights.txt 过常用线）逐字母打出时，分数从 -1 提到 0.2，
+  # 和九键的短词一样：排在简拼猜的词（OJ 的 评价，0.001 左右）前面，拼全了的中文（1 以上）后面。同一个词只提一种写法，
+  # 不常用的、缩写展开的（UUD 的 User ID）不变（2026-12-07 #871：14 键 OJ 翻 300 个都没有 ok）。
+  common_short_quality: 0.2
   comment_format: []
   completion_limit: 3
   completion_keys: "QETUOADGJZCBlm"
