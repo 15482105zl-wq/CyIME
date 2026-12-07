@@ -211,6 +211,14 @@ class PinyinEditBufferTest {
         assertEquals(listOf(2, 5), mergeEditBreaks(emptyList(), listOf(3, 6), "zheduima", 3, "zhduima", 2))
         // 在 zhe 里插键：后面的分界整体往后挪一个键。
         assertEquals(listOf(4, 7), mergeEditBreaks(emptyList(), listOf(3, 6), "zheduima", 2, "zhxeduima", 3))
+        // 14 键（12-07 平板 f6 zhedu| ma）：显示用的读音在光标在中间时就是缓冲本身，没分割；
+        // 按 Rime 原始读音找（合并键是大写原码），光标前的 zhe 后面照样有分割。
+        fun k14(a: Char, b: Char) = groupRepresentative(a, merged14Groups) == groupRepresentative(b, merged14Groups)
+        assertEquals(emptyList<Int>(), automaticEditBreaks("zheduma", "zheduma", ::k14))
+        val fresh = automaticEditBreaks("zheduma", "ZGE DU mA", ::k14)
+        assertEquals(listOf(3, 5), fresh)
+        assertEquals(listOf(3, 5), mergeEditBreaks(fresh, listOf(3, 6), "zheduima", 6, "zheduma", 5))
+        assertEquals("zhe du ma", PreeditEditorText("zheduma", listOf(3, 5)).text)
     }
 
     /** 手动分词号占一次删除；自动分割不在缓冲里，退格删的是它前面的字母。 */

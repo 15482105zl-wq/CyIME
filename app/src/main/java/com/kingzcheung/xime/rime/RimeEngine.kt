@@ -1003,6 +1003,17 @@ class RimeEngine {
     private external fun nativeDiscardClearUndo()
 
     /** Snapshot/apply run on the existing input FIFO, under one engine lock. */
+    /**
+     * Rime 自己的编码读音（不经 [displayPreedit]），去掉已选的字。字母键盘编辑条按它找自动分割：
+     * 14 键光标在编码中间时显示用的读音就是编辑缓冲本身，没有分割（12-07 平板 f6 zhedu| ma）；
+     * Rime 这里照样按音节用空格隔开（合并键是大写原码，比的时候按键组）。
+     */
+    internal fun rawPinyinEditReading(): String = locked {
+        if (!nativeHasSession()) "" else nativePinyinEditSnapshot().let {
+            it.getOrNull(4).orEmpty().removePrefix(it.getOrNull(3).orEmpty()).trim()
+        }
+    }
+
     internal fun readPinyinEditSnapshot(): Array<String> = locked {
         if (nativeHasSession()) nativePinyinEditSnapshot().also { snapshot ->
             if (snapshot.size > 4) snapshot[4] = displayPreedit(snapshot[0], snapshot[4],

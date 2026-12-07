@@ -198,8 +198,12 @@ internal class ImePreeditEditor(private val service: XimeInputMethodService) {
             }
             // 改了编码就按引擎新的读音重找自动分割；只挪光标时分割不变。九键引擎给的是整段读音；
             // 字母键盘光标后的键 Rime 原样回显，那一段沿用改之前的分界（mergeEditBreaks）。
+            // 字母键盘按 Rime 自己的读音找：14 键光标在编码中间时显示用的读音是编辑缓冲本身，
+            // 没有分割（12-07 平板 f6：zhedu| ma，前面的空格没了）。26 键两者本来一样。
+            val breakReading = if (session.isT9) result.preeditText.removePrefix(session.protectedText).trim()
+                else engine.rawPinyinEditReading()
             val breaks = if (!changed) session.automaticBreaks else editBreaks(session.schemaId, session.isT9,
-                result.inputText, text, result.preeditText.removePrefix(session.protectedText).trim()).let { fresh ->
+                result.inputText, text, breakReading).let { fresh ->
                 if (session.isT9 || caret >= text.length) fresh
                 else com.kingzcheung.xime.rime.mergeEditBreaks(fresh, session.automaticBreaks, session.text, session.caret, text, caret)
             }

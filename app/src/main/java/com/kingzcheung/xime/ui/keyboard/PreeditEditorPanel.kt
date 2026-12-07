@@ -33,6 +33,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.*
@@ -224,7 +226,7 @@ internal fun PreeditEditorBar(
                     .testTag("preedit-editor-surface"),
                     contentAlignment = Alignment.CenterStart) {
                     // 笔画编码自己画，粗细、大小统一（11-23）；显示的字符不变，光标、点按位置照旧。
-                    Text(code.withDrawnStrokes(stroke), color = codeColor, inlineContent = strokeInlineContent(codeColor), fontSize = origin?.let { (it.fontSp + (PreeditStyle.FontSize.value - it.fontSp) * t).sp } ?: PreeditStyle.FontSize, maxLines = 1, softWrap = false,
+                    Text(code.withDrawnStrokes(stroke).withSeparatorRoom(), color = codeColor, inlineContent = strokeInlineContent(codeColor), fontSize = origin?.let { (it.fontSp + (PreeditStyle.FontSize.value - it.fontSp) * t).sp } ?: PreeditStyle.FontSize, maxLines = 1, softWrap = false,
                         onTextLayout = { layout = it }, modifier = Modifier.fillMaxWidth().horizontalScroll(scroll)
                             .testTag("preedit-editor-code")
                             .semantics {
@@ -295,3 +297,18 @@ internal object PreeditStyle {
 
 internal fun Modifier.preeditSurface(color: Color): Modifier = heightIn(min = PreeditStyle.SurfaceHeight)
     .clip(RoundedCornerShape(4.dp)).background(color.copy(alpha = color.alpha * 0.62f)).padding(horizontal = 8.dp)
+
+/**
+ * 编辑条里手动分词号 ' 两边各留一点空：' 很窄，光标紧挨着它时整个被光标盖住，挪开才看得见（12-07 平板 f6）。
+ * 只加字距，字符不变，光标、点按位置照旧按字算。
+ */
+internal fun AnnotatedString.withSeparatorRoom(): AnnotatedString {
+    if ('\'' !in text) return this
+    val source = this
+    return buildAnnotatedString {
+        append(source)
+        source.text.forEachIndexed { index, c ->
+            if (c == '\'') addStyle(SpanStyle(letterSpacing = 0.4.em), index, index + 1)
+        }
+    }
+}
