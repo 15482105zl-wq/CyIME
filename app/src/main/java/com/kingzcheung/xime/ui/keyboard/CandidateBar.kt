@@ -292,6 +292,8 @@ fun CandidateBar(
     glidePreviewText: String = "",
     isGlidePreview: Boolean = false,
     directEnglishInput: Boolean = false,
+    /** 栏里是中文手写候选（手写板或键盘上手写）：注释是读音，「自动」也显示。 */
+    handwritingReadings: Boolean = false,
 ) {
     // 自动填充建议（密码框、账号框里密码管理器给的账号）只在没打字时显示，打字时系统那边也会撤掉。
     val autofillChips = if (state is CandidateBarState.Idle) inlineSuggestions else emptyList<Any>()
@@ -406,7 +408,9 @@ fun CandidateBar(
     // 手写候选的注释是读音，单字也放得下：「自动」在手写里照样显示，只有「隐藏」才不显示
     // （用户 10-31：手机竖屏「自动」把手写读音藏掉了，忘了读音的字正要靠它）。
     val commentsAllowed = rememberCandidateCommentsAllowed().let {
-        if (it == CandidateCommentMode.AUTO && page is KeyboardPage.Main && page.type == MainType.HANDWRITING) CandidateCommentMode.SHOW else it
+        // 键盘上手写（12-04）认出的字也一样：以前只认手写板，手机竖屏「自动」把键盘上手写的读音藏掉了。
+        if (it == CandidateCommentMode.AUTO && (handwritingReadings || page is KeyboardPage.Main && page.type == MainType.HANDWRITING))
+            CandidateCommentMode.SHOW else it
     }
     // 终端里编码一律显示在候选栏（见 TerminalEditor）。
     // 超过 22sp 的部分由 ScaledCandidateBar 整条放大，这里写 22sp 那一档（见 candidateBarTextSp）。

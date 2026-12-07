@@ -229,7 +229,8 @@ internal fun rememberKeyboardInk(
                 newCharacter()
             },
             onRecognition = { result(it) }, onKey = { key(it) },
-            recognizeEarly = { early }, onPreview = { preview(it) })
+            recognizeEarly = { early }, onPreview = { preview(it) },
+            guard = HandwritingTouchGuard { android.os.SystemClock.uptimeMillis() })
     }
     androidx.compose.runtime.DisposableEffect(session) { onDispose { session.clear() } }
     return remember(session, inkColor) { KeyboardInk(session, { start() }, inkColor) }

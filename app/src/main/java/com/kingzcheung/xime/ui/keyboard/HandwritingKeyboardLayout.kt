@@ -324,7 +324,8 @@ fun HandwritingKeyboardLayout(
             // 边写边识别只给中文、日语：英文要按停顿分词（有状态），公式整段重认，都不能提前认
             recognizeEarly = { recognizeWhileWriting && !formulaActive &&
                 (recognitionLanguage == InputLanguage.CHINESE || recognitionLanguage == InputLanguage.JAPANESE) },
-            onPreview = { preview?.invoke(it) })
+            onPreview = { preview?.invoke(it) },
+            guard = HandwritingTouchGuard { android.os.SystemClock.uptimeMillis() })
     }
     val modelDownloaded by remember {
         ModelManager.downloadStates.map { it["ochwpro"] is ModelDownloadState.Complete }.distinctUntilChanged()
@@ -334,6 +335,8 @@ fun HandwritingKeyboardLayout(
     DisposableEffect(session) { onDispose { session.clear() } }
 
     fun press(action: String) {
+        // 写字时碰到旁边的键（刚抬笔、手指还在画板上）：不响不震，也不把写了一半的字认出来上屏（见 HandwritingTouchGuard）
+        if (session.ignoresKey(action)) return
         feedback?.invoke(action)
         session.press(action)
     }

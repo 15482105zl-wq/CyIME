@@ -1858,7 +1858,8 @@ fun KeyboardView(
                 LocalCorrectionFullScheme provides correctionScheme.takeIf { !doublePinyinKeysShown }) {
             ScaledCandidateBar(candidateBarScaleState.floatValue) {
             CandidateBar(
-                modifier = Modifier.candidateStrokeGesture(candidatePageExpanded && !state.isAsciiMode &&
+                // 写字时手指、手掌、字顶上的点碰到候选栏不算选字（群友 12-07「非常容易误触选字」，见 HandwritingTouchGuard）
+                modifier = Modifier.handwritingCandidateGuard(isHandwritingPage || keyboardInk != null).candidateStrokeGesture(candidatePageExpanded && !state.isAsciiMode &&
                     !showHandwritingCandidates && strokeTable != null, ::addCandidateStroke,
                         { strokeDrawing = it }, ::updateCandidateStrokeInk)
                     .then(if (holdingBar) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
@@ -1881,6 +1882,7 @@ fun KeyboardView(
                 glidePreviewText = glideCandidatePreview.value,
                 isGlidePreview = liveGlide != null || englishGlide != null,
                 directEnglishInput = state.isAsciiMode || state.inputProfile.typesLettersDirectly,
+                handwritingReadings = handwritingChinese,
                 page = barPage,
                 candidatePageExpanded = candidatePageExpanded,
                 strokeFilterLabel = if (strokeActive) candidateStrokeLabel(strokeCode) else "",
