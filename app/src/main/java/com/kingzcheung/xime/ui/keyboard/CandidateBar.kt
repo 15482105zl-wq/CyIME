@@ -100,6 +100,7 @@ import androidx.compose.ui.layout.FirstBaseline
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
@@ -1153,9 +1154,13 @@ internal fun ToolbarActionButton(
                 if (voiceActive) stateDescription = if (voiceState == RecognitionState.PROCESSING) "正在转录" else "正在聆听，点击结束"
                 else if (readyMark != null) stateDescription = VOICE_READY_DESCRIPTION
             }
-            .then(if (inlineEditor?.active == true || LocalArrangingToolbar.current) Modifier else if (pressMenu != null) Modifier.toolbarPressMenu({ currentPressMenu }, pressMenuState, source, pressMenuScope,
+            .then(if (inlineEditor?.active == true || LocalArrangingToolbar.current) Modifier else if (pressMenu != null) Modifier
+                // 读屏照样能点（clickable 那条路自带，这里补上）。
+                .semantics { onClick { currentClick(); true } }
+                .toolbarPressMenu({ currentPressMenu }, pressMenuState, source, pressMenuScope,
                 onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) },
-                onClick = { currentClick() })
+                onClick = { currentClick() },
+                handOffAfterMillis = TOOLBAR_REORDER_HOLD_MS - TOOLBAR_MENU_HAND_OFF_MARGIN_MS)
             else Modifier.clickable(interactionSource = source, indication = null, onClick = action.onClick)),
         contentAlignment = Alignment.Center,
     ) {
