@@ -140,6 +140,12 @@ val LocalStretchFactor = compositionLocalOf { 1f }
 val LocalSuppressCursorMove = compositionLocalOf { mutableStateOf(false) }
 internal val LocalDeleteDrag = staticCompositionLocalOf<(() -> DeleteDragSession)?> { null }
 
+/** 加载页多久没有进展（准备没换步、没写新文件）算卡住，给出「重新启动输入法」；和设置向导的超时一样长。 */
+internal const val DEPLOY_STALL_MS = 180_000L
+
+/** 这次加载页从什么时候盖上的（整个进程一份）：键盘收起再弹出、视图重建都不重新计时，撤掉时清零。 */
+private var deployOverlaySince = 0L
+
 /** How long startup may take before the loading panel shows "正在加载词库" and its progress bar. */
 internal const val DEPLOY_NOTICE_DELAY_MS = 600L
 
@@ -3787,6 +3793,25 @@ private fun KeyboardDeployOverlay(
             deployNoticeVisible = true
         }
     }
+    // 卡住了（12-07 群友：更新后一直在加载，等了大半天，重启手机才好）：三分钟没有任何进展就给「重新启动输入法」，
+    // 效果和重启手机一样，不用真去重启手机。进展看准备的每一步、编译时 build 目录里的文件，正常编译会不断写文件，一般不会误给；真点了，librime 按校验和判断，编好的词库不重编。
+    var stalled by remember { mutableStateOf(false) }
+    // 只在盖着时看进展：平时设置里编译词库不该让键盘跟着重组。
+    val lastProgressAt = if (isDeploying)
+        com.kingzcheung.xime.rime.PreparationProgress.state.collectAsStateWithLifecycle().value.lastChangeAt else 0L
+    LaunchedEffect(isDeploying, lastProgressAt) {
+        stalled = false
+        if (!isDeploying) { deployOverlaySince = 0L; return@LaunchedEffect }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (deployOverlaySince == 0L) deployOverlaySince = now
+        val quietSince = maxOf(deployOverlaySince, lastProgressAt)
+        kotlinx.coroutines.delay((quietSince + DEPLOY_STALL_MS - now).coerceAtLeast(0L))
+        stalled = true
+        val seconds = (android.os.SystemClock.elapsedRealtime() - quietSince) / 1000
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.kingzcheung.xime.service.ImeRestart.logStall(seconds)
+        }
+    }
     if (!isDeploying) return
     SplitGapTouchCover()
     val isError = deploymentMessage.contains("超时") || deploymentMessage.contains("失败")
@@ -3838,7 +3863,20 @@ private fun KeyboardDeployOverlay(
                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
                 )
             }
+            if (stalled) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "好几分钟没有进展了。点「重新启动输入法」，和重启手机一样，词库和学习记录不会丢",
+                    color = keyTextColor.copy(alpha = 0.85f),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (stalled) TextButton(onClick = { com.kingzcheung.xime.service.ImeRestart.restart() },
+                    modifier = Modifier.testTag("deploy-restart")) {
+                    Text("重新启动输入法", color = keyTextColor)
+                }
                 TextButton(onClick = { onSwitchKeyboard?.invoke() }) {
                     Text("切换输入法", color = keyTextColor)
                 }
