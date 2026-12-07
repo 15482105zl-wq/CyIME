@@ -266,7 +266,9 @@ private fun T9KeyboardSwipeOverlay(
 
     val isDarkTheme = keyTextColor == Color(0xFFE8EAED)
     // 按住 !@# 当 Ctrl：数字键和回车登记成目标，和 26 键同一套（用户 11-03）。九键没有 Shift，只有 Ctrl 用它。
-    val ctrlTargets = remember(controller, uiState.inputProfile) { ShiftSlideTargets() }
+    // 键区节点跨布局切换保留：换新的 ctrlTargets 不等布局回调就认得出拖到哪个键（见 KeyboardArea）。
+    val ctrlArea = remember { KeyboardArea() }
+    val ctrlTargets = remember(controller, uiState.inputProfile) { ShiftSlideTargets(area = ctrlArea) }
 
 
     // 键缝动效的光层（默认关，关着时是 null）。
@@ -574,7 +576,7 @@ private fun T9KeyboardContent(
         modifier = Modifier
             .fillMaxSize()
             // 按住 !@# 拖出这块键区松手不发快捷键。
-            .onGloballyPositioned { ctrlTargets.keyboardBounds = dragSpace.bounds(it) },
+            .onGloballyPositioned { ctrlTargets.track(it, dragSpace) },
         horizontalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         // ── 第1列：左侧候选区（拼音候选项） ──
