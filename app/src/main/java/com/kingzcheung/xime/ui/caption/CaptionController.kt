@@ -140,7 +140,11 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         if (source == CaptionSource.Playback && (status == Status.Listening || status == Status.Starting))
             fail("系统停掉了抓${deviceWord(app)}声音（比如锁屏或点了系统的停止），点「重新开始」再开")
     }
-    init { CaptionCapture.addLostListener(captureLost) }
+    init {
+        CaptionCapture.addLostListener(captureLost)
+        // Debug builds: a conversation pushed with adb is replayed instead of the microphone (repeatable checks).
+        if (com.kingzcheung.xime.BuildConfig.DEBUG) CaptionRecorder.testFeed = app.getExternalFilesDir(null)?.let { File(it, "caption-feed.wav") }
+    }
     fun turnReplyCard(flipped: Boolean) { replyFlipped = flipped; flipMemory.write(flipped) }
     private val transcript = CaptionTranscript()
     private val recorder = CaptionRecorder(
