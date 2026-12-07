@@ -222,10 +222,15 @@ internal fun rememberKeyboardInk(
     val key by rememberUpdatedState(onKey)
     val start by rememberUpdatedState(canStart)
     val tail by rememberUpdatedState(pendingTail)
+    val useExternal by rememberUpdatedState(prefs.handwritingExternalEngine)
     val mutex = remember { Mutex() }
     val session = remember(scope, sessionKey) {
         HandwritingInputSession(scope, { pauseMs },
-            recognize = { strokes -> recognizeChinese(context, strokes, pauseMs, mutex, tail()) },
+            recognize = { strokes ->
+                // 谷歌手写插件（默认关，另装）：认不出、超时就退回内置识别
+                (if (useExternal) com.kingzcheung.xime.handwriting.ExternalHandwriting.segments(context, strokes, "zh-Hani-CN", tail()) else null)
+                    ?: recognizeChinese(context, strokes, pauseMs, mutex, tail())
+            },
             onNewCharacter = {
                 // 落笔就先把模型加载上（键盘收起后会卸载），同手写板（11-23）。
                 scope.launch(Dispatchers.IO) { HandwritingEngine.warmUp(context, InputLanguage.CHINESE) }

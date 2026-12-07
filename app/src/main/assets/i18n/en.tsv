@@ -365,6 +365,10 @@ fan 也出“方”，xin 也出“星”	fan also gives “方”, xin also giv
 键内炫光	Key glow
 按键时键里不再亮一下	Keys no longer light up when pressed
 手写边写边识别	Recognize while writing
+谷歌手写插件	Google handwriting plugin
+用谷歌手写识别（插件）	Use Google handwriting recognition (plugin)
+中文、日语、英文手写改用谷歌的识别，连写几个字也能一起认。识别在本机；第一次用每种语言要连谷歌服务器下载约 20 MB 模型，连不上时自动用内置识别。	Chinese, Japanese and English handwriting use Google recognition, which reads several characters written together. Recognition runs on the device; the first use of each language downloads a model of about 20 MB from Google servers, and the built-in recognizer is used when that fails.
+没装「谷歌手写插件」，装好后才能打开。	The Google handwriting plugin is not installed; install it to turn this on.
 写完停一下才出字	Text appears only after you pause
 点按弹出气泡	Key press popup
 点字母键时上方不再弹出放大的字母	No enlarged letter pops up above letter keys

@@ -511,6 +511,21 @@ internal fun InputExperienceSettings(
                         settings = settings.copy(handwritingRecognizeWhileWriting = it); settings.save(context)
                     })
             }
+            Row(Modifier.settingsSearchAnchor("谷歌手写插件", bleed = 16.dp, bleedVertical = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // 插件另装（不在本安装包里）；没装时照常显示、开关不能开，并写明（不做「功能与描述不符」的开关）
+                val pluginInstalled = remember { com.kingzcheung.xime.handwriting.ExternalHandwriting.find(context) != null }
+                Column(Modifier.weight(1f)) {
+                    Text("用谷歌手写识别（插件）", style = MaterialTheme.typography.titleSmall)
+                    Text("中文、日语、英文手写改用谷歌的识别，连写几个字也能一起认。识别在本机；第一次用每种语言要连谷歌服务器下载约 20 MB 模型，连不上时自动用内置识别。",
+                        style = MaterialTheme.typography.bodySmall)
+                    if (!pluginInstalled) Text("没装「谷歌手写插件」，装好后才能打开。",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = settings.handwritingExternalEngine && pluginInstalled, enabled = pluginInstalled, colors = settingsSwitchColors(),
+                    modifier = Modifier.testTag("handwriting-external-engine"), onCheckedChange = {
+                        settings = settings.copy(handwritingExternalEngine = it); settings.save(context)
+                    })
+            }
             Column(Modifier.settingsSearchAnchor("手写公式两边的标记", bleed = 16.dp, bleedVertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("手写公式两边的标记", style = MaterialTheme.typography.titleSmall)
                 Text("公式上屏时两边加的标记", style = MaterialTheme.typography.bodySmall)

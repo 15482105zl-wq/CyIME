@@ -75,7 +75,9 @@ internal class HandwritingCandidateQueue(
                 wholes += Whole(batchStart, beam.first().first.length, segment.wholeCandidates)
             }
         }
-        val phrases = com.kingzcheung.xime.handwriting.HandwritingWords.preferWord(beam.map { it.first }, isWord)
+        // 插件给的是整串（它自己带词的知识），不再按词表调
+        val phrases = if (segments.any { it.external }) beam.map { it.first }
+            else com.kingzcheung.xime.handwriting.HandwritingWords.preferWord(beam.map { it.first }, isWord)
         if (wholes.isEmpty()) return phrases
         // 保留连写前三名，另给最近的整字备选留位置。每个候选仍是一次提交的完整文本。
         val alternatives = wholes.asReversed().asSequence().flatMap { whole ->
