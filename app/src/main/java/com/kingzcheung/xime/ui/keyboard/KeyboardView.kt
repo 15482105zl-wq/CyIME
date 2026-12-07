@@ -139,6 +139,8 @@ import kotlin.math.roundToInt
 val LocalStretchFactor = compositionLocalOf { 1f }
 val LocalSuppressCursorMove = compositionLocalOf { mutableStateOf(false) }
 internal val LocalDeleteDrag = staticCompositionLocalOf<(() -> DeleteDragSession)?> { null }
+/** 删除键按住连删开始时调；松手后这次删掉的字能下滑撤回（12-07）。 */
+internal val LocalDeleteHold = staticCompositionLocalOf<(() -> DeleteHoldSession)?> { null }
 
 /** 加载页多久没有进展（准备没换步、没写新文件）算卡住，给出「重新启动输入法」；和设置向导的超时一样长。 */
 internal const val DEPLOY_STALL_MS = 180_000L
@@ -529,6 +531,7 @@ fun KeyboardView(
         LocalKeyboardInputPreferences provides inputPreferences,
         LocalDeleteDrag provides callbacks.startDeleteDrag.takeUnless {
             page.textMainType() == MainType.HANDWRITING || !inputPreferences.swipeDistanceDelete },
+        LocalDeleteHold provides callbacks.startDeleteHold,
         LocalEnterKeyColors provides KeyboardKeyColors(KeyboardThemes.getEnterKeyColor(state.themeId, state.isDarkTheme), specialKeyTextColor),
         LocalFunctionKeyColors provides KeyboardKeyColors(specialKeyBgColor, specialKeyTextColor),
         LocalKeyboardInputActions provides KeyboardInputActions(

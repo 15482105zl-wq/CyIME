@@ -795,8 +795,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     @Volatile internal var lastClearedDocument: ClearedDocument? = null
     /** 上面两样是从哪个输入框清掉的：下滑撤回只放回同一个框（应用的框清掉的字不能撤回到「新增固定」里）。 */
     internal var lastClearedTarget: InputTarget = InputTarget.Host
-    /** 最近一次删除键左右滑删了字的那次触摸；比 [lastClearedDocument] 新，撤回手势先放回它。 */
-    @Volatile internal var lastSwipeDelete: ImeDistanceBackspace? = null
+    /** 最近一次删除键左右滑删了字、或按住连删了字的那次触摸；比 [lastClearedDocument] 新，撤回手势先放回它。 */
+    @Volatile internal var lastSwipeDelete: DeleteUndo? = null
     /** 累积的 partial commit 段列表（多段选词场景下逐段追加，文本+拼音同源，供调频/回滚） */
     internal val t9PartialSegments = mutableListOf<T9PartialSegment>()
     /** 键盘回调引用，用于在 RIME selectCandidate 前同步通知 T9 控制器 */

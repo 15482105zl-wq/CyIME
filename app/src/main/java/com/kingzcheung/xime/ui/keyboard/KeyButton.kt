@@ -1178,6 +1178,8 @@ fun SwipeableIconKeyButton(
     val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
     val currentOnSwipeLeft by rememberUpdatedState(onSwipeLeft)
     val startDeleteDrag by rememberUpdatedState(LocalDeleteDrag.current.takeIf { distanceDelete })
+    // 按住连删记撤回：所有布局的删除键（含手写、符号、数字面板）都是这个键，一处接上就全有。
+    val startDeleteHold by rememberUpdatedState(LocalDeleteHold.current.takeIf { deleteKey })
     val repeatIntervalMs by rememberUpdatedState(if (deleteKey) LocalKeyboardInputPreferences.current.deleteRepeatSpeed.intervalMs else 30L)
     // 删除键的清空、撤回按「清空滑动距离」，其他功能键照旧 80dp。
     val actionDistanceDp by rememberUpdatedState(if (deleteKey) LocalKeyboardInputPreferences.current.clearSwipeDistanceDp else 80f)
@@ -1261,6 +1263,7 @@ fun SwipeableIconKeyButton(
                         upLabel = currentSwipeUpLabel ?: currentSwipeText,
                         downLabel = currentSwipeDownLabel,
                         startDeleteDrag = startDeleteDrag,
+                        startDeleteHold = startDeleteHold,
                         repeatIntervalMs = repeatIntervalMs,
                         actionDistanceDp = actionDistanceDp,
                         onPreview = { state ->

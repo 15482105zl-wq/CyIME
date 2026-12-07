@@ -83,6 +83,8 @@ data class KeyboardCallbacks(
     /** Create a gesture-local editor; its argument is the net number of characters to remove
      *  before the caret, or minus the number to remove after it (right swipe = forward delete). */
     val startDeleteDrag: (() -> DeleteDragSession)? = null,
+    /** 删除键按住连删开始：返回的会话在松手时结束，这次删掉的字能下滑撤回（12-07）。 */
+    val startDeleteHold: (() -> DeleteHoldSession)? = null,
     val isDeleteDragging: () -> Boolean = { false },
     val glide: GlideCallbacks = GlideCallbacks(),
     val t9: T9Callbacks = T9Callbacks(),
