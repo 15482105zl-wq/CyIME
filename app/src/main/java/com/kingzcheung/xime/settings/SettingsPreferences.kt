@@ -1573,6 +1573,14 @@ object SettingsPreferences {
         getPrefs(context).edit().putString("plugin_net_pending_$pluginId", "").apply()
     }
     
+    /**
+     * 字母键上除了字母还有没有别的字（上角标、下角标、双拼键位提示）。都关着时键帽只放一个字母，
+     * 没调过高度的键盘按 [com.kingzcheung.xime.ui.keyboard.KeyboardRowFit] 把行高收起来（他 12-07）。
+     */
+    fun keyHintsShown(context: Context): Boolean =
+        isSwipeUpHintsEnabled(context) || isSwipeDownHintsEnabled(context) ||
+            getPrefs(context).getBoolean(com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences.DOUBLE_PINYIN_KEY_HINTS_KEY, false)
+
     fun isSwipeUpHintsEnabled(context: Context): Boolean {
         return getPrefs(context).getBoolean(KEY_SWIPE_UP_HINTS_ENABLED, true)
     }
@@ -1648,7 +1656,9 @@ object SettingsPreferences {
 
     fun getDefaultKeyboardHeightDp(context: Context, isLandscape: Boolean = false): Int {
         val config = context.resources.configuration
-        if (!isLandscape) return maxOf(config.screenWidthDp, config.screenHeightDp) * DEFAULT_KEYBOARD_HEIGHT_PERCENT / 100
+        if (!isLandscape) return com.kingzcheung.xime.ui.keyboard.KeyboardRowFit.defaultPortraitHeight(
+            maxOf(config.screenWidthDp, config.screenHeightDp) * DEFAULT_KEYBOARD_HEIGHT_PERCENT / 100,
+            keyHintsShown(context))
         // 横屏以竖屏高度（长边）为基数：横屏短边随宽高比/系统栏波动大，
         // 长边是设备稳定值，且与悬浮模式 fallback（portraitScreenHeightDp × 百分比）语义一致
         val portraitHeightDp = maxOf(config.screenWidthDp, config.screenHeightDp)
