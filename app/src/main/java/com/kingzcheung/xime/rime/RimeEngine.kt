@@ -433,7 +433,9 @@ class RimeEngine {
 
     internal fun learnEditedPairs(pairs: EditedPairs, schema: String) = locked {
         if (!learningOff && isInitialized && nativeHasSession() && !nativeIsMaintaining() && nativeGetCurrentSchema() == schema) {
-            if (nativeLearn(pairs.rows.joinToString("\n")) == pairs.rows.size) rejectedCommit.rememberPairs(pairs)
+            // Only words of the schema's own dictionary: a fragment (仔吗 from 靓仔吗) would become a user word that leads.
+            val words = pairs.words { nativeLookupText(it, true).isNotEmpty() } ?: return@locked
+            if (nativeLearn(words.rows.joinToString("\n")) == words.rows.size) rejectedCommit.rememberPairs(words)
         }
     }
 
