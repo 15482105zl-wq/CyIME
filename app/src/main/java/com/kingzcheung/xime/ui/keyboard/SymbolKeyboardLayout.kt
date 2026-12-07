@@ -209,7 +209,8 @@ fun SymbolKeyboardLayout(
                     PanelEmptyHint("暂无最近使用", textColor, Modifier.fillMaxSize())
                 } else {
                     // 大分类有数百个符号：只组合可见行，打开或切换分类时不一次创建全部按键。
-                    val rows = remember(category.symbols, pageColumns) { category.symbols.chunked(pageColumns) }
+                    // 成对键和它的单个开头、结尾排在同一排，按实际列数分（他 12-07：7 列时 “” 和 “ ” 分开了）。
+                    val rows = remember(category.symbols, pageColumns) { packSymbolRows(category.symbols, pageColumns) }
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
