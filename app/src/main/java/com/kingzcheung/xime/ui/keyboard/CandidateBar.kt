@@ -61,6 +61,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -1329,13 +1330,45 @@ private val CLIPBOARD_CAPSULE_GAP = 8.dp
 /** 自动填充建议那块左右各留的空，和剪贴板胶囊离两端按钮一样远。 */
 private val AUTOFILL_ROW_PADDING = 12.dp
 
+/** 自动填充建议分页时右边「›」占的宽，和 [KeyboardToolbarButton] 不给格宽时一样。 */
+private val AUTOFILL_MORE_BUTTON = 40.dp
+
+/**
+ * 自动填充建议分页：[widths] 是每条的宽（像素，还没向系统要好的是 null，先不排），
+ * 一页放得下几条放几条，每条最宽按 [roomPx] 算；返回每页放哪几条（下标）。
+ */
+internal fun autofillPages(widths: List<Int?>, roomPx: Int, gapPx: Int): List<List<Int>> {
+    if (roomPx <= 0) return emptyList()
+    val pages = mutableListOf<List<Int>>()
+    var current = mutableListOf<Int>()
+    var used = 0
+    widths.forEachIndexed { index, raw ->
+        val width = (raw ?: return@forEachIndexed).coerceIn(1, roomPx)
+        val need = if (current.isEmpty()) width else used + gapPx + width
+        if (current.isNotEmpty() && need > roomPx) {
+            pages += current
+            current = mutableListOf(index)
+            used = width
+        } else {
+            current += index
+            used = need
+        }
+    }
+    if (current.isNotEmpty()) pages += current
+    return pages
+}
+
 /**
  * 密码框、账号框顶上的自动填充建议（系统里的密码管理器给的已存账号）：照剪贴板预览的样子排（他 12-02「剪贴板怎么做 密码就怎么做」）——
  * 左边「<」收起这次的建议、回到工具栏，中间是建议胶囊，右边收起键盘。原来左边是菜单键、没有关掉建议的键。
  *
  * 建议胶囊是密码管理器画好、贴在单独图层上的，Compose 的裁剪管不到它：原来一条最宽到整屏，
  * 长账号伸出去盖住右边的收起键，字和按钮叠在一起（12-02 截图）。现在每条最宽到中间这块的宽度，
- * 横着滑时没整条露出来的那条先藏起来，只留一个空胶囊框，滑进来再显示，怎么滑都不会越过两端的按钮。
+ * 放不下的不横滑，分页：右边出「›」，点一下换下一页。每条都整条在这块里面，不会越过两端的按钮。
+ *
+ * 12-07 他：建议全是黑的、看不见。12-02 那版横滑时把露一截的那条图层藏起来（SurfaceView 设 INVISIBLE），
+ * 每条建议一出来第一帧还没排版就先被藏、下一帧再放出来；SurfaceView 藏起时自己的图层被销毁，
+ * 再放出来是一块新图层，密码管理器那层图不一定接回去，留下一块空图层。所以现在不藏也不放，图层一直在。
  *
  * 胶囊里的字是密码管理器自己画的，键盘读不到内容，也不记、不存；剪贴板里的东西不会出现在这里。
  */
@@ -1354,36 +1387,44 @@ private fun AutofillSuggestionBar(
             label = "收起账号建议", slotWidth = edgeSlot, cornerRadius = edgeCorner, continuousPill = true)
         BoxWithConstraints(Modifier.weight(1f).height(44.dp).padding(horizontal = AUTOFILL_ROW_PADDING)) {
             val roomPx = constraints.maxWidth
-            val listState = rememberLazyListState()
-            val placeholderColor = visuals.accentColor.copy(alpha = 0.25f)
-            LazyRow(
-                Modifier.fillMaxSize().clipToBounds().testTag("autofill-scroll"),
-                state = listState,
-                horizontalArrangement = Arrangement.spacedBy(CLIPBOARD_CAPSULE_GAP),
-                verticalAlignment = Alignment.CenterVertically,
-                overscrollEffect = null,
-            ) {
-                itemsIndexed(suggestions, key = { index, _ -> index }) { index, suggestion ->
-                    // 整条都在这块里面才显示；露一截的先藏起来（藏的是密码管理器那层图，不是 Compose 画的）。
-                    val wholeInside by remember(index) {
-                        androidx.compose.runtime.derivedStateOf {
-                            val info = listState.layoutInfo
-                            val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return@derivedStateOf false
-                            item.offset >= info.viewportStartOffset - 1 &&
-                                item.offset + item.size <= info.viewportEndOffset + 1
-                        }
+            val heightPx = constraints.maxHeight
+            val context = LocalContext.current
+            val density = LocalDensity.current
+            val gapPx = with(density) { CLIPBOARD_CAPSULE_GAP.roundToPx() }
+            val moreButtonPx = with(density) { AUTOFILL_MORE_BUTTON.roundToPx() }
+            // 先全部向系统要好（只能要一次，见 InlineSuggestionViews），才知道每条多宽、怎么分页。
+            // 高度和 [InlineSuggestionView] 里一样，谁先要都是同一个大小。
+            androidx.compose.runtime.LaunchedEffect(suggestions, heightPx) {
+                if (heightPx > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) suggestions.forEach { suggestion ->
+                    (suggestion as? android.view.inputmethod.InlineSuggestion)?.let {
+                        com.kingzcheung.xime.service.InlineSuggestionViews.inflate(it, context,
+                            android.util.Size(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, heightPx))
                     }
-                    Box(Modifier.fillMaxHeight().testTag("autofill-chip:$index"), contentAlignment = Alignment.Center) {
-                        if (!wholeInside) {
-                            Box(Modifier.matchParentSize().padding(vertical = 4.dp)
-                                .border(1.dp, placeholderColor, CircleShape))
-                        }
+                }
+            }
+            val widths = suggestions.map { com.kingzcheung.xime.service.InlineSuggestionViews.inflatedWidth(it) }
+            var pages = autofillPages(widths, roomPx, gapPx)
+            val chipRoomPx = if (pages.size > 1) (roomPx - moreButtonPx - gapPx).coerceAtLeast(0) else roomPx
+            if (pages.size > 1) pages = autofillPages(widths, chipRoomPx, gapPx)
+            var page by remember(suggestions) { mutableStateOf(0) }
+            val shown = pages.getOrNull(page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))).orEmpty()
+            Row(Modifier.fillMaxSize().testTag("autofill-row"), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CLIPBOARD_CAPSULE_GAP)) {
+                for (index in shown) {
+                    androidx.compose.runtime.key(index) {
                         InlineSuggestionView(
-                            suggestion = suggestion,
-                            modifier = Modifier.fillMaxHeight(),
-                            maxWidthPx = roomPx,
-                            shown = wholeInside,
+                            suggestion = suggestions[index],
+                            modifier = Modifier.fillMaxHeight().testTag("autofill-chip:$index"),
+                            maxWidthPx = chipRoomPx,
                         )
+                    }
+                }
+                if (pages.size > 1) {
+                    Spacer(Modifier.weight(1f))
+                    KeyboardToolbarButton({ page = (page + 1) % pages.size }, iconButtonContainer,
+                        modifier = Modifier.testTag("autofill-next-page")) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "下一页账号",
+                            tint = visuals.textColor, modifier = Modifier.size(24.dp * LocalCandidateSizeFactor.current))
                     }
                 }
             }

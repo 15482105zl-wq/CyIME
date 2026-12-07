@@ -52,6 +52,16 @@ internal object InlineSuggestionViews {
     private val inflateExecutor: Executor =
         Executor { command -> Handler(Looper.getMainLooper()).post(command) }
 
+    /**
+     * 这条建议向系统要好后的宽度（像素）：系统把实际大小写在 View 的 layoutParams 里；
+     * 还没要好是 null，宽度不明（不是正数）时按 [Int.MAX_VALUE]，分页时会单独占一页。
+     */
+    fun inflatedWidth(suggestion: Any?): Int? {
+        if (suggestion == null) return null
+        val view = views.entries.firstOrNull { it.key === suggestion }?.value ?: return null
+        return view.layoutParams?.width?.takeIf { it > 0 } ?: Int.MAX_VALUE
+    }
+
     @RequiresApi(Build.VERSION_CODES.R)
     fun inflate(suggestion: InlineSuggestion, context: Context, size: Size) {
         if (views.containsKey(suggestion)) return
