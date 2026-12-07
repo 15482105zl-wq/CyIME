@@ -263,6 +263,18 @@ internal class SplitKeyboardGap {
     }
 
     /**
+     * 各行缝量到的公共左右边（窗口横坐标），不管中缝此刻挖不挖、填不填。调节界面打开时中缝算被盖住、
+     * 开了「填满留空处」时中缝被填上，[hole] 都是 null，但两半的内侧边还在那里，调节框的两条竖线要落在它上面
+     * （12-07 折叠屏内屏视频：竖线按居中估算画在了按键里面）。
+     */
+    fun rowEdgesX(): Pair<Float, Float>? {
+        if (rows.isEmpty()) return null
+        val left = rows.values.maxOf { it.left }
+        val right = rows.values.minOf { it.right }
+        return if (right - left < 1f) null else left to right
+    }
+
+    /**
      * 正在挖中缝（[cutout] 不为空）：挖法是用 Clear 清掉键盘自己画的底色，键盘外层必须是一张单独的离屏图，
      * 否则会连窗口里垫在下面的东西一起清掉。只读状态，可在 graphicsLayer 块里读。
      */
