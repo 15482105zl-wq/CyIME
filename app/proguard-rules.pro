@@ -66,3 +66,11 @@
     *** KeyboardSchemePreparingLayer*(...);
     *** KeyboardDeployOverlay*(...);
 }
+
+# 键盘调节框（12-07 f11 包一弹键盘就闪退）：R8 把里层代码内联进 BoxWithConstraints 的内容 lambda 后，
+# 它到了 249 个寄存器，R8 在一处用 move/from16（只搬数值）搬了一个对象，ART 校验报「copy1 … type=Reference」，
+# 整个 KeyboardResizeOverlayKt 类加载不了（上一个能用的包是 245）。钉住 lambda 本身没用，所以把透明度那一行拆成
+# ResizeOpacityRow，钉住它不让 R8 内联回去。
+-keepclassmembers,allowobfuscation,allowshrinking class com.kingzcheung.xime.ui.keyboard.KeyboardResizeOverlayKt {
+    *** ResizeOpacityRow*(...);
+}

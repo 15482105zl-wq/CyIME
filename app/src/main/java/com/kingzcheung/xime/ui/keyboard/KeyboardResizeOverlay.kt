@@ -104,6 +104,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.lerp
@@ -940,91 +941,9 @@ internal fun KeyboardResizeOverlay(
                 // 没走过的一段是主题强调色压在底板上的浅色（实心），任何主题下都带主题的颜色，不是灰线。
                 val inactiveTrackColor = accentColor.copy(alpha = 0.30f).compositeOver(panelColor)
                 val sliderBandTop = (panelInset - sliderSlack).coerceAtLeast(0.dp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(opacityHeight)
-                        .drawBehind {
-                            if (!adjustingOpacity) return@drawBehind
-                            // 和平时的底板同一圆角、同一边距，只是只包这一行。
-                            val dx = panelInset.toPx()
-                            val dy = sliderBandTop.toPx()
-                            val topLeft = Offset(-dx, -dy)
-                            val band = Size(size.width + 2f * dx, size.height + 2f * dy)
-                            val corner = CornerRadius(panelRadius.toPx())
-                            drawRoundRect(panelColor, topLeft, band, corner)
-                        }
-                        .testTag("keyboard-resize-opacity-panel"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val sliderColors = SliderDefaults.colors(
-                        thumbColor = accentColor,
-                        activeTrackColor = accentColor,
-                        inactiveTrackColor = inactiveTrackColor,
-                    )
-                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides opacityHeight) {
-                        Slider(
-                            value = 1f - opacity,
-                            onValueChange = {
-                                opacity = 1f - it
-                                currentOnPreviewOpacity(opacity)
-                            },
-                            valueRange = 0f..0.7f,
-                            interactionSource = opacityInteraction,
-                            colors = sliderColors,
-                            // 圆形滑块，自己画，按住、拖动都不变形。
-                            thumb = {
-                                Box(Modifier.size(thumbSize, opacityHeight), contentAlignment = Alignment.Center) {
-                                    Box(Modifier.size(thumbSize).clip(CircleShape).background(accentColor)
-                                        .testTag("keyboard-opacity-thumb"))
-                                }
-                            },
-                            track = { sliderState ->
-                                Spacer(Modifier.fillMaxWidth().height(trackHeight).drawBehind {
-                                    // Slider 在两端为滑块各留半个直径。把可见轨道补到整行宽，和首尾按钮平齐。
-                                    val halfThumb = thumbSize.toPx() / 2f
-                                    val left = -halfThumb
-                                    val fullWidth = size.width + 2f * halfThumb
-                                    val corner = CornerRadius(size.height / 2f)
-                                    drawRoundRect(inactiveTrackColor, Offset(left, 0f), Size(fullWidth, size.height), corner)
-                                    val progress = sliderState.coercedValueAsFraction
-                                    val rtl = layoutDirection == LayoutDirection.Rtl
-                                    val thumbX = size.width * (if (rtl) 1f - progress else progress)
-                                    if (progress > 0f) {
-                                        val activeWidth = size.width * progress + halfThumb
-                                        drawRoundRect(accentColor, Offset(if (rtl) thumbX else left, 0f),
-                                            Size(activeWidth, size.height), corner)
-                                    }
-                                    drawCircle(panelColor, 12.dp.toPx() * controlScale, Offset(thumbX, size.height / 2f))
-                                })
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(opacityHeight)
-                                .semantics { contentDescription = "键盘透明度" }
-                                .testTag("keyboard-opacity-slider"),
-                        )
-                    }
-                    // 轨道两端各探出半个滑块，留够间距再放文字。
-                    Spacer(Modifier.width(thumbSize * 0.5f + 6.dp * controlScale))
-                    @Composable fun OpacityLabel(text: String, modifier: Modifier) = Text(
-                        text = text,
-                        modifier = modifier,
-                        color = panelText,
-                        fontSize = 13.sp * controlScale,
-                        lineHeight = 18.sp * controlScale,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                        textAlign = TextAlign.End,
-                    )
-                    // 按最宽的「透明度 70%」占位，数字变化时滑条长度不跳。
-                    Box(contentAlignment = Alignment.CenterEnd) {
-                        OpacityLabel("透明度 70%", Modifier.alpha(0f).clearAndSetSemantics { })
-                        OpacityLabel("透明度 ${((1f - opacity) * 100).roundToInt()}%",
-                            Modifier.testTag("keyboard-opacity-overlay-label"))
-                    }
-                }
+                ResizeOpacityRow(opacity, { opacity = it; currentOnPreviewOpacity(it) }, adjustingOpacity, opacityHeight,
+                    panelInset, sliderBandTop, panelRadius, panelColor, accentColor, inactiveTrackColor, thumbSize, trackHeight,
+                    controlScale, panelText, opacityInteraction)
 
                 @Composable
                 fun EqualActionButton(
@@ -1392,6 +1311,99 @@ internal fun KeyboardResizeOverlay(
                 RotateHandle(handle, card, rotationState, overlayOrigin, viewRect, previewState, functionColor, functionTextColor,
                     accentColor, currentPreviewRectSink, onEnd = { currentPreviewState.onDragEnd() })
             }
+        }
+    }
+}
+
+/** 调节框里的透明度一行（12-08 从 KeyboardResizeOverlay 的内容 lambda 拆出来）：那段 lambda 在正式包里到了 249 个寄存器，
+ *  R8 在里面把一个对象用 move/from16 搬，ART 校验拒绝整个类，一弹键盘就闪退。拆出来并在 proguard 里钉住，不让 R8 再内联回去。 */
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+private fun ResizeOpacityRow(
+    opacity: Float, onOpacityChange: (Float) -> Unit, adjustingOpacity: Boolean, opacityHeight: Dp,
+    panelInset: Dp, sliderBandTop: Dp, panelRadius: Dp, panelColor: Color, accentColor: Color, inactiveTrackColor: Color,
+    thumbSize: Dp, trackHeight: Dp, controlScale: Float, panelText: Color, opacityInteraction: MutableInteractionSource,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(opacityHeight)
+            .drawBehind {
+                if (!adjustingOpacity) return@drawBehind
+                // 和平时的底板同一圆角、同一边距，只是只包这一行。
+                val dx = panelInset.toPx()
+                val dy = sliderBandTop.toPx()
+                val topLeft = Offset(-dx, -dy)
+                val band = Size(size.width + 2f * dx, size.height + 2f * dy)
+                val corner = CornerRadius(panelRadius.toPx())
+                drawRoundRect(panelColor, topLeft, band, corner)
+            }
+            .testTag("keyboard-resize-opacity-panel"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val sliderColors = SliderDefaults.colors(
+            thumbColor = accentColor,
+            activeTrackColor = accentColor,
+            inactiveTrackColor = inactiveTrackColor,
+        )
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides opacityHeight) {
+            Slider(
+                value = 1f - opacity,
+                onValueChange = { onOpacityChange(1f - it) },
+                valueRange = 0f..0.7f,
+                interactionSource = opacityInteraction,
+                colors = sliderColors,
+                // 圆形滑块，自己画，按住、拖动都不变形。
+                thumb = {
+                    Box(Modifier.size(thumbSize, opacityHeight), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(thumbSize).clip(CircleShape).background(accentColor)
+                            .testTag("keyboard-opacity-thumb"))
+                    }
+                },
+                track = { sliderState ->
+                    Spacer(Modifier.fillMaxWidth().height(trackHeight).drawBehind {
+                        // Slider 在两端为滑块各留半个直径。把可见轨道补到整行宽，和首尾按钮平齐。
+                        val halfThumb = thumbSize.toPx() / 2f
+                        val left = -halfThumb
+                        val fullWidth = size.width + 2f * halfThumb
+                        val corner = CornerRadius(size.height / 2f)
+                        drawRoundRect(inactiveTrackColor, Offset(left, 0f), Size(fullWidth, size.height), corner)
+                        val progress = sliderState.coercedValueAsFraction
+                        val rtl = layoutDirection == LayoutDirection.Rtl
+                        val thumbX = size.width * (if (rtl) 1f - progress else progress)
+                        if (progress > 0f) {
+                            val activeWidth = size.width * progress + halfThumb
+                            drawRoundRect(accentColor, Offset(if (rtl) thumbX else left, 0f),
+                                Size(activeWidth, size.height), corner)
+                        }
+                        drawCircle(panelColor, 12.dp.toPx() * controlScale, Offset(thumbX, size.height / 2f))
+                    })
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(opacityHeight)
+                    .semantics { contentDescription = "键盘透明度" }
+                    .testTag("keyboard-opacity-slider"),
+            )
+        }
+        // 轨道两端各探出半个滑块，留够间距再放文字。
+        Spacer(Modifier.width(thumbSize * 0.5f + 6.dp * controlScale))
+        @Composable fun OpacityLabel(text: String, modifier: Modifier) = Text(
+            text = text,
+            modifier = modifier,
+            color = panelText,
+            fontSize = 13.sp * controlScale,
+            lineHeight = 18.sp * controlScale,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.End,
+        )
+        // 按最宽的「透明度 70%」占位，数字变化时滑条长度不跳。
+        Box(contentAlignment = Alignment.CenterEnd) {
+            OpacityLabel("透明度 70%", Modifier.alpha(0f).clearAndSetSemantics { })
+            OpacityLabel("透明度 ${((1f - opacity) * 100).roundToInt()}%",
+                Modifier.testTag("keyboard-opacity-overlay-label"))
         }
     }
 }
