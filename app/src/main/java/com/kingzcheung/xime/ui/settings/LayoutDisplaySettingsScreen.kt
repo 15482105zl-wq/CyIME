@@ -230,6 +230,14 @@ private fun LayoutDisplayPage(
                         // 分体按 26 键中线拆左右，均匀排布在分体时不起作用：置灰并说明，不让它看着开着却没用。
                         lockMessage = if (split) "关闭「分体键盘」后可用" else null)
                     if (!split) EvenMergedKeysLegend(evenMerged)
+                    // 注音键盘两种排法（#271/#272、注音用户 11-26，同 Gboard「交错排列的注音键盘」开关）：只在开了注音时显示。
+                    if (remember(context) { com.kingzcheung.xime.settings.SchemaManager.isSchemaEnabled(context, "cyime_zhuyin") }) {
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                        val input = com.kingzcheung.xime.ui.keyboard.rememberKeyboardInputPreferences()
+                        SettingsToggleItem(Icons.TwoTone.ViewWeek, "注音键盘对齐排列",
+                            "注音键上下对齐，ㄦ 和删除键放到最下面一排；关掉是大千的交错排法",
+                            checked = input.zhuyinAligned, onCheckedChange = { input.copy(zhuyinAligned = it).save(context) })
+                    }
                 })
             }
             if (page == null) item {
