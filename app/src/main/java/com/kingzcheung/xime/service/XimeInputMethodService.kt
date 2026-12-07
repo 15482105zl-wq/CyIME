@@ -1488,6 +1488,10 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                     // A native "finished" callback only means nativeInitialize returned.
                     // Deployment and schema restoration still have to finish before typing.
                     if (isDeploying) notifyDeploymentStatus(true, message)
+                    // 引擎在这次准备之外关掉又开过（导出、合并选词记录，恢复备份）：遮罩是那时盖上的，这里的准备早做完了，
+                    // 没人再撤掉它，键盘一直停在「正在加载输入法引擎...」，要重启手机才好（#894，1.16.8 导出备份后）。
+                    // 引擎起好了就重新准备一遍：重建会话、切回方案、撤遮罩。准备正在跑时什么都不做。
+                    else serviceScope.launch(Dispatchers.Main) { recoverStrandedOverlay("engine restarted outside preparation") }
                 }
 
                 if (!quiet) notifyDeploymentStatus(true, "正在准备词库，首次使用需要稍候...")
@@ -1626,6 +1630,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         }
     }
     
+    /**
+     * 遮罩盖着（输入没就绪）却没有准备在跑：不会再有谁把它撤掉，键盘就一直「正在加载」打不了字，
+     * 只有进程重开（重启手机）才好。重新准备一遍。只在主线程调。
+     */
+    private fun recoverStrandedOverlay(why: String) {
+        if (inputReadiness.ticket() != null || rimeInitializationJob?.isActive == true) return
+        FileLogger.w(TAG, "initRimeEngine: loading panel left without a running preparation ($why), preparing again")
+        initRimeEngine()
+    }
+
     internal fun notifyDeploymentStatus(isDeploying: Boolean, message: String) {
         inputReadiness.deployment(isDeploying)
         serviceScope.launch(Dispatchers.Main) {
@@ -4594,6 +4608,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         }
         // #404「打开键盘时退出英文」：每次弹出都查（收起再打开、回到应用时系统不一定再调 onStartInput）。
         EditorInputPreparation(this).leaveEnglishOnShow(restarting)
+        // 每次弹出都查一次：遮罩还盖着、却没有准备在跑，就重新准备，不让人等到重启手机。
+        recoverStrandedOverlay("keyboard shown")
         // 收起后很快又弹出（游戏里一句一句发）：手写模型不卸载；已经卸载了而手写板开着，就趁弹出先在后台加载，
         // 不等第一个字写完才加载。没开手写不加载。
         mainHandler.removeCallbacks(releaseHandwritingWhileHidden)
