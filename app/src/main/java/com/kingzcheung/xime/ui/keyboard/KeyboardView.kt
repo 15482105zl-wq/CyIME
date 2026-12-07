@@ -1022,6 +1022,14 @@ fun KeyboardView(
             refreshSentenceWords(owner)
             viewModel.setCandidatePageExpanded(true)
         }
+        // 九键长按卡片上点一个字（他 12-07「九键也能长按换字」）：和首选上拖单字同一条路，用原句的字界和读音换同音字。
+        fun openT9SameReading(start: Int, end: Int, cs: com.kingzcheung.xime.service.CandidateState) {
+            callbacks.onOpenSentenceEdit?.invoke(start, end, cs.engineRevision) { owner ->
+                if (owner != null && callbacks.isCandidateSnapshotCurrent(cs)) beginSentenceEdit(owner)
+                else if (callbacks.isCandidateSnapshotCurrent(cs))
+                    android.widget.Toast.makeText(sentenceContext, "这句话暂时无法按字对应编码", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         // #860 改词时选错了位置：不用先退出，直接在首选上长按拖另一段。这次没确认的修改放弃，换到新的一段从原文开始改。
         fun reselectSentenceEdit(displayStart: Int, displayEnd: Int) {
             val owner = sentenceEdit ?: return
@@ -1992,8 +2000,11 @@ fun KeyboardView(
                                 com.kingzcheung.xime.handwriting.HandwritingTemplates.forget(handwritingContext, handwritingWord)
                             }
                         } else if (!word.isNullOrEmpty()) {
-                            val parts = sentenceParts(callbacks, cs, word, first = (railEntry?.first ?: index) == 0, state.inputProfile, inputPreferences.sentenceDragEdit)
-                            deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts) {
+                            val first = (railEntry?.first ?: index) == 0
+                            val parts = sentenceParts(callbacks, cs, word, first = first, state.inputProfile, inputPreferences.sentenceDragEdit)
+                            val swap = if (glossSwap) null else t9SameReadingSwap(callbacks, cs, word, first, state.inputProfile,
+                                state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
+                            deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap) {
                                 if (!callbacks.isCandidateSnapshotCurrent(cs)) {
                                     android.widget.Toast.makeText(keyboardContext, "选词状态已变化，请重试", android.widget.Toast.LENGTH_SHORT).show()
                                     return@DeletePendingWord
@@ -2325,7 +2336,9 @@ fun KeyboardView(
                             if (!word.isNullOrEmpty()) {
                                 onHapticFeedback?.invoke()
                                 val parts = sentenceParts(callbacks, cs, word, first = entry.globalIndex == 0, state.inputProfile, inputPreferences.sentenceDragEdit)
-                                deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts) {
+                                val swap = t9SameReadingSwap(callbacks, cs, word, entry.globalIndex == 0,
+                                    state.inputProfile, state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
+                                deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap) {
                                     if (!callbacks.isCandidateSnapshotCurrent(cs)) {
                                         android.widget.Toast.makeText(keyboardContext, "选词状态已变化，请重试", android.widget.Toast.LENGTH_SHORT).show()
                                         return@DeletePendingWord
@@ -2915,6 +2928,12 @@ fun KeyboardView(
                     pending.parts?.reselect?.invoke(part)
                     // 重选这个词：收起展开页，候选栏就是这个词的其它写法。
                     viewModel.setCandidatePageExpanded(false)
+                },
+                swapChars = pending.swap?.words,
+                onSwapChar = { char ->
+                    // 换同音字打开的是展开页里的同音字列表，不收起展开页。
+                    onHapticFeedback?.invoke(); deletePending = null
+                    pending.swap?.reselect?.invoke(char)
                 })
         }
 
@@ -3305,7 +3324,8 @@ private fun KeyboardResizeControlsHost(
 internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Modifier,
     onCancel: () -> Unit, onConfirm: () -> Unit, pinned: Boolean? = null, onPin: () -> Unit = {},
     parts: List<String>? = null, onPart: (Int) -> Unit = {},
-    pinnedPlace: Int = 0, placeHere: Int = 0, onPinHere: () -> Unit = {}) {
+    pinnedPlace: Int = 0, placeHere: Int = 0, onPinHere: () -> Unit = {},
+    swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {}) {
     if (pinned == null) {
         KeyboardConfirmCard(
             title = "忘掉学习",
@@ -3330,7 +3350,7 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
         add(PinCardAction("忘记", "forget-learning-confirm-forget", PinCardIcon.Forget, destructive = true, onClick = onConfirm))
     }
     CandidatePinCard(word, message ?: if (pinned && pinnedPlace >= 1) "已固定在第 $pinnedPlace 位" else null,
-        actions, modifier, onCancel, parts, onPart)
+        actions, modifier, onCancel, parts, onPart, swapChars, onSwapChar)
 }
 
 private sealed interface PinCardIcon {
@@ -3346,7 +3366,8 @@ private class PinCardAction(val label: String, val tag: String, val icon: PinCar
 /** 长按引擎候选的卡片：标题、最多一行说明、一行等宽的图标按钮；右上角 × 和点卡片外面都是取消。 */
 @Composable
 private fun CandidatePinCard(word: String, note: String?, actions: List<PinCardAction>, modifier: Modifier,
-    onCancel: () -> Unit, parts: List<String>?, onPart: (Int) -> Unit) {
+    onCancel: () -> Unit, parts: List<String>?, onPart: (Int) -> Unit,
+    swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {}) {
     SplitGapTouchCover()
     val cardColors = keyboardCardColors()
     val tag = "forget-learning-confirm"
@@ -3376,6 +3397,12 @@ private fun CandidatePinCard(word: String, note: String?, actions: List<PinCardA
                         Text("点一个词重选", style = MaterialTheme.typography.bodySmall, color = cardColors.text.copy(alpha = .7f))
                         Spacer(Modifier.height(6.dp))
                         SentencePartChips(parts, cardColors.text, tag, onPart)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    if (!swapChars.isNullOrEmpty()) {
+                        Text("点一个字换同音字", style = MaterialTheme.typography.bodySmall, color = cardColors.text.copy(alpha = .7f))
+                        Spacer(Modifier.height(6.dp))
+                        SentencePartChips(swapChars, cardColors.text, "$tag-char", onSwapChar)
                         Spacer(Modifier.height(8.dp))
                     }
                     if (note != null) {
@@ -3522,6 +3549,8 @@ private data class DeletePendingWord(
     val pin: PinChoice? = null,
     /** 长按首选整句时拆出的词；null＝不是整句（不显示）。 */
     val parts: SentenceParts? = null,
+    /** 九键长按首选：首选里能换同音字的每个字，点了就换那个字；null＝不显示。 */
+    val swap: SentenceParts? = null,
     val onConfirm: () -> Unit,
 )
 
@@ -3541,6 +3570,23 @@ private fun sentenceParts(callbacks: KeyboardCallbacks, cs: com.kingzcheung.xime
     val words = callbacks.sentenceWords(word)?.takeIf { it.size >= 2 } ?: return null
     return SentenceParts(words) { target ->
         if (callbacks.isCandidateSnapshotCurrent(cs)) reselect(words, target)
+    }
+}
+
+/**
+ * 九键长按首选（他 12-07「九键也能长按换字」）：卡片上多一排首选里的字，点一个字就用原句的读音换同音字。
+ * 以前单字长按、短句长按只出「固定首位」卡片，换同音字只能在 5 个字以上的首选上往上拖。
+ * 只给九键全拼正在组词的首选；没有能换的汉字（英文、数字）时为 null。
+ */
+private fun t9SameReadingSwap(callbacks: KeyboardCallbacks, cs: com.kingzcheung.xime.service.CandidateState,
+    word: String, first: Boolean, profile: com.kingzcheung.xime.settings.InputProfile, asciiMode: Boolean,
+    open: (Int, Int) -> Unit): SentenceParts? {
+    if (asciiMode || !usesT9DragReselect(profile) || callbacks.onOpenSentenceEdit == null) return null
+    if (!first || !cs.isComposing || cs.candidates.firstOrNull() != word) return null
+    val spans = t9SwappableCharacters(word).takeIf { it.isNotEmpty() } ?: return null
+    return SentenceParts(spans.map { word.substring(it.first, it.last + 1) }) { target ->
+        val span = spans.getOrNull(target) ?: return@SentenceParts
+        if (callbacks.isCandidateSnapshotCurrent(cs)) open(span.first, span.last + 1)
     }
 }
 
