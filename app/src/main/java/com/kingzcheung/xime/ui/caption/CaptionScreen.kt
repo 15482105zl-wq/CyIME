@@ -705,7 +705,7 @@ private class OptionalModel(val what: String, val megabytes: Int, val state: Mod
 private fun optionalModels(controller: CaptionController): List<OptionalModel> = buildList {
     if (!controller.streamingReady) add(OptionalModel("边说边出字", 226, controller.streamingDownload) { controller.downloadStreaming() })
     if (!controller.refinementReady) add(OptionalModel("少错字、加标点", 228, controller.refinementDownload) { controller.downloadRefinement() })
-    if (!controller.speakerModelReady) add(OptionalModel("分清是谁在说", 27, controller.downloadState) { controller.downloadSpeakerModel() })
+    if (controller.separateSpeakers && !controller.speakerModelReady) add(OptionalModel("分清是谁在说", 27, controller.downloadState) { controller.downloadSpeakerModel() })
 }
 
 private const val KEY_OPTIONAL_DISMISSED = "optional_models_dismissed"
@@ -762,7 +762,9 @@ private fun MoreSheet(controller: CaptionController, onDismiss: () -> Unit, onPi
                         else CaptionButton("暂停", Modifier.weight(1f), icon = Icons.Rounded.Pause, height = 52.dp, fontSize = 18.sp) {
                             controller.pause(); onDismiss() }
                     }
-                    if (controller.speakerModelReady) {
+                    SwitchRow("区分说话人", if (controller.separateSpeakers) "按声音分人、标名字；会多占手机算力，一个人说话时建议关掉"
+                        else "关着时所有字连成一段，不标名字，出字更快更准", controller.separateSpeakers) { controller.chooseSeparateSpeakers(it) }
+                    if (controller.separateSpeakers && controller.speakerModelReady) {
                         // Too many people found in a noisy room: saying how many talk fixes the grouping.
                         Text("几个人在说话", fontSize = 17.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -812,6 +814,18 @@ private fun MoreSheet(controller: CaptionController, onDismiss: () -> Unit, onPi
                 }
             }
         }
+    }
+}
+
+/** A whole-row on/off setting: title, one line on what it does, the switch on the right (the settings pages' pattern). */
+@Composable
+private fun SwitchRow(title: String, hint: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+            Text(hint, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        androidx.compose.material3.Switch(on, onCheckedChange = onChange)
     }
 }
 

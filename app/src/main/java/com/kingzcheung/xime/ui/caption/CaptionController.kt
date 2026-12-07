@@ -228,6 +228,21 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
     }
     fun chooseDisplay(next: CaptionDisplay) { display = next; prefs.edit().putString(KEY_DISPLAY, next.key).apply() }
     var speakerModelReady by mutableStateOf(speakerModelFile() != null); private set
+    /**
+     * 「区分说话人」 (user 2026-12-07: 「能不能手动关掉区分说话人以提高质量」), off unless chosen. Off, the
+     * session runs without the speaker model: no names, no sentence cut between voices, and the second
+     * pass that corrects the words has the processor to itself (it gave up after 8 s and showed the
+     * rough draft while the speaker work ran beside it).
+     */
+    var separateSpeakers by mutableStateOf(prefs.getBoolean(KEY_SEPARATE_SPEAKERS, false)); private set
+    fun chooseSeparateSpeakers(on: Boolean) {
+        if (on == separateSpeakers) return
+        separateSpeakers = on
+        prefs.edit().putBoolean(KEY_SEPARATE_SPEAKERS, on).apply()
+        // Without the model the download restarts the session itself once it is there.
+        if (on && !speakerModelReady) { downloadSpeakerModel(); return }
+        if (status == Status.Listening || status == Status.Starting) { pause(); start() }
+    }
     var downloadState by mutableStateOf<ModelDownloadState>(ModelDownloadState.Idle); private set
     /** Wall-clock millis of session audio time zero; segment times are relative to it. */
     var sessionStartedAt by mutableStateOf(System.currentTimeMillis()); private set
@@ -286,6 +301,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         micMuted = false
         lastLoudAt = SystemClock.elapsedRealtime()
         val epoch = ++sessionEpoch
+        val withSpeakers = separateSpeakers
         io.execute {
             val result = runCatching {
                 val chosen = language
@@ -296,7 +312,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
                     // Only Chinese has a streaming model to offer; the others re-read the sentence instead.
                     streamingReady = chosen != CaptionLanguage.CHINESE || mode != SpeechModelCatalog.SENSEVOICE
                 }
-                val speakerPath = speakerModelFile()?.absolutePath.orEmpty()
+                val speakerPath = if (withSpeakers) speakerModelFile()?.absolutePath.orEmpty() else ""
                 check(client.bind()) { "无法连接语音服务" }
                 check(client.start(mode, speakerPath, sessionListener(epoch), chosen.id)) {
                     if (client.isHeld()) HELD_FOR_DICTATION else "语音模型启动失败" }
@@ -316,7 +332,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
                     main.removeCallbacks(muteCheck); main.postDelayed(muteCheck, 5_000)
                     main.removeCallbacks(diagnostics); main.postDelayed(diagnostics, 5_000)
                     recordingCallback?.let { callback -> audioManager.registerAudioRecordingCallback(callback, main) }
-                    FileLogger.i(TAG, "session started speakerModel=${speakerModelReady} source=$source")
+                    FileLogger.i(TAG, "session started speakers=${separateSpeakers && speakerModelReady} source=$source")
                 }.onFailure { if (it.message == HELD_FOR_DICTATION) hold() else fail(it.message ?: "字幕启动失败") }
             }
         }
@@ -1092,7 +1108,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
                     if (state is ModelDownloadState.Complete) {
                         speakerModelReady = speakerModelFile() != null
                         // The running session has no labeler yet; a restart attaches it.
-                        if (speakerModelReady && (status == Status.Listening || status == Status.Starting)) { pause(); start() }
+                        if (speakerModelReady && separateSpeakers && (status == Status.Listening || status == Status.Starting)) { pause(); start() }
                     }
                 }
             }
@@ -1123,6 +1139,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         /** Phone's sound silent this long: the floating bar shrinks to a small pill. */
         private const val QUIET_MS = 4_000L
         private const val KEY_DISPLAY = "display"
+        private const val KEY_SEPARATE_SPEAKERS = "separate_speakers"
         /** After 「朗读」 ends, the room echo and the last words still in the recognizer belong to the phone. */
         private const val TTS_ECHO_MS = 800L
         const val SAVE_FOLDER = "CyIME字幕"
