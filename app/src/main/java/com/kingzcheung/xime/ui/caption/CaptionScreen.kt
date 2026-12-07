@@ -223,6 +223,7 @@ private fun CaptionPage(controller: CaptionController, onExit: () -> Unit) {
     val askAgain = { flipped = "请再说一遍" }
     var choosingLanguage by remember { mutableStateOf(false) }
     var choosingSource by remember { mutableStateOf(false) }
+    var choosingModel by remember { mutableStateOf(false) }
     Column(pageInsets, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // 提示条最多占屏高约三成，多了就在这一块里滚动：字幕区和底部按钮永远留得住。
         Column(Modifier.fillMaxWidth().heightIn(max = (configuration.screenHeightDp * .3f).dp).verticalScroll(rememberScrollState())) {
@@ -249,6 +250,8 @@ private fun CaptionPage(controller: CaptionController, onExit: () -> Unit) {
             choosingLanguage = false
         }, onDismiss = { choosingLanguage = false })
 
+    if (choosingModel) ModelDialog(controller, onDismiss = { choosingModel = false })
+
     menuSpeaker?.let { speaker ->
         SpeakerMenu(speaker, controller, onDismiss = { menuSpeaker = null })
     }
@@ -262,6 +265,7 @@ private fun CaptionPage(controller: CaptionController, onExit: () -> Unit) {
     if (searchingAll) SearchDialog(controller, onDismiss = { searchingAll = false })
     if (more) MoreSheet(controller, onDismiss = { more = false },
         onPickLanguage = { more = false; choosingLanguage = true }, onPickSource = { more = false; choosingSource = true },
+        onPickModel = { more = false; choosingModel = true },
         onSave = { more = false; save() }, onSearch = { more = false; searchingAll = true },
         onNewSegment = {
             more = false
@@ -733,7 +737,7 @@ private fun OptionalModelsNotice(controller: CaptionController) {
  */
 @Composable
 private fun MoreSheet(controller: CaptionController, onDismiss: () -> Unit, onPickLanguage: () -> Unit, onPickSource: () -> Unit,
-    onSave: () -> Unit, onSearch: () -> Unit, onNewSegment: () -> Unit, onExit: () -> Unit) {
+    onPickModel: () -> Unit, onSave: () -> Unit, onSearch: () -> Unit, onNewSegment: () -> Unit, onExit: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
@@ -761,6 +765,12 @@ private fun MoreSheet(controller: CaptionController, onDismiss: () -> Unit, onPi
                                 height = 52.dp, fontSize = 18.sp) { controller.resume(); onDismiss() }
                         else CaptionButton("暂停", Modifier.weight(1f), icon = Icons.Rounded.Pause, height = 52.dp, fontSize = 18.sp) {
                             controller.pause(); onDismiss() }
+                    }
+                    val choices = controller.modelChoices(controller.language)
+                    if (choices.isNotEmpty()) {
+                        val inUse = controller.modelInUse(controller.language)
+                        val label = choices.firstOrNull { it.id == inUse }?.label ?: "选择"
+                        CaptionButton("识别模型：$label ▾", Modifier.fillMaxWidth(), height = 52.dp, fontSize = 18.sp, maxLines = 2, onClick = onPickModel)
                     }
                     SwitchRow("区分说话人", if (controller.separateSpeakers) "按声音分人、标名字；会多占手机算力，一个人说话时建议关掉"
                         else "关着时所有字连成一段，不标名字，出字更快更准", controller.separateSpeakers) { controller.chooseSeparateSpeakers(it) }
@@ -826,6 +836,36 @@ private fun SwitchRow(title: String, hint: String, on: Boolean, onChange: (Boole
             Text(hint, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         androidx.compose.material3.Switch(on, onCheckedChange = onChange)
+    }
+}
+
+/** 识别模型 for the current language: one big row each, the one in use ticked; one not on the phone says its size and downloads when picked. */
+@Composable
+private fun ModelDialog(controller: CaptionController, onDismiss: () -> Unit) {
+    val language = controller.language
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(shape = RoundedCornerShape(28.dp), color = captionDialogColor(), contentColor = MaterialTheme.colorScheme.onSurface) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("用哪个模型听${language.label}？", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                val inUse = controller.modelInUse(language)
+                for (choice in controller.modelChoices(language)) {
+                    val chosen = choice.id == inUse
+                    val state = controller.modelDownload(choice.id)
+                    val extra = when {
+                        state is ModelDownloadState.Downloading -> "（下载中 ${(state.progress * 100).toInt()}%）"
+                        !controller.modelReady(choice.id) -> "（先下载 ${choice.megabytes} MB）"
+                        else -> ""
+                    }
+                    CaptionButton((if (chosen) "✓ " else "") + choice.label + extra, Modifier.fillMaxWidth(), maxLines = 2,
+                        emphasis = if (chosen) CaptionEmphasis.Primary else CaptionEmphasis.Normal) {
+                        controller.chooseModel(language, choice.id)
+                        if (controller.modelReady(choice.id)) onDismiss()
+                    }
+                    Text(choice.hint, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                }
+                BigButton("关闭", Modifier.fillMaxWidth(), outlined = true, onClick = onDismiss)
+            }
+        }
     }
 }
 

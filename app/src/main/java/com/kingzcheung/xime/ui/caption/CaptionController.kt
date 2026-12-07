@@ -306,11 +306,13 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
             val result = runCatching {
                 val chosen = language
                 val mode = captionMode(chosen)
+                val picked = chosenModel(chosen) == mode
                 main.post {
-                    // Chinese: SenseVoice corrects; English: it is the model; Japanese never uses it.
-                    refinementReady = chosen == CaptionLanguage.JAPANESE || usesSenseVoice(mode)
+                    // Chinese: SenseVoice corrects; English: it is the model; Japanese never uses it. A model
+                    // the reader picked is never second-guessed with a download offer.
+                    refinementReady = picked || chosen == CaptionLanguage.JAPANESE || usesSenseVoice(mode)
                     // Only Chinese has a streaming model to offer; the others re-read the sentence instead.
-                    streamingReady = chosen != CaptionLanguage.CHINESE || mode != SpeechModelCatalog.SENSEVOICE
+                    streamingReady = picked || chosen != CaptionLanguage.CHINESE || mode != SpeechModelCatalog.SENSEVOICE
                 }
                 val speakerPath = if (withSpeakers) speakerModelFile()?.absolutePath.orEmpty() else ""
                 check(client.bind()) { "无法连接语音服务" }
@@ -1020,7 +1022,63 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         }
     }
 
-    private fun captionMode(language: CaptionLanguage): String = when (language) {
+    /** A recognizer the reader can pick for one caption language; [megabytes] is the download when it is not on the phone. */
+    class ModelChoice(val id: String, val label: String, val hint: String, val megabytes: Int)
+
+    /**
+     * What each language can be read with (user 2026-12-07: 「日语效果很差 无法选择模型」). English has
+     * only SenseVoice, so it offers no choice.
+     */
+    fun modelChoices(language: CaptionLanguage): List<ModelChoice> = when (language) {
+        CaptionLanguage.CHINESE -> listOf(
+            ModelChoice(SpeechModelCatalog.TWO_PASS, "边说边出字，停顿后纠错", "Paraformer 先出字，SenseVoice 再改错字、加标点", 454),
+            ModelChoice(SpeechModelCatalog.SENSEVOICE, "说完一句整句出字", "只用 SenseVoice：错字少，要等一句说完", 228),
+            ModelChoice(SpeechModelCatalog.PARAFORMER, "只边说边出字", "只用 Paraformer：最快，不改错字、没有标点", 226))
+        CaptionLanguage.JAPANESE -> listOf(
+            ModelChoice(SpeechModelCatalog.ZIPFORMER_JA, "ReazonSpeech 原版", "日语专用，最准，加载慢一点", 586),
+            ModelChoice(SpeechModelCatalog.ZIPFORMER_JA_INT8, "ReazonSpeech 轻量", "日语专用，压缩版，长句偶尔漏词", 153),
+            ModelChoice(SpeechModelCatalog.SENSEVOICE, "SenseVoice 日语", "多语言模型，说完一句整句出字，带标点", 228))
+        CaptionLanguage.ENGLISH -> emptyList()
+    }
+
+    fun modelReady(id: String) = if (id == SpeechModelCatalog.TWO_PASS) ready(SpeechModelCatalog.PARAFORMER) && ready(SpeechModelCatalog.SENSEVOICE) else ready(id)
+
+    /** The recognizer [language] would be read with now, or null when it has none on the phone. */
+    fun modelInUse(language: CaptionLanguage): String? = runCatching { captionMode(language) }.getOrNull()
+
+    /** The reader's pick for [language], remembered per language; null = the automatic choice. */
+    fun chosenModel(language: CaptionLanguage): String? = chosenModels[language]?.takeIf { id -> modelChoices(language).any { it.id == id } }
+    private val chosenModels = mutableStateMapOf<CaptionLanguage, String>().apply {
+        CaptionLanguage.entries.forEach { language -> prefs.getString(KEY_MODEL_PREFIX + language.id, null)?.let { put(language, it) } }
+    }
+    private val modelDownloads = mutableStateMapOf<String, ModelDownloadState>()
+    fun modelDownload(id: String): ModelDownloadState = modelDownloads[id] ?: ModelDownloadState.Idle
+
+    /** Picks [id] for [language]; one not on the phone is downloaded first (each of its parts), then used. */
+    fun chooseModel(language: CaptionLanguage, id: String) {
+        chosenModels[language] = id
+        prefs.edit().putString(KEY_MODEL_PREFIX + language.id, id).apply()
+        val parts = if (id == SpeechModelCatalog.TWO_PASS) listOf(SpeechModelCatalog.PARAFORMER, SpeechModelCatalog.SENSEVOICE) else listOf(id)
+        val missing = parts.filterNot(::ready)
+        if (missing.isEmpty()) { restartIfListening(language); return }
+        if (modelDownload(id) is ModelDownloadState.Downloading) return
+        modelDownloads[id] = ModelDownloadState.Downloading(0f, 0, -1)
+        scope.launch {
+            for (part in missing) {
+                var last: ModelDownloadState = ModelDownloadState.Idle
+                ModelManager.downloadModel(app, part) { state -> last = state; main.post { modelDownloads[id] = state } }
+                if (last !is ModelDownloadState.Complete) return@launch
+            }
+            main.post { modelDownloads[id] = ModelDownloadState.Complete; if (chosenModel(language) == id) restartIfListening(language) }
+        }
+    }
+
+    private fun restartIfListening(language: CaptionLanguage) {
+        if (language == this.language && (status == Status.Listening || status == Status.Starting)) { pause(); start() }
+    }
+
+    /** The recognizer a session in [language] uses: the reader's pick when it is on the phone, else the automatic one. */
+    private fun captionMode(language: CaptionLanguage): String = chosenModel(language)?.takeIf { ready(it) } ?: when (language) {
         CaptionLanguage.JAPANESE -> listOf(SpeechModelCatalog.ZIPFORMER_JA_INT8, SpeechModelCatalog.ZIPFORMER_JA).firstOrNull { ready(it) }
             ?: error("日语字幕要先下载日语语音模型（153 MB）")
         CaptionLanguage.ENGLISH -> SpeechModelCatalog.SENSEVOICE.takeIf { ready(it) }
@@ -1140,6 +1198,7 @@ class CaptionController(context: Context) : CaptionInferenceClient.Listener {
         private const val QUIET_MS = 4_000L
         private const val KEY_DISPLAY = "display"
         private const val KEY_SEPARATE_SPEAKERS = "separate_speakers"
+        private const val KEY_MODEL_PREFIX = "model_"
         /** After 「朗读」 ends, the room echo and the last words still in the recognizer belong to the phone. */
         private const val TTS_ECHO_MS = 800L
         const val SAVE_FOLDER = "CyIME字幕"
