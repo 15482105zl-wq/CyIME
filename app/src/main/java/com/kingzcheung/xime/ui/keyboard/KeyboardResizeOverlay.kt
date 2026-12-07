@@ -328,16 +328,15 @@ internal fun KeyboardResizeOverlay(
         // 中缝两条内侧竖边：优先用各行实际排出来的缝（调节界面开着、填满留空处时中缝不挖，但边照样量得到），
         // 测量前按键盘本体同一套几何估算：折叠屏内屏两半各自居中在折痕两边那块屏（12-07 视频），平常居中对称。
         val splitGapPx = if (splitActive) splitGapFraction(frame) * frame.width else 0f
-        val splitGap = LocalSplitKeyboardGap.current
         // 旋转卡片的窗口包围盒并非卡片局部的中缝，把手和裁切统一使用未旋转的坐标。
-        val measuredEdges = if (splitActive && !isFloatingRotated(rotation)) splitGap?.rowEdgesX() else null
-        val estimatedEdges = if (splitActive) splitInnerEdgesEstimate(frame.width / density.density,
-            splitGapFraction(frame), SplitKeyboardGeometry.gutterDp(floatingMode))
-            .let { (left, right) -> frame.left + left * density.density to frame.left + right * density.density }
-            else frame.centerX to frame.centerX
-        val splitInnerLeft = measuredEdges?.let { it.first - overlayOrigin.x } ?: estimatedEdges.first
-        val splitInnerRight = measuredEdges?.let { it.second - overlayOrigin.x } ?: estimatedEdges.second
-        val currentSplitEdges by rememberUpdatedState(splitInnerLeft to splitInnerRight)
+        // 算法放在下面的 splitInnerEdgesPx：这个 lambda 在正式包里离 257 个寄存器只差几个（12-07 到了 261）。
+        val splitGap = LocalSplitKeyboardGap.current
+        val splitInnerEdges = splitInnerEdgesPx(
+            if (splitActive && !isFloatingRotated(rotation)) splitGap else null, splitActive, frame,
+            splitGapFraction(frame), SplitKeyboardGeometry.gutterDp(floatingMode), density.density, overlayOrigin.x)
+        val splitInnerLeft = splitInnerEdges.first
+        val splitInnerRight = splitInnerEdges.second
+        val currentSplitEdges by rememberUpdatedState(splitInnerEdges)
         val currentSplitGapFraction by rememberUpdatedState<(ResizeRect) -> Float>(::splitGapFraction)
 
         // 调节界面的面板和按钮照键盘本体画（11-04「和键盘本体统一风格」）：面板是键盘底色，按钮是功能键
@@ -1551,6 +1550,18 @@ private fun contrastRatio(a: Color, b: Color): Float {
 /** 黑、白里和底色反差更大的那个。 */
 private fun readableOn(background: Color): Color =
     if (contrastRatio(background, Color.Black) >= contrastRatio(background, Color.White)) Color.Black else Color.White
+
+/**
+ * 调节框里分体两半的两条内侧竖边（调节框坐标，px）：优先用各行实际排出来的缝（[measured]，窗口坐标），测量前按
+ * [splitInnerEdgesEstimate] 估算；不分体时两条边都在正中。
+ */
+private fun splitInnerEdgesPx(measured: SplitKeyboardGap?, splitActive: Boolean, frame: ResizeRect, gapFraction: Float,
+    gutterDp: Float, density: Float, originX: Float): Pair<Float, Float> {
+    measured?.rowEdgesX()?.let { return (it.first - originX) to (it.second - originX) }
+    if (!splitActive) return frame.centerX to frame.centerX
+    val (left, right) = splitInnerEdgesEstimate(frame.width / density, gapFraction, gutterDp)
+    return (frame.left + left * density) to (frame.left + right * density)
+}
 
 /**
  * 分体两半内侧边（从键盘左边量起，dp）的估算，和 KeyboardLayout 排键同一套算法：[gapFraction] 是保存的缝宽
