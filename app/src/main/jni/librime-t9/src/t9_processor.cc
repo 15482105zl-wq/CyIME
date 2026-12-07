@@ -49,6 +49,13 @@ T9Processor* T9ProcessorRequire() {
     return g_active_t9_processor.load(std::memory_order_acquire);
 }
 
+void T9ProcessorReactivate(T9Processor* processor) {
+    if (!processor) return;
+    T9Processor* expected = nullptr;
+    g_active_t9_processor.compare_exchange_strong(
+        expected, processor, std::memory_order_release, std::memory_order_relaxed);
+}
+
 // ════════════════════════════════════════
 // 构造 / 析构
 // ════════════════════════════════════════

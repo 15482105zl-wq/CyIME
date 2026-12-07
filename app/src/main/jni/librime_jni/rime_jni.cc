@@ -1373,8 +1373,83 @@ public:
 
     // Diagnostic snapshot: preserve actual engine order, type and score, never infer from text.
     std::vector<std::vector<std::string>> inspectCandidates(size_t limit) {
+        return inspectSession(session_id_, limit);
+    }
+
+    // 查词页（他 11-30「查词页改版」、12-07「照做」）：在一个临时会话里按 [schema] 打 [code]，读前 [limit] 个候选，
+    // 列同 inspectCandidates。不提交、不学习（无痕），不碰正在打字的那个会话；九键临时会话顶掉的 T9Processor 指针用完放回。
+    std::vector<std::vector<std::string>> lookupCandidates(const std::string& schema, const std::string& code, size_t limit) {
         std::vector<std::vector<std::string>> rows;
-        auto session = rime::Service::instance().GetSession(static_cast<rime::SessionId>(session_id_));
+        if (!rime || schema.empty() || code.empty()) return rows;
+        rime::T9Processor* live_t9 = rime::T9ProcessorRequire();
+        const RimeSessionId id = rime->create_session();
+        if (!id) return rows;
+        if (rime->select_schema(id, schema.c_str())) {
+            copyLiveOptions(id);
+            rime->set_option(id, "ascii_mode", False);
+            rime->set_option(id, "_cyime_incognito", True);
+            rime->set_option(id, "_cyime_candidate_comments", True);
+            if (rime->simulate_key_sequence(id, code.c_str())) rows = inspectSession(id, limit);
+        }
+        rime->destroy_session(id);
+        rime::T9ProcessorReactivate(live_t9);
+        return rows;
+    }
+
+    // 查词页「添加」查不到的词：和打字时选过一次一样（他 11-30「不另开一套」）。临时会话里打 [code]，
+    // 从左到右每次选能接上 [word] 的最长候选，选完整个词上屏，引擎照常记进用户词库。上屏的正好是 [word] 才算成功。
+    bool learnWord(const std::string& schema, const std::string& code, const std::string& word) {
+        if (!rime || schema.empty() || code.empty() || word.empty()) return false;
+        rime::T9Processor* live_t9 = rime::T9ProcessorRequire();
+        const RimeSessionId id = rime->create_session();
+        if (!id) return false;
+        bool learned = false;
+        if (rime->select_schema(id, schema.c_str())) {
+            copyLiveOptions(id);
+            rime->set_option(id, "ascii_mode", False);
+            rime->set_option(id, "_cyime_incognito", False);
+            if (rime->simulate_key_sequence(id, code.c_str())) {
+                std::string left = word;
+                for (int step = 0; !left.empty() && step < 32; ++step) {
+                    auto session = rime::Service::instance().GetSession(static_cast<rime::SessionId>(id));
+                    auto* ctx = session ? session->context() : nullptr;
+                    if (!ctx || ctx->composition().empty() || !ctx->composition().back().menu) break;
+                    auto menu = ctx->composition().back().menu;
+                    menu->Prepare(300);
+                    int pick = -1;
+                    size_t best = 0;
+                    for (size_t i = 0; i < menu->candidate_count(); ++i) {
+                        auto c = menu->GetCandidateAt(i);
+                        if (!c) break;
+                        const auto& text = c->text();
+                        if (text.size() > best && left.compare(0, text.size(), text) == 0) { best = text.size(); pick = static_cast<int>(i); }
+                    }
+                    if (pick < 0 || !rime->select_candidate(id, static_cast<size_t>(pick))) break;
+                    left.erase(0, best);
+                }
+                RIME_STRUCT(RimeCommit, commit);
+                if (left.empty() && rime->get_commit(id, &commit)) {
+                    learned = commit.text && word == commit.text;
+                    rime->free_commit(&commit);
+                }
+            }
+        }
+        rime->destroy_session(id);
+        rime::T9ProcessorReactivate(live_t9);
+        return learned;
+    }
+
+    // 临时会话照正在打字那个会话的开关（简繁、候选注释等），查到的候选才和平时打字一样。
+    void copyLiveOptions(RimeSessionId id) {
+        auto live = rime::Service::instance().GetSession(static_cast<rime::SessionId>(session_id_));
+        auto temp = rime::Service::instance().GetSession(static_cast<rime::SessionId>(id));
+        if (!live || !live->context() || !temp || !temp->context()) return;
+        for (const auto& option : live->context()->options()) temp->context()->set_option(option.first, option.second);
+    }
+
+    std::vector<std::vector<std::string>> inspectSession(RimeSessionId id, size_t limit) {
+        std::vector<std::vector<std::string>> rows;
+        auto session = rime::Service::instance().GetSession(static_cast<rime::SessionId>(id));
         if (!session || session->context()->composition().empty()) return rows;
         auto menu = session->context()->composition().back().menu;
         if (!menu) return rows;
@@ -3234,6 +3309,47 @@ Java_com_kingzcheung_xime_rime_RimeEngine_nativeInspectCandidates(JNIEnv* env, j
         env->DeleteLocalRef(row);
     }
     return result;
+}
+
+static jobjectArray StringRows(JNIEnv* env, const std::vector<std::vector<std::string>>& rows) {
+    auto strings = env->FindClass("java/lang/String");
+    auto arrays = env->FindClass("[Ljava/lang/String;");
+    auto result = env->NewObjectArray(rows.size(), arrays, nullptr);
+    for (size_t i = 0; i < rows.size(); ++i) {
+        auto row = env->NewObjectArray(rows[i].size(), strings, nullptr);
+        for (size_t j = 0; j < rows[i].size(); ++j) {
+            auto value = CandidateString(env, rows[i][j]);
+            env->SetObjectArrayElement(row, j, value);
+            env->DeleteLocalRef(value);
+        }
+        env->SetObjectArrayElement(result, i, row);
+        env->DeleteLocalRef(row);
+    }
+    return result;
+}
+
+// 查词页：某个键盘（方案）打某串码时的候选，临时会话里查，不动正在打字的会话。
+JNIEXPORT jobjectArray JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeLookupCandidates(JNIEnv* env, jobject, jstring schema, jstring code, jint limit) {
+    if (!schema || !code) return StringRows(env, {});
+    const auto rows = Rime::Instance().lookupCandidates(CandidateUtf8(env, schema), CandidateUtf8(env, code),
+        static_cast<size_t>(std::max(1, std::min(200, (int)limit))));
+    return StringRows(env, rows);
+}
+
+// 查词页「添加」：在临时会话里把这个词按读音选出来上屏一次（= 打字时选过一次）。
+JNIEXPORT jboolean JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeLearnWord(JNIEnv* env, jobject, jstring schema, jstring code, jstring word) {
+    if (!schema || !code || !word) return JNI_FALSE;
+    return Rime::Instance().learnWord(CandidateUtf8(env, schema), CandidateUtf8(env, code), CandidateUtf8(env, word))
+        ? JNI_TRUE : JNI_FALSE;
+}
+
+// 查词页「删除」：放进「删掉的候选」名单（cyime-hidden-candidates.txt，所有键盘都不再出），设置页能恢复。
+JNIEXPORT jboolean JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeHideCandidateText(JNIEnv* env, jobject, jstring text) {
+    if (!text) return JNI_FALSE;
+    return cyime::HideCandidate(CandidateUtf8(env, text)) ? JNI_TRUE : JNI_FALSE;
 }
 
 // 按候选列表全局索引选词（跨页，供展开页本地分页点选）

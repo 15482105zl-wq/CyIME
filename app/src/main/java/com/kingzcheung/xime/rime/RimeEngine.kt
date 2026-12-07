@@ -2521,6 +2521,35 @@ class RimeEngine {
         nativeRestoreHiddenCandidate(text)
     }
 
+    /**
+     * 查词页：[schema]（某个键盘的方案）打 [code] 时引擎给的前 [limit] 个候选，在临时会话里查，
+     * 不动正在打字的会话、不学习。每行同 [inspectCandidates]：字、注释、类型、分、位置、起、止、词频、编码、组成。
+     */
+    @androidx.annotation.WorkerThread
+    internal fun lookupCandidates(schema: String, code: String, limit: Int = 60): List<Array<String>> = locked {
+        if (!isInitialized || nativeIsMaintaining() || schema.isBlank() || code.isBlank()) emptyList()
+        else nativeLookupCandidates(schema, code, limit.coerceIn(1, 200)).toList()
+    }
+
+    /** 查词页「添加」：在 [schema] 里打 [code]，把 [word] 选出来上屏一次，和打字时选过一次一样记进用户词库。 */
+    @androidx.annotation.WorkerThread
+    internal fun learnWord(schema: String, code: String, word: String): Boolean = locked {
+        if (!isInitialized || nativeIsMaintaining() || schema.isBlank() || code.isBlank() || word.isBlank()) return@locked false
+        candidateRevision.incrementAndGet()
+        nativeLearnWord(schema, code, word)
+    }
+
+    /** 查词页「删除」：放进「删掉的候选」名单，所有键盘都不再出这个词；设置页或查词页可以恢复。 */
+    @androidx.annotation.WorkerThread
+    internal fun hideCandidateText(text: String): Boolean = locked {
+        if (!isInitialized || nativeIsMaintaining() || text.isBlank()) return@locked false
+        candidateRevision.incrementAndGet()
+        nativeHideCandidateText(text)
+    }
+    private external fun nativeLookupCandidates(schema: String, code: String, limit: Int): Array<Array<String>>
+    private external fun nativeLearnWord(schema: String, code: String, word: String): Boolean
+    private external fun nativeHideCandidateText(text: String): Boolean
+
     internal fun t9ScoringStatus(): String = locked {
         if (isInitialized) nativeT9ScoringStatus() else "uninitialized"
     }

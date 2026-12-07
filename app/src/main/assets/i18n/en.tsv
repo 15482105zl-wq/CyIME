@@ -5009,3 +5009,23 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 界面语言	App language
 后台	Background
 深色模式	Dark mode
+暂时查不了，请稍后再试	Can't look up right now. Please try again later
+删除失败，请重试	Couldn't delete. Please try again
+恢复失败，请重试	Couldn't restore. Please try again
+加入失败，请重试	Couldn't add. Please try again
+没能添加：这个读音打不出这个词，改一下读音再试	Couldn't add: this reading doesn't type the word. Change the reading and try again
+没改成，请重试	Didn't change. Please try again
+没有候选	No candidates
+未收录	Not listed
+学到的词	Learned word
+排第几	Rank
+读音	Reading
+多音字可改	You can change the reading of polyphonic characters
+加入短语	Add to phrases
+固定	Pinned
+导入	Imported
+单字	Single char
+新加	New
+固定在第一	Pin first
+权重 {0}	Weight {0}
+导入「{0}」	Imported “{0}”

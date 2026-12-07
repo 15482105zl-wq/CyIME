@@ -361,6 +361,10 @@ private:
 // 全局活跃 T9Processor 指针（供 JNI 访问）
 T9Processor* T9ProcessorRequire();
 
+// 临时会话（查词页按九键查候选）建出的 T9Processor 会顶掉正在打字那个会话的指针，析构时清空。
+// 临时会话销毁后用它把原来的放回去；只在指针已空时放，不覆盖期间新建的。
+void T9ProcessorReactivate(T9Processor* processor);
+
 // P7（2026-07-19）：T9 方案 schema 注入所需的 patch 条目。
 //
 // C++ 作为组件名的单一真相源：注册名（t9_module.cc）与注入配置名
