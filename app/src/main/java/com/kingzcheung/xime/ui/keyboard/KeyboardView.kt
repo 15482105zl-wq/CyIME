@@ -1404,7 +1404,15 @@ fun KeyboardView(
         ) {
             var handwritingCandidates by remember(state.inputSessionId, state.inputProfile.language) { mutableStateOf<List<String>>(emptyList()) }
             var handwritingClearSignal by remember(state.inputSessionId, state.inputProfile.language) { mutableIntStateOf(0) }
-            val handwritingPending = remember(state.inputSessionId, state.inputProfile.language) { HandwritingCandidateQueue() }
+            val handwritingPending = remember(state.inputSessionId, state.inputProfile.language) {
+                HandwritingCandidateQueue(isWord = com.kingzcheung.xime.handwriting.HandwritingWords::contains)
+            }
+            val handwritingWordsContext = LocalContext.current.applicationContext
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.kingzcheung.xime.handwriting.HandwritingWords.load(handwritingWordsContext)
+                }
+            }
             fun refreshHandwritingCandidates() {
                 handwritingCandidates = handwritingPending.candidates
             }

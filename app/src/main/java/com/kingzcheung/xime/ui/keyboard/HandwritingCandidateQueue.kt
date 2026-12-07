@@ -5,7 +5,10 @@ import com.kingzcheung.xime.handwriting.OverlappedHandwritingRecognizer.Segment
 import kotlin.math.ln
 
 /** Every candidate represents all unconfirmed writing; selection commits it in one operation. */
-internal class HandwritingCandidateQueue {
+internal class HandwritingCandidateQueue(
+    /** 两字词表（见 [com.kingzcheung.xime.handwriting.HandwritingWords]）；不给就不按词调顺序。 */
+    private val isWord: (String) -> Boolean = { false },
+) {
     private val pending = ArrayDeque<Segment>()
     private data class Whole(val from: Int, val end: Int, val choices: List<HandwritingCandidate>)
     private var phrases: List<String> = emptyList()
@@ -72,7 +75,7 @@ internal class HandwritingCandidateQueue {
                 wholes += Whole(batchStart, beam.first().first.length, segment.wholeCandidates)
             }
         }
-        val phrases = beam.map { it.first }
+        val phrases = com.kingzcheung.xime.handwriting.HandwritingWords.preferWord(beam.map { it.first }, isWord)
         if (wholes.isEmpty()) return phrases
         // 保留连写前三名，另给最近的整字备选留位置。每个候选仍是一次提交的完整文本。
         val alternatives = wholes.asReversed().asSequence().flatMap { whole ->
