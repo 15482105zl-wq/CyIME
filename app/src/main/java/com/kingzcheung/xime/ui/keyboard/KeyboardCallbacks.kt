@@ -169,6 +169,7 @@ data class KeyboardCallbacks(
     val onCandidateDelete: ((Int) -> Unit)? get() = candidateMenu.onCandidateDelete
     val onGlobalCandidateSelect: ((Int) -> Unit)? get() = candidateMenu.onGlobalCandidateSelect
     val onGlobalCandidateDelete: ((Int) -> Unit)? get() = candidateMenu.onGlobalCandidateDelete
+    val onEmojiCandidateTone: ((Int, Boolean, String, String) -> Unit)? get() = candidateMenu.onEmojiCandidateTone
     val candidatePinState: (String) -> Boolean? get() = candidateMenu.candidatePinState
     val onCandidatePin: ((String, Boolean) -> Unit)? get() = candidateMenu.onCandidatePin
     val candidatePinPlaces: (String) -> IntArray? get() = candidateMenu.candidatePinPlaces
@@ -358,6 +359,11 @@ data class CandidateMenuCallbacks(
     val updatedTapIndex: (com.kingzcheung.xime.service.CandidateState, Int, Boolean) -> Int? = { _, _, _ -> null },
     /** 候选展开页长按删除自造词：globalIndex 为跨页全量候选列表中的索引。 */
     val onGlobalCandidateDelete: ((Int) -> Unit)? = null,
+    /**
+     * 长按候选里的表情选了一个肤色：照常选这个候选（index；global 为真时是展开列表的全局索引），上屏时表情换成 toned
+     * （原表情 base）。null＝不出肤色。
+     */
+    val onEmojiCandidateTone: ((index: Int, global: Boolean, base: String, toned: String) -> Unit)? = null,
     /** 长按卡片的「固定」：这个词在当前编码下是否已固定；null＝不能固定（不显示按钮）。 */
     val candidatePinState: (String) -> Boolean? = { null },
     /** 固定（true）或取消固定（false）当前编码下的这个词。 */

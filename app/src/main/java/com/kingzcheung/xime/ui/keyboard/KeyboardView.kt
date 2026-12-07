@@ -2035,7 +2035,11 @@ fun KeyboardView(
                             val parts = sentenceParts(callbacks, cs, word, first = first, state.inputProfile, inputPreferences.sentenceDragEdit)
                             val swap = if (glossSwap) null else t9SameReadingSwap(callbacks, cs, word, first, state.inputProfile,
                                 state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
-                            deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap) {
+                            val tones = emojiTones(callbacks, cs, word) { toned ->
+                                if (callbacks.isCandidateSnapshotCurrent(cs)) callbacks.onEmojiCandidateTone?.invoke(
+                                    railEntry?.first ?: index, railEntry != null, word, toned)
+                            }
+                            deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap, tones = tones) {
                                 if (!callbacks.isCandidateSnapshotCurrent(cs)) {
                                     android.widget.Toast.makeText(keyboardContext, "选词状态已变化，请重试", android.widget.Toast.LENGTH_SHORT).show()
                                     return@DeletePendingWord
@@ -2369,7 +2373,11 @@ fun KeyboardView(
                                 val parts = sentenceParts(callbacks, cs, word, first = entry.globalIndex == 0, state.inputProfile, inputPreferences.sentenceDragEdit)
                                 val swap = t9SameReadingSwap(callbacks, cs, word, entry.globalIndex == 0,
                                     state.inputProfile, state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
-                                deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap) {
+                                val tones = emojiTones(callbacks, cs, word) { toned ->
+                                    if (callbacks.isCandidateSnapshotCurrent(cs))
+                                        callbacks.onEmojiCandidateTone?.invoke(entry.globalIndex, true, word, toned)
+                                }
+                                deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap, tones = tones) {
                                     if (!callbacks.isCandidateSnapshotCurrent(cs)) {
                                         android.widget.Toast.makeText(keyboardContext, "选词状态已变化，请重试", android.widget.Toast.LENGTH_SHORT).show()
                                         return@DeletePendingWord
@@ -2966,7 +2974,9 @@ fun KeyboardView(
                     // 换同音字打开的是展开页里的同音字列表，不收起展开页。
                     onHapticFeedback?.invoke(); deletePending = null
                     pending.swap?.reselect?.invoke(char)
-                })
+                },
+                tones = pending.tones?.variants,
+                onTone = { toned -> onHapticFeedback?.invoke(); deletePending = null; pending.tones?.pick?.invoke(toned) })
         }
 
         // A route change replaces only the panel content, never restarts the reveal host.
@@ -3357,8 +3367,10 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
     onCancel: () -> Unit, onConfirm: () -> Unit, pinned: Boolean? = null, onPin: () -> Unit = {},
     parts: List<String>? = null, onPart: (Int) -> Unit = {},
     pinnedPlace: Int = 0, placeHere: Int = 0, onPinHere: () -> Unit = {},
-    swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {}) {
-    if (pinned == null) {
+    swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {},
+    /** 长按候选里能换肤色的表情：原色和 5 种肤色，点一个上屏那个（[onTone]）。 */
+    tones: List<String>? = null, onTone: (String) -> Unit = {}) {
+    if (pinned == null && tones.isNullOrEmpty()) {
         KeyboardConfirmCard(
             title = "忘掉学习",
             message = message ?: "删除「$word」的学习记录？词库原有的词回到原来的位置，你自己造的新词会被删掉。",
@@ -3371,18 +3383,22 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
     }
     // 用户 11-16：说明太长、按钮名不合适。改成图标加短名「固定首位」「固定当前位置(N)」「取消固定」「忘记」，
     // 一行排开都看得见；说明只在已固定时留一行「已固定在第 N 位」。
-    val here = !pinned && placeHere >= 2
+    val here = pinned == false && placeHere >= 2
     val actions = buildList {
-        if (pinned) add(PinCardAction("取消固定", "forget-learning-confirm-extra", PinCardIcon.Unpin, onClick = onPin))
-        else {
-            add(PinCardAction("固定首位", "forget-learning-confirm-extra", PinCardIcon.Pin, onClick = onPin))
-            if (here) add(PinCardAction("固定当前位置($placeHere)", "forget-learning-confirm-extra2",
-                PinCardIcon.PinAt(placeHere), onClick = onPinHere))
+        // 不能固定（[pinned] 为 null）时只有表情肤色才走到这里：不出固定按钮。
+        when (pinned) {
+            true -> add(PinCardAction("取消固定", "forget-learning-confirm-extra", PinCardIcon.Unpin, onClick = onPin))
+            false -> {
+                add(PinCardAction("固定首位", "forget-learning-confirm-extra", PinCardIcon.Pin, onClick = onPin))
+                if (here) add(PinCardAction("固定当前位置($placeHere)", "forget-learning-confirm-extra2",
+                    PinCardIcon.PinAt(placeHere), onClick = onPinHere))
+            }
+            null -> Unit
         }
         add(PinCardAction("忘记", "forget-learning-confirm-forget", PinCardIcon.Forget, destructive = true, onClick = onConfirm))
     }
-    CandidatePinCard(word, message ?: if (pinned && pinnedPlace >= 1) "已固定在第 $pinnedPlace 位" else null,
-        actions, modifier, onCancel, parts, onPart, swapChars, onSwapChar)
+    CandidatePinCard(word, message ?: if (pinned == true && pinnedPlace >= 1) "已固定在第 $pinnedPlace 位" else null,
+        actions, modifier, onCancel, parts, onPart, swapChars, onSwapChar, tones, onTone)
 }
 
 private sealed interface PinCardIcon {
@@ -3399,7 +3415,8 @@ private class PinCardAction(val label: String, val tag: String, val icon: PinCar
 @Composable
 private fun CandidatePinCard(word: String, note: String?, actions: List<PinCardAction>, modifier: Modifier,
     onCancel: () -> Unit, parts: List<String>?, onPart: (Int) -> Unit,
-    swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {}) {
+    swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {},
+    tones: List<String>? = null, onTone: (String) -> Unit = {}) {
     SplitGapTouchCover()
     val cardColors = keyboardCardColors()
     val tag = "forget-learning-confirm"
@@ -3425,6 +3442,12 @@ private fun CandidatePinCard(word: String, note: String?, actions: List<PinCardA
                     }
                 }
                 Column(Modifier.padding(end = 8.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    if (!tones.isNullOrEmpty()) {
+                        Text("点一个肤色上屏", style = MaterialTheme.typography.bodySmall, color = cardColors.text.copy(alpha = .7f))
+                        Spacer(Modifier.height(6.dp))
+                        EmojiToneChips(tones, cardColors.text, tag, onTone)
+                        Spacer(Modifier.height(8.dp))
+                    }
                     if (!parts.isNullOrEmpty()) {
                         Text("点一个词重选", style = MaterialTheme.typography.bodySmall, color = cardColors.text.copy(alpha = .7f))
                         Spacer(Modifier.height(6.dp))
@@ -3463,6 +3486,24 @@ private fun CandidatePinCard(word: String, note: String?, actions: List<PinCardA
                     }
                 }
             }
+        }
+    }
+}
+
+/** 长按表情卡片里的一行肤色：等宽排开，一个格子一个表情，点了上屏它。 */
+@Composable
+private fun EmojiToneChips(tones: List<String>, textColor: Color, tag: String, onTone: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        tones.forEachIndexed { i, tone ->
+            Box(
+                Modifier.weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(textColor.copy(alpha = .08f))
+                    .clickable { onTone(tone) }
+                    .padding(vertical = 8.dp)
+                    .testTag("$tag-tone-$i"),
+                contentAlignment = Alignment.Center
+            ) { Text(tone, fontSize = 24.sp, lineHeight = 28.sp, maxLines = 1) }
         }
     }
 }
@@ -3583,8 +3624,24 @@ private data class DeletePendingWord(
     val parts: SentenceParts? = null,
     /** 九键长按首选：首选里能换同音字的每个字，点了就换那个字；null＝不显示。 */
     val swap: SentenceParts? = null,
+    /** 长按候选里的表情：它的肤色（原色在前），点一个上屏那个肤色；null＝不是能换肤色的表情（不显示）。 */
+    val tones: EmojiTones? = null,
     val onConfirm: () -> Unit,
 )
+
+/** 候选里的表情能换的肤色（[com.kingzcheung.xime.data.EmojiSkinTone.variants]），和点了某个肤色后怎么上屏。 */
+private class EmojiTones(val variants: List<String>, val pick: (String) -> Unit)
+
+/**
+ * 候选里的表情（「候选里显示表情」）长按换肤色（12-07 他：「调整颜色的那种 emoji 可以支持长按」）：候选栏上表情最多一个
+ * （引擎 emoji_limit.h），肤色不一个个摆出来，长按这一个表情在卡片里选。不是能换肤色的表情、不在组词时不出。
+ */
+private fun emojiTones(callbacks: KeyboardCallbacks, cs: com.kingzcheung.xime.service.CandidateState, word: String,
+    pick: (String) -> Unit): EmojiTones? {
+    if (callbacks.onEmojiCandidateTone == null || !cs.isComposing) return null
+    val variants = com.kingzcheung.xime.data.EmojiSkinTone.variants(word).takeIf { it.size > 1 } ?: return null
+    return EmojiTones(variants, pick)
+}
 
 /** 长按首选整句：拆出的词，以及点了第几个词后去重选。 */
 private class SentenceParts(val words: List<String>, val reselect: (Int) -> Unit)

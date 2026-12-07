@@ -521,6 +521,9 @@ internal fun rememberImeKeyboardCallbacks(
                 onGlobalCandidateDelete = { globalIndex ->
                     service.keyRouter.deleteCandidateGlobal(globalIndex)
                 },
+                onEmojiCandidateTone = { index, global, base, toned ->
+                    service.keyRouter.selectEmojiCandidateTone(index, global, base, toned)
+                },
                 candidatePinState = { text -> service.rimeEngine.candidatePinState(text) },
                 onCandidatePin = { text, pinned -> service.keyRouter.pinCandidate(text, pinned) },
                 candidatePinPlaces = { text ->

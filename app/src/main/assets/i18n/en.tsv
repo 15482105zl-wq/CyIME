@@ -3843,7 +3843,7 @@ Shift、Ctrl、空格、删除键的小技巧	Tips for Shift, Ctrl, Space and De
 在线识别失败时改用本地模型	Use the on-device model if online recognition fails
 在网址和邮箱输入框里自动用英文	Switch to English in URL and email fields
 在英文 26 键上划过字母输入整个单词	Glide across letters to type whole English words
-在词后面给出对应的表情	Suggest a matching emoji after the word
+给出对应的表情，最多一个、最早排第三，长按换肤色	Suggest one matching emoji, third at the earliest; long-press for skin tones
 在键盘上左右滑动移动光标	Slide across the keyboard to move the cursor
 在「键盘尺寸与位置」里拖出底部留白后，在留白处左右滑动移动光标	After dragging out a bottom margin in “Keyboard size & position”, slide in that space to move the cursor
 备份只存到你选的位置，不会上传。	Backups are saved only where you choose and never uploaded.

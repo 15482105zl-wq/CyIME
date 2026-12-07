@@ -237,8 +237,9 @@ data class KeyboardInputPreferences(
     val emailSuffixes: Boolean = true,
     /** 网址、邮箱框一进去就是英文（默认开，原有行为）；关掉后沿用当前语言，密码框照旧锁英文。见 service/EditorSessionInputPolicy.kt。 */
     val addressFieldsEnglish: Boolean = true,
-    /** 中文候选在词后面多出对应表情（开心 😄），默认开（用户 12-04「表情联想问的人太多了」）；
-     *  Rime 选项 emoji，表情表 opencc/emoji.json（雾凇）。 */
+    /** 中文候选里给对应表情（开心 😄），默认开（用户 12-04「表情联想问的人太多了」）；
+     *  Rime 选项 emoji，表情表 opencc/emoji.json（雾凇）。整个候选最多一个表情、最早排第三，肤色长按选（用户 12-07，
+     *  引擎 librime_jni/emoji_limit.h，长按卡片 KeyboardView emojiTones）。 */
     val candidateEmoji: Boolean = true,
     /** 打符号名出符号（加号 +、摄氏度 ℃、度 °、平方 ²、西塔 θ），默认开（B 站 11-18：用户以为这些打不出来）；
      *  Rime 选项 cyime_symbol_names，符号表 assets/rime_chinese/opencc/cyime_symbols.txt。只在候选整词等于符号名时追加，不挪原词。 */

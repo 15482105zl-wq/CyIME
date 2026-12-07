@@ -837,6 +837,10 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     }
 
     @Volatile private var pendingCandidateCommit: PendingCandidateCommit? = null
+
+    /** 长按候选里的表情选的肤色：这次选词上屏时把 [base] 换成 [toned]（[selectEmojiCandidateTone]）。 */
+    private class EmojiToneChoice(val base: String, val toned: String, val inputSessionId: Long)
+    @Volatile private var emojiTone: EmojiToneChoice? = null
     internal val hasPendingCandidateCommit: Boolean get() = pendingCandidateCommit != null
 
     internal fun discardPendingCandidateCommit() {
@@ -3752,8 +3756,29 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
         deliverCandidateCommit(PendingCandidateCommit(InputCommandOwner.requireOwner(), text, t9, learnSelection = false,
             caret = caret, isPrivate = isPrivate))
 
-    private suspend fun deliverCandidateCommit(pending: PendingCandidateCommit): TextCommitResult =
-        pending.deliver(
+    /**
+     * 长按候选里的表情、点了一个肤色（12-07）：照常选这个候选（引擎、学习、组词剩下的编码都和点它一样），上屏时把原表情换成
+     * 选的肤色。选的表情只占编码的前一段时，上屏要等后面也选完，到那次上屏再换；中间换了输入框或上屏的内容里没有它就作废。
+     */
+    internal fun selectEmojiCandidateTone(index: Int, global: Boolean, base: String, toned: String) {
+        if (base.isEmpty() || toned.isEmpty()) return
+        emojiTone = EmojiToneChoice(base, toned, service.uiState.value.inputSessionId)
+        if (global) selectCandidateGlobal(index) else selectCandidate(index)
+    }
+
+    /** 有选好的肤色时，上屏内容里最后一个原表情换成那个肤色；不管换没换，选择只用这一次。 */
+    private fun withEmojiTone(pending: PendingCandidateCommit): PendingCandidateCommit {
+        val tone = emojiTone ?: return pending
+        emojiTone = null
+        if (tone.inputSessionId != service.uiState.value.inputSessionId) return pending
+        val text = emojiToned(pending.text, tone.base, tone.toned) ?: return pending
+        // 九键按上屏的字学选词：换了肤色的表情不是候选原文，不拿它去学。
+        return pending.copy(text = text, learnSelection = false)
+    }
+
+    private suspend fun deliverCandidateCommit(original: PendingCandidateCommit): TextCommitResult {
+        val pending = withEmojiTone(original)
+        return pending.deliver(
             submit = { text -> withEditor {
                 if (pending.panelCommit) return@withEditor service.commitToolPanelItem(text)
                 if (pending.isPrivate) return@withEditor service.submitPrivateText(text, pending.caret)
@@ -3790,7 +3815,8 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
                 }
             },
         )
-    
+    }
+
     /**
      * 输入态判定（clear_all 与 undo_clear 共用）。
      *
@@ -4342,3 +4368,10 @@ internal fun shiftSelectionEnglish(candidate: String, englishFor: (String) -> St
 
 /** 接算式时读光标前多少字；算式比这还长就不接（读到的只是后半截）。 */
 private const val CALCULATOR_CONTEXT_LENGTH = 256
+
+/** 上屏内容里最后一个 [base] 换成 [toned]（长按表情选的肤色）；内容里没有 [base] 时为 null。 */
+internal fun emojiToned(text: String, base: String, toned: String): String? {
+    if (base.isEmpty()) return null
+    val at = text.lastIndexOf(base)
+    return if (at < 0) null else text.replaceRange(at, at + base.length, toned)
+}
