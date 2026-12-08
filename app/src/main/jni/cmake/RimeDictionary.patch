@@ -1051,7 +1051,7 @@ index 5996ee2c..c5f15e08 100644
 +    // hash_value, not path::string(): that throws on Windows for names the ANSI code page cannot hold.
 +    key += '\n' + std::to_string(std::filesystem::hash_value(file_path)) + '\t' +
 +           std::to_string(size) + '\t' +
-+           std::to_string(time.time_since_epoch().count());
++           std::to_string(static_cast<long long>(time.time_since_epoch().count()));
 +  }
 +  return key;
 +}
