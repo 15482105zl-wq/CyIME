@@ -261,13 +261,14 @@ fun KeyboardLayout(
     val splitAreaWidth = splitPlacement?.areaWidth(maxWidth.value) ?: maxWidth.value
     val splitGapFraction = splitPlacement?.gapFraction ?: baseSplitGapFraction
     val splitGapDp = (splitGapFraction * splitAreaWidth).dp
-    // 工具栏、候选栏分到两侧时也只排在两半上面，不排到外侧留白里。只有分体排键的这一份写（别的页把它清掉会让工具栏排进留白）。
+    // 工具栏、候选栏也只排在两半上面，不排到外侧留白里。只有分体排键的这一份写；退场时只清自己写的（[SplitKeyboardGap.releaseOuter]）。
     if (splitGap != null && splitKeyboard) {
         val outer = foldSides?.takeUnless { splitAreaLeftPx.isNaN() }?.let { (left, right) ->
             (splitAreaLeftPx + left * pixelsPerDp) to (splitAreaLeftPx + (maxWidth.value - right) * pixelsPerDp)
         }
-        androidx.compose.runtime.SideEffect { splitGap.updateOuter(outer) }
-        DisposableEffect(splitGap) { onDispose { splitGap.updateOuter(null) } }
+        val outerOwner = remember { Any() }
+        androidx.compose.runtime.SideEffect { splitGap.updateOuter(outerOwner, outer) }
+        DisposableEffect(splitGap) { onDispose { splitGap.releaseOuter(outerOwner) } }
     }
     // 「中文键盘字母显示大写」：键盘里读 uppercaseKeyLabels 的地方（26 键三种行、14 键左右滑提示）按当前语言取值，只用于显示，不保存。
     val keyLabelPrefs = LocalKeyboardInputPreferences.current.let {

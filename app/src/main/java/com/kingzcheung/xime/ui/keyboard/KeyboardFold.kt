@@ -210,4 +210,25 @@ internal data class T9SplitPlacement(val half: Float, val leftX: Float, val righ
             return T9SplitPlacement(half, side + gutter, width - side - gutter - half, width / 2f)
         }
     }
+
+    /**
+     * 两半最外侧的边（dp，原点是键盘区左边），给候选栏／工具栏让开外侧留白用；两边都贴着键盘边时为 null。
+     * [margin] 是两半离外侧边的留边（贴边排法是 gutter，折叠屏居中排法是 0）。
+     */
+    fun outerEdges(width: Float, margin: Float): Pair<Float, Float>? {
+        val left = (leftX - margin).coerceAtLeast(0f)
+        val right = (rightX + half + margin).coerceAtMost(width)
+        return if (left >= 0.5f || width - right >= 0.5f) left to right else null
+    }
+}
+
+/**
+ * 分体两半外侧留白时，候选栏／工具栏那一行左右各让多少（px）：让到两半外侧边，栏边到第一个图标的距离和不留白时一样。
+ * [outer] 是两半外侧边（窗口横坐标，[SplitKeyboardGap.outerX]），[barLeft]、[barWidth] 是整条栏在窗口里的位置和宽。
+ * 12-08 平板验收截图：外侧边调过以后工具栏没缩，最左的菜单键落在留白上。
+ */
+internal fun splitBarOuterInsets(outer: Pair<Float, Float>?, barLeft: Float, barWidth: Float): Pair<Float, Float> {
+    if (outer == null || barLeft.isNaN() || barWidth <= 0f) return 0f to 0f
+    val half = barWidth / 2f
+    return (outer.first - barLeft).coerceIn(0f, half) to (barLeft + barWidth - outer.second).coerceIn(0f, half)
 }

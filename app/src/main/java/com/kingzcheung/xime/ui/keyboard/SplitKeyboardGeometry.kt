@@ -316,15 +316,24 @@ internal class SplitKeyboardGap {
     }
 
     /**
-     * 两半最外侧的边（窗口横坐标 px）：折叠屏两半居中在各自那块屏、外侧留白时才有，平常为 null（两半贴着键盘边）。
-     * 分到两侧的工具栏按它排，不把图标排进留白里。
+     * 两半最外侧的边（窗口横坐标 px）：两半外侧留白（折叠屏居中在折痕两边、用户拖过外侧边）时才有，平常为 null（两半贴着键盘边）。
+     * 候选栏／工具栏整行按它让开两边（[splitBarOuterInsets]），不把图标、候选排进留白里。
      */
     var outerX by mutableStateOf<Pair<Float, Float>?>(null)
         private set
+    /** 最后写 [outerX] 的那份键盘（26 键／九键分体）；别的键盘退场时不能把它的值清掉。 */
+    private var outerOwner: Any? = null
 
-    fun updateOuter(value: Pair<Float, Float>?) {
+    fun updateOuter(owner: Any, value: Pair<Float, Float>?) {
+        outerOwner = owner
         if (outerX == value) return
         outerX = value
+    }
+
+    fun releaseOuter(owner: Any) {
+        if (outerOwner !== owner) return
+        outerOwner = null
+        outerX = null
     }
 
     /** 卡片外侧圆角（像素）和上下两角是否圆；两半靠中缝的那侧照这个画圆角（GitHub #78）。 */

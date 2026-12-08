@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -694,6 +695,12 @@ fun CandidateBar(
                 androidx.compose.ui.unit.lerp(edgeSlot ?: 40.dp, idleToolbarCell, blend)
             }
         }
+        // 分体两半外侧留白（折叠屏居中在折痕两边、拖过外侧边）时整行让开两边：菜单键、收起键、工具图标和候选都只排在两半上面
+        // （12-08 平板验收截图：外侧边调过以后工具栏没缩，最左的菜单键落在留白上）。留白处照旧铺栏底色，和键盘那块一样。
+        // 只在有留白时才读栏的位置，平常（含悬浮拖动）不因栏移动重排。
+        val splitOuterX = splitGap?.outerX?.takeIf { joining?.joined != true }
+        val outerInsets = if (splitOuterX == null) 0f to 0f
+            else splitBarOuterInsets(splitOuterX, barOrigin.x, barWidthPx.toFloat())
         androidx.compose.runtime.CompositionLocalProvider(
             LocalCandidateRowHeight provides candidateRowHeight,
             LocalArrangingToolbar provides ((page as? KeyboardPage.Overlay)?.route == OverlayRoute.ToolbarCustomize),
@@ -701,6 +708,10 @@ fun CandidateBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (outerInsets.first <= 0f && outerInsets.second <= 0f) Modifier else with(rowDensity) {
+                    Modifier.absolutePadding(left = outerInsets.first.toDp(), right = outerInsets.second.toDp())
+                })
+                // 让开留白之后的宽：空闲工具栏每格、两端「<」「^」的宽都按它算（[idleToolbarCell]、[edgeSlot]）。
                 .onSizeChanged { toolbarRowWidth = with(rowDensity) { it.width.toDp() } }
                 // 工具栏和候选互换（开始打字、上屏回到空闲）时新内容快速淡入，和键盘换页同一套；
                 // 只淡这一行的图标和字，不淡栏底色，候选从第一帧起就能点。

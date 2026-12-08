@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +91,8 @@ internal fun T9SplitKeyboard(
     // 键盘区在窗口里的左边（px）；还没量到时按键盘在窗口里居中算（固定键盘本来就铺满居中）。
     var areaLeftPx by remember { mutableStateOf(Float.NaN) }
     var numbersRight by remember { mutableStateOf(SettingsPreferences.isT9SplitNumbersRight(context)) }
+    val splitGap = LocalSplitKeyboardGap.current
+    val outerOwner = remember { Any() }
     BoxWithConstraints(modifier.onGloballyPositioned {
         val left = it.boundsInWindow().left
         if (left != areaLeftPx) areaLeftPx = left
@@ -99,10 +103,18 @@ internal fun T9SplitKeyboard(
             val areaLeft = if (areaLeftPx.isNaN()) (it.windowWidth - width) / 2f else areaLeftPx / density
             FoldKeyboardGeometry.splitPanels(it, areaLeft, areaLeft + width)
         }
-        val placement = if (panels != null && savedOuter == null) T9SplitPlacement.fold(width, panels) else {
-            val gutter = SplitKeyboardGeometry.gutterDp(false)
+        val foldCentered = panels != null && savedOuter == null
+        val gutter = SplitKeyboardGeometry.gutterDp(false)
+        val placement = if (foldCentered) T9SplitPlacement.fold(width, panels!!) else {
             T9SplitPlacement.edges(width, gutter,
                 SplitKeyboardGeometry.resolvedGap(savedGap, width, gutter, pitchDp, panels = null), savedOuter ?: 0f)
+        }
+        // 两半外侧留白时告诉候选栏／工具栏，让它们也只排在两半上面（和 26 键分体同一份 [SplitKeyboardGap.outerX]）。
+        if (splitGap != null) {
+            val outer = placement.outerEdges(width, if (foldCentered) 0f else gutter)?.takeUnless { areaLeftPx.isNaN() }
+                ?.let { (left, right) -> (areaLeftPx + left * density) to (areaLeftPx + right * density) }
+            SideEffect { splitGap.updateOuter(outerOwner, outer) }
+            DisposableEffect(splitGap) { onDispose { splitGap.releaseOuter(outerOwner) } }
         }
 
         val numberKeyPress: (String) -> Unit = { key ->
