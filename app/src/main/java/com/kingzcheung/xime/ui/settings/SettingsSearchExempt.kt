@@ -21,6 +21,11 @@ internal object SettingsSearchExempt {
         "上面填的接口" to "在线语音服务列表里的一项（选哪一路），搜「在线语音」到那一组",
         "分组" to "剪贴板分组页的列表标题，整页「剪贴板分组」能搜到",
         "桌面图标" to "图标设置子页里的选择卡片，搜「桌面图标」走「图标设置」那一条",
+        "表情" to "物理键盘「工具栏按钮」下的子开关，搜「工具栏按钮」定位到这一组",
+        "语音" to "物理键盘「工具栏按钮」下的子开关，搜「工具栏按钮」定位到这一组",
+        *(if (com.kingzcheung.xime.BuildConfig.DEV_TOOLS || com.kingzcheung.xime.BuildConfig.DEBUG)
+            arrayOf("贡献手写样本" to "开发包里贡献题并进「手写训练」，公版包在 SettingsSearchIndex 里")
+        else arrayOf("手写训练" to "开发包专用工具，公版包显示「贡献手写样本」")),
     )
 
     /**

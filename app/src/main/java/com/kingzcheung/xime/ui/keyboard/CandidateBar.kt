@@ -294,6 +294,10 @@ fun CandidateBar(
     directEnglishInput: Boolean = false,
     /** 栏里是中文手写候选（手写板或键盘上手写）：注释是读音，「自动」也显示。 */
     handwritingReadings: Boolean = false,
+    /** 统一辅助码入口（12-08）：各布局打拼音时在候选栏右侧显示「辅」，不再占 26/14 键 Shift 或九键「符」。 */
+    auxCodeShown: Boolean = false,
+    auxCodeOpen: Boolean = false,
+    onAuxCode: (() -> Unit)? = null,
 ) {
     // 自动填充建议（密码框、账号框里密码管理器给的账号）只在没打字时显示，打字时系统那边也会撤掉。
     val autofillChips = if (state is CandidateBarState.Idle) inlineSuggestions else emptyList<Any>()
@@ -1038,6 +1042,16 @@ fun CandidateBar(
             // 「经典」开了左右滑也照旧放 ▾/▴，滑只是多一种展开办法（11-23）。别的宿主（没有「<」时）右边放「清空」，这时不再放收起。
             val rightClearShown = !candidatePageExpanded && displayAssociation.isNotEmpty() &&
                 callbacks.onClearAssociation != null && callbacks.onCancelInput == null
+            if (auxCodeShown && onAuxCode != null && state !is CandidateBarState.Idle) {
+                AuxCodeBarChip(
+                    opened = auxCodeOpen,
+                    onClick = onAuxCode,
+                    accentColor = protectedVisuals.accentColor,
+                    textColor = protectedVisuals.textColor,
+                    restingFill = edgeButtonFill,
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
             if (rightCloses || rightHides) {
                 if (closeAtRight) {
                     // 和下面收起键盘、空闲时的收起键同一格：同一个位置先关候选／联想，再点就收起键盘。
@@ -1071,6 +1085,35 @@ fun CandidateBar(
         }
         }
     }
+    }
+}
+
+@Composable
+private fun AuxCodeBarChip(
+    opened: Boolean,
+    onClick: () -> Unit,
+    accentColor: Color,
+    textColor: Color,
+    restingFill: Color,
+) {
+    val scale = LocalCandidateSizeFactor.current
+    Box(
+        modifier = Modifier
+            .height(28.dp * scale)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (opened) accentColor.copy(alpha = 0.22f) else restingFill)
+            .clickable(role = Role.Button, onClickLabel = if (opened) "收起辅助码" else "辅助码", onClick = onClick)
+            .padding(horizontal = 8.dp * scale)
+            .testTag(if (opened) "candidate-aux-code-open" else "candidate-aux-code"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (opened) "辅✓" else "辅",
+            color = if (opened) accentColor else textColor,
+            fontSize = (13f * scale).sp,
+            fontWeight = if (opened) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+        )
     }
 }
 
@@ -2348,8 +2391,8 @@ internal fun preeditBubbleBlurAlpha(hidden: Boolean): Float = if (hidden) 0f els
  * 而 [com.kingzcheung.xime.service.ImeGlassBlurWindow] 去掉了 `FLAG_LAYOUT_IN_SCREEN`，使用宿主输入法窗口内坐标。
  * 必须减去 `rootView.getLocationOnScreen` 的原点，否则拼音条模糊窗会向下偏移一个状态栏高度压进候选栏。
  */
-internal fun popupScreenToWindowRect(screenBounds: IntRect, rootOnScreenX: Int, rootOnScreenY: Int): android.graphics.Rect =
-    android.graphics.Rect(
+internal fun popupScreenToWindowRect(screenBounds: IntRect, rootOnScreenX: Int, rootOnScreenY: Int): IntRect =
+    IntRect(
         screenBounds.left - rootOnScreenX,
         screenBounds.top - rootOnScreenY,
         screenBounds.right - rootOnScreenX,
@@ -2394,7 +2437,8 @@ internal fun PreeditBubbleBlur(
         val loc = IntArray(2)
         val attached = rootView.isAttachedToWindow
         if (attached) rootView.getLocationOnScreen(loc)
-        val windowRect = region?.let { popupScreenToWindowRect(it, if (attached) loc[0] else 0, if (attached) loc[1] else 0) }
+        val windowBounds = region?.let { popupScreenToWindowRect(it, if (attached) loc[0] else 0, if (attached) loc[1] else 0) }
+        val windowRect = windowBounds?.let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
         val measuredAt = if (attached && windowRect != null) popupScreenAnchorOrigin(loc[0], loc[1]) else null
         blur.setOpacity(preeditBubbleBlurAlpha(hidden))
         blur.configure(true, radiusPx, cornerRadiusPx, cornerRadiiPx)

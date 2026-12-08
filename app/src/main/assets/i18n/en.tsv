@@ -5038,3 +5038,14 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 最近收到短信：{0}，认出了验证码	Last SMS received: {0}, code recognized
 最近收到短信：{0}，里面没认出验证码	Last SMS received: {0}, no code recognized
 最近认出验证码：{0}	Last code recognized: {0}
+键盘滑动	Keyboard slide
+拂动输入	Flick typing
+笔画辅助	Stroke filter
+键盘手写	Keyboard handwriting
+上下滑动按键输入角标里的符号和数字	Swipe keys up or down to enter corner symbols and digits
+九键上下左右滑选字母、合并键左右滑选字母，角标改为长按	Flick on 9-key or merged keys to pick letters; corner symbols use long press
+一笔划过多个按键输入整词（26 键与九键），角标改为长按	Glide across keys to enter whole words on 26-key and 9-key; corner symbols use long press
+打拼音时在键盘上划横竖撇点折筛候选字，角标改为长按	Draw a stroke on the keyboard while typing Pinyin to filter candidates; corner symbols use long press
+中文 26 键上直接手写认字，点按照常打字母，角标改为长按	Handwrite directly on the Chinese 26-key layout while taps still type letters; corner symbols use long press
+打拼音时点候选栏的「辅」补声调或笔画	Tap "Aux" on the candidate bar while typing Pinyin to add tone or stroke filters
+自带双拼可直接输入形码，也可点候选栏右侧的「辅」再补码。	Built-in double Pinyin supports direct shape codes, or tap "Aux" on the candidate bar to filter.

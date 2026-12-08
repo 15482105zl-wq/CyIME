@@ -161,7 +161,7 @@ class HandwritingCandidateQueueTest {
     }
 
     @Test fun externalResultsReplaceTheirPendingInkAndKeepTheirOwnOrder() {
-        val queue = HandwritingCandidateQueue { it == "号码" }
+        val queue = HandwritingCandidateQueue(isWord = { it == "号码" })
         queue.append(listOf(Segment(0, 2, listOf(HandwritingCandidate("号砂", .9f), HandwritingCandidate("号码", .45f)), external = true)))
         assertEquals("号砂", queue.candidates.first())
         queue.append(listOf(Segment(0, 1, listOf(HandwritingCandidate("号码啊", .9f)), joins = queue.tail(), external = true)))

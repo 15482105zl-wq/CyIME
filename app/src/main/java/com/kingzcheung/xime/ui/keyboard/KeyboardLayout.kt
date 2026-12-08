@@ -204,18 +204,6 @@ fun KeyboardLayout(
         candidateState != null) remember(candidateState) {
         androidx.compose.runtime.derivedStateOf { awaitsDoublePinyinFinal(candidateState.value.inputText) }
     } else null
-    // 统一辅助码（语言与方案 › 辅助码，默认关；选了形码表也算开着）：全拼、双拼的 26 键和 14 键打拼音时 Shift 键变成「辅」，
-    // 点它给刚打完的字补形码、笔画或声调（AuxCodeController），开着时高亮，再点收起。
-    val auxOnShift = if (LocalKeyboardInputPreferences.current.auxCodeEnabled && !isAsciiMode && candidateState != null &&
-        com.kingzcheung.xime.service.AuxCodeController.layoutSupports(uiState.inputProfile))
-        remember(candidateState) {
-            androidx.compose.runtime.derivedStateOf {
-                candidateState.value.auxCodeOpen || auxCodeKeyShown(candidateState.value.inputText, ingOnShift?.value == true)
-            }
-        } else null
-    val auxOpenOnShift = if (auxOnShift != null && candidateState != null) remember(candidateState) {
-        androidx.compose.runtime.derivedStateOf { candidateState.value.auxCodeOpen }
-    } else null
     // 注音（大千）：11 列，下面三行 10 键缩进半键，没有 Shift，删除键在第四行末尾。
     val zhuyin = !isAsciiMode && uiState.inputProfile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.ZHUYIN
     // 数字行（默认关）：字母上方一排，键和顺序在「按键符号 → 数字行」里改；注音不加（见 [numberRowShown]）。
@@ -495,11 +483,11 @@ fun KeyboardLayout(
     val glidePrefs = LocalKeyboardInputPreferences.current
     val glideProfile = uiState.inputProfile
     // 导入的自定义编码方案在「滑行输入」里给它选了全拼或某套双拼时也滑行（#303）。
-    val chineseGlideEncoding = if (isAsciiMode || !glidePrefs.chineseGlideTyping) null else
+    val chineseGlideEncoding = if (isAsciiMode || !glidePrefs.chineseGlideActive) null else
         com.kingzcheung.xime.glide.chineseGlideEncoding(glideProfile, uiState.currentSchemaId, glidePrefs.externalGlideEncodings)
     val chineseGlide = chineseGlideEncoding != null
-    val glideEnabled = (isAsciiMode && glidePrefs.glideTyping && callbacks.onGlideWord != null || chineseGlide && callbacks.onGlideCode != null) &&
-        glidePrefs.cursorGesture != CursorGestureMode.KEYBOARD && !(isVoiceMode && !isVoiceSticky)
+    val glideEnabled = (isAsciiMode && glidePrefs.englishGlideActive && callbacks.onGlideWord != null || chineseGlide && callbacks.onGlideCode != null) &&
+        !(isVoiceMode && !isVoiceSticky)
     // 键盘上手写（12-04，和角标上下滑、滑行三选一）：只在中文全拼、双拼 26 键；KeyboardView 开着时才提供。
     // 滑行开着时不提供（KeyboardView 已按 keyboardHandwritingActive 判过），这里再挡一下 14 键、注音和英文。
     val keyboardInk = LocalKeyboardInk.current?.takeIf {
@@ -982,8 +970,6 @@ fun KeyboardLayout(
                             val shiftSlot = Modifier.weight(letterSideKeyWeight)
                             SemicolonShiftKey(
                                 ingActive = ingOnShift,
-                                auxActive = auxOnShift,
-                                auxOpen = auxOpenOnShift,
                                 onKeyPress = onKeyPress,
                                 onKeyPressDown = onKeyPressDown,
                                 backgroundColor = specialKeyBackgroundColor,

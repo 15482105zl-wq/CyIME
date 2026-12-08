@@ -41,16 +41,13 @@ internal fun AuxCodeSettingsContent(back: () -> Unit) {
     KeyboardSettingsScaffold("辅助码", back, preview = true, modifier = Modifier.testTag("aux-code-settings")) { modifier ->
         Column(modifier.settingsVerticalScroll().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("自带双拼可直接输入形码，也可按「辅」再补码。",
+            Text("自带双拼可直接输入形码，也可点候选栏右侧的「辅」再补码。",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            // 「Shift 键分词」开着时打开辅助码会让它失效：先锁住，写明是谁锁的；已经开着的照常能关。
-            val lock = InputGestureLocks.lockFor(keyboardPrefs, InputGestureLock.Option.DOUBLE_PINYIN_AUX_CODE, true)
-                ?.takeIf { !enabled }
             Column(Modifier.settingsSearchAnchor("辅助码")) {
                 SettingsSection(title = "笔画与声调") {
                     SettingsToggleItem(Icons.TwoTone.FilterAlt, "笔画与声调辅助",
-                        "按「辅」补声调或笔画",
-                        checked = enabled, lockMessage = lock?.message, onCheckedChange = { on ->
+                        "打拼音时点候选栏的「辅」补声调或笔画",
+                        checked = enabled, onCheckedChange = { on ->
                             prefs.edit().putBoolean(AuxCodeController.ENABLED_KEY, on).apply()
                             enabled = on
                         })

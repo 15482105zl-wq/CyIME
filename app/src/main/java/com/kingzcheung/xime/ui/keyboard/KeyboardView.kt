@@ -781,12 +781,18 @@ fun KeyboardView(
             strokeCode += code
             strokeWindow = true
             strokeRevision++
+            val current = candidateState.value
+            if (!candidatePageExpanded && current.isComposing && current.hasNextPage &&
+                !current.hasPrevPage && current.candidateFocus == null) {
+                viewModel.setCandidateStripExtended(true)
+                callbacks.onExtendCandidateStrip?.invoke()
+            }
         }
         LaunchedEffect(strokeRevision, strokeDrawing) {
             if (strokeWindow && !strokeDrawing) { kotlinx.coroutines.delay(1000); strokeWindow = false }
         }
-        LaunchedEffect(candidatePageExpanded, state.inputSessionId, state.currentSchemaId) {
-            if (!candidatePageExpanded) { strokeCode = ""; strokeWindow = false }
+        LaunchedEffect(candidatePageExpanded, inputPreferences.strokeAssistSlideActive, state.inputSessionId, state.currentSchemaId) {
+            if (!candidatePageExpanded && !inputPreferences.strokeAssistSlideActive) { strokeCode = ""; strokeWindow = false }
         }
         LaunchedEffect(state.inputSessionId) {
             snapshotFlow { candidateState.value.inputText to candidateState.value.associationCandidates }
@@ -1703,7 +1709,11 @@ fun KeyboardView(
                 candidateState.value.expandedCandidatesLoaded
 
             val cs = candidateState.value
-            val strokeActive = candidatePageExpanded && strokeCode.isNotEmpty() && strokeTable != null
+            val strokeActive = (candidatePageExpanded || inputPreferences.strokeAssistSlideActive) &&
+                strokeCode.isNotEmpty() && strokeTable != null
+            val barStrokeIndices = if (!expandedDataMode && strokeActive) {
+                cs.candidates.indices.filter { strokeTable!!.matches(cs.candidates[it], strokeCode) }
+            } else null
             val sentenceWordIndices = sentenceWords.indices.filter {
                 !strokeActive || strokeTable!!.matches(sentenceWords[it].text, strokeCode)
             }
@@ -1742,7 +1752,7 @@ fun KeyboardView(
                 cs.candidateFocus, cs.engineRevision, cs.candidateActions, state.inputProfile,
                 hardwareCandidateHighlight, glossRevision, glossChinese, glossSwap,
                 liveGlide, englishGlide, sentenceEdit, sentenceCode, sentenceWord, sentenceWords, sentenceConfirmed,
-                strokeActive, strokeCode, visibleAssociations, sentenceWordIndices, cs.auxCodeLabel, cs.isDeletionRecovery,
+                strokeActive, strokeCode, barStrokeIndices, visibleAssociations, sentenceWordIndices, cs.auxCodeLabel, cs.isDeletionRecovery,
             ) {
                 if (sentenceEdit != null) {
                     val owner = sentenceEdit!!
@@ -1791,8 +1801,10 @@ fun KeyboardView(
                     // 计算器结果只看候选状态自己带的标记（GitHub #289），不受展开页数据影响。
                     val calculator = cs.showsCalculator
                     val expandedBar = expandedDataMode && !calculator
-                    val barTexts = if (expandedBar) railExpanded.map { it.second.text } else cs.candidates
-                    val barComments = if (expandedBar) railExpanded.map { it.second.comment } else cs.candidateComments
+                    val barTexts = if (expandedBar) railExpanded.map { it.second.text }
+                        else barStrokeIndices?.map { cs.candidates[it] } ?: cs.candidates
+                    val barComments = if (expandedBar) railExpanded.map { it.second.comment }
+                        else barStrokeIndices?.map { cs.candidateComments.getOrElse(it) { "" } } ?: cs.candidateComments
                     val (shownTexts, shownComments) = when {
                         glossSwap -> CandidateGlossary.swapped(barTexts, barComments)
                         glossChinese -> barTexts to CandidateGlossary.annotate(barTexts, barComments)
@@ -1881,12 +1893,19 @@ fun KeyboardView(
                     SentenceCandidateHighlight(owner.sentence(replacement), owner.start, owner.start + replacement.length)
                 },
                 LocalCorrectionFullScheme provides correctionScheme.takeIf { !doublePinyinKeysShown }) {
+            val auxBarChipShown = auxCodeChipShown(
+                auxEnabled = inputPreferences.auxCodeEnabled,
+                layoutSupports = com.kingzcheung.xime.service.AuxCodeController.layoutSupports(state.inputProfile),
+                isAsciiMode = state.isAsciiMode,
+                isComposing = cs.isComposing,
+                inputText = cs.inputText,
+                auxCodeOpen = cs.auxCodeOpen,
+            )
             ScaledCandidateBar(candidateBarScaleState.floatValue) {
             CandidateBar(
-                // 写字时手指、手掌、字顶上的点碰到候选栏不算选字（群友 12-07「非常容易误触选字」，见 HandwritingTouchGuard）
-                modifier = Modifier.handwritingCandidateGuard(isHandwritingPage || keyboardInk != null).candidateStrokeGesture(candidatePageExpanded && !state.isAsciiMode &&
-                    !showHandwritingCandidates && strokeTable != null, ::addCandidateStroke,
-                        { strokeDrawing = it }, ::updateCandidateStrokeInk)
+                // 写字时手指、手掌、字顶上的点碰到候选栏不算选字（群友 12-07「非常容易误触选字」，见 HandwritingTouchGuard）；
+                // 候选栏上移除旧的笔画绘制手势，笔画辅助统一由键区滑动接管，避免拦截候选栏横向滚动（12-08）。
+                modifier = Modifier.handwritingCandidateGuard(isHandwritingPage || keyboardInk != null || strokeDrawing)
                     .then(if (holdingBar) Modifier.clearAndSetSemantics {}.pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -1912,6 +1931,12 @@ fun KeyboardView(
                 isGlidePreview = liveGlide != null || englishGlide != null,
                 directEnglishInput = state.isAsciiMode || state.inputProfile.typesLettersDirectly,
                 handwritingReadings = handwritingChinese,
+                auxCodeShown = auxBarChipShown,
+                auxCodeOpen = cs.auxCodeOpen,
+                onAuxCode = {
+                    onHapticFeedback?.invoke()
+                    callbacks.onKeyPress(com.kingzcheung.xime.service.AuxCodeController.KEY, false)
+                },
                 page = barPage,
                 candidatePageExpanded = candidatePageExpanded,
                 strokeFilterLabel = if (strokeActive) candidateStrokeLabel(strokeCode) else "",
@@ -1991,8 +2016,10 @@ fun KeyboardView(
                         }
                         if (liveGlide != null || englishGlide != null) return@select
                         val global = !showHandwritingCandidates && expandedDataMode && !cs.showsCalculator
-                        // 单字筛选后的栏内位置要先还原成所见列表的全局位置，再核对这一个词。
-                        val original = if (global) railExpanded.getOrNull(index)?.first ?: return@select else index
+                        // 单字/笔画筛选后的栏内位置要先还原成所见列表的全局或原页位置，再核对这一个词。
+                        val original = if (global) railExpanded.getOrNull(index)?.first ?: return@select
+                            else if (barStrokeIndices != null) (barStrokeIndices.getOrNull(index) ?: return@select)
+                            else index
                         val selected = if (showHandwritingCandidates || callbacks.isCandidateSnapshotCurrent(cs)) original
                             else callbacks.candidateMenu.updatedTapIndex(cs, original, global) ?: return@select
                         closePreeditEditor()
@@ -2023,8 +2050,9 @@ fun KeyboardView(
                         // 手写候选：读手写列表（不是引擎列表），长按＝忘掉这个字从手写里学到的笔迹
                         val handwritingWord = if (showHandwritingCandidates) handwritingCandidates.getOrNull(index) else null
                         val railEntry = if (expandedDataMode && !showHandwritingCandidates) railExpanded.getOrNull(index) else null
+                        val localIdx = barStrokeIndices?.getOrNull(index) ?: index
                         val word = railEntry?.second?.text
-                            ?: cs.candidates.getOrNull(index)
+                            ?: cs.candidates.getOrNull(localIdx)
                         if (showHandwritingCandidates) {
                             if (!handwritingWord.isNullOrEmpty()) deletePending = DeletePendingWord(handwritingWord,
                                 "忘掉「$handwritingWord」从手写里学到的笔迹？内置的写法和训练样本照常能认。") {
@@ -2047,7 +2075,7 @@ fun KeyboardView(
                                 if (railEntry != null) {
                                     callbacks.onGlobalCandidateDelete?.invoke(railEntry.first)
                                 } else {
-                                    callbacks.onCandidateDelete?.invoke(index)
+                                    callbacks.onCandidateDelete?.invoke(localIdx)
                                 }
                             }
                         }
@@ -2455,19 +2483,19 @@ fun KeyboardView(
                                     viewModel.setCandidatePageExpanded(false)
                                 }
                             } else if (isT9Layout) {
-                                // 与九键键盘本体退格键（T9KeyboardLayout.handleDelete）
-                                // 完全同路径：T9 撤销模型（删未分配数字/撤销左栏选择/
-                                // 撤销上屏），buffer→rime 经 FlushRimeInput 同步；
-                                // 引擎不消费时才转服务层普通删除。此前直接走
-                                // onKeyPress("delete") 缺 flush，T9 buffer 已回退但
-                                // rime composition 不刷新，表现为连按多次才删掉
-                                t9Controller.onDeleted { result ->
+                                if (candidateState.value.auxCodeLabel.isNotEmpty()) {
+                                    callbacks.onKeyPress("delete", false)
+                                } else {
+                                    if (candidateState.value.auxCodeOpen)
+                                        callbacks.onKeyPress(com.kingzcheung.xime.service.AuxCodeController.DONE, false)
+                                    t9Controller.onDeleted { result ->
                                     when (result) {
                                         T9InputController.DeleteResult.UNDO_COMMIT ->
                                             t9Controller.clearRimeAndResend()
                                         T9InputController.DeleteResult.NOT_CONSUMED ->
                                             callbacks.onKeyPress("delete", false)
                                         else -> {}
+                                    }
                                     }
                                 }
                             } else {
@@ -2532,22 +2560,26 @@ fun KeyboardView(
                         val cursorMod = keyboardSwipeCursor(callbacks.onCursorMove, inputPreferences, suppressCursorMove)
 
                         val fullScreenOnKeyPress: (String) -> Unit = { key ->
-                            when (key) {
-                                "shift" -> viewModel.toggleShift()
-                                "shift_single" -> viewModel.singleTapShift()
-                                "shift_caps" -> viewModel.doubleTapShift()
+                            when {
+                                key == "delete" && strokeCode.isNotEmpty() -> {
+                                    strokeCode = strokeCode.dropLast(1)
+                                    if (strokeCode.isEmpty()) strokeWindow = false
+                                }
+                                key == "shift" -> viewModel.toggleShift()
+                                key == "shift_single" -> viewModel.singleTapShift()
+                                key == "shift_caps" -> viewModel.doubleTapShift()
                                 // 拼音留在候选栏，点符号时连同字母原样上屏（和九键一致）。
-                                "symbol", "mode_change", "mode_change_symbol" -> viewModel.showOverlay(OverlayRoute.Symbol)
-                                "number", "mode_change_number" -> {
+                                key == "symbol" || key == "mode_change" || key == "mode_change_symbol" -> viewModel.showOverlay(OverlayRoute.Symbol)
+                                key == "number" || key == "mode_change_number" -> {
                                     callbacks.onCommitTypedBeforeModeChange?.invoke()
                                     viewModel.enterPanel(PanelType.NUMBER)
                                 }
                                 // Keep legacy configuration commands compatible; default keys use the direct symbol route.
-                                "mode_change_common_symbol" -> {
+                                key == "mode_change_common_symbol" -> {
                                     callbacks.onCommitTypedBeforeModeChange?.invoke()
                                     viewModel.enterPanel(PanelType.COMMON_SYMBOL)
                                 }
-                                "emoji" -> viewModel.showOverlay(OverlayRoute.Emoji)
+                                key == "emoji" -> viewModel.showOverlay(OverlayRoute.Emoji)
                                 else -> {
                                     // 连续触摸可能早于下一次重组，提交时读取真实 Shift 状态。
                                     val shift = viewModel.shiftMode.value
@@ -2611,17 +2643,21 @@ fun KeyboardView(
                             }
                         }
                         val t9OnKeyPress: (String) -> Unit = { key ->
-                            when (key) {
-                                "abc" -> viewModel.setKeyboardState(
+                            when {
+                                key == "delete" && strokeCode.isNotEmpty() -> {
+                                    strokeCode = strokeCode.dropLast(1)
+                                    if (strokeCode.isEmpty()) strokeWindow = false
+                                }
+                                key == "abc" -> viewModel.setKeyboardState(
                                     initialKeyboardLayoutState(state.isAsciiMode, state.currentSchemaId)
                                 )
-                                "number" -> {
+                                key == "number" -> {
                                     callbacks.onCommitTypedBeforeModeChange?.invoke()
                                     viewModel.enterPanel(PanelType.NUMBER)
                                 }
-                                "symbol" -> viewModel.showOverlay(OverlayRoute.Symbol)
-                                "emoji" -> viewModel.showOverlay(OverlayRoute.Emoji)
-                                "ime_switch" -> {
+                                key == "symbol" -> viewModel.showOverlay(OverlayRoute.Symbol)
+                                key == "emoji" -> viewModel.showOverlay(OverlayRoute.Emoji)
+                                key == "ime_switch" -> {
                                     callbacks.onCommitTypedBeforeModeChange?.invoke()
                                     callbacks.onKeyPress(key, false)
                                 }
@@ -2668,7 +2704,22 @@ fun KeyboardView(
                             val auxPad by remember(candidateState) {
                                 androidx.compose.runtime.derivedStateOf { candidateState.value.auxCodePad }
                             }
-                            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                            val strokeSlideOn by remember(candidateState, inputPreferences.strokeAssistSlideActive,
+                                state.isAsciiMode, auxPad, strokeTable) {
+                                androidx.compose.runtime.derivedStateOf {
+                                    inputPreferences.strokeAssistSlideActive && !state.isAsciiMode && !auxPad &&
+                                        strokeTable != null && !showHandwritingCandidates &&
+                                        candidateState.value.let { it.isComposing || it.associationCandidates.isNotEmpty() }
+                                }
+                            }
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.weight(1f).keyboardStrokeAssistGesture(
+                                    enabled = strokeSlideOn,
+                                    onStroke = ::addCandidateStroke,
+                                    onDrawing = { strokeDrawing = it },
+                                    onInk = ::updateCandidateStrokeInk,
+                                )
+                            ) {
                             KeyboardLayoutScreen(
                                 keyboardState = keyboardState,
                                 uiState = stableUnderlayState,
@@ -2683,6 +2734,17 @@ fun KeyboardView(
                             if (auxPad && !previewLetterLayout) AuxCodePad(
                                 onKeyPress = { key -> callbacks.onKeyPress(key, false) },
                                 onKeyPressDown = callbacks.onKeyPressDown,
+                                onKeyRelease = callbacks.onKeyRelease,
+                                onDelete = {
+                                    val cur = candidateState.value
+                                    if (cur.auxCodeLabel.isNotEmpty() || keyboardState !is KeyboardLayoutState.T9Pinyin) {
+                                        callbacks.onKeyPress("delete", false)
+                                    } else {
+                                        if (cur.auxCodeOpen)
+                                            callbacks.onKeyPress(com.kingzcheung.xime.service.AuxCodeController.DONE, false)
+                                        t9Delete(t9Controller, callbacks) { callbacks.onKeyPress(it, false) }
+                                    }
+                                },
                                 keyBackgroundColor = keyBgColor, keyTextColor = keyTextColor,
                                 specialKeyBackgroundColor = specialKeyBgColor, specialKeyTextColor = specialKeyTextColor,
                                 panelColor = keyboardBgColor,

@@ -291,9 +291,13 @@ data class KeyboardInputPreferences(
     val glideTyping: Boolean = false,
     /** 中文全拼、双拼 26 键滑行输入，与英文分开、默认关（用户 10-31：开着英文滑行的老用户不能被带着开）。 */
     val chineseGlideTyping: Boolean = false,
+    /** 键盘滑动五选一（12-08）：null 表示尚未显式切换过，按既有开关推导；非空时严格只有所选功能接管键上滑动。 */
+    val keySlideMode: KeySlideMode? = null,
+    /** 键盘滑动 › 笔画辅助（12-08，默认关）：打拼音时在键盘上划横竖撇点折实时筛候选字，角标改为长按。 */
+    val strokeAssistSlide: Boolean = false,
     /**
      * 键盘上手写（用户 12-04，默认关）：中文 26 键上一笔划过约一个半键宽就当手写，写完停一下出候选；点按照常打字母。
-     * 和英文/中文滑行、角标上下滑只能三选一（[LetterDragChoice]），开着它时字母键的角标改为长按输入。
+     * 归入键盘滑动五选一（[KeySlideMode]），开着它时角标改为长按输入。
      */
     val keyboardHandwriting: Boolean = false,
     /** Delete the last syllable of an uncommitted Chinese glide as one unit. */
@@ -378,6 +382,24 @@ data class KeyboardInputPreferences(
      */
     val glideHoldMs: Long get() = if (CornerInputChoice.of(this) == CornerInputChoice.LONG_PRESS)
         minOf(com.kingzcheung.xime.glide.GlideTracker.HOLD_MS, symbolLongPressMs) else com.kingzcheung.xime.glide.GlideTracker.HOLD_MS
+
+    /** 当前实际接管键上滑动的功能（键盘面板滑动移光标开启时为 [KeySlideMode.NONE]）。 */
+    val activeKeySlideMode: KeySlideMode get() = KeySlideMode.resolved(this)
+    /** 键上滑动已交给拂动、滑行、笔画辅助或键盘手写：此时一切键面角标上下滑与自定义字母滑动都必须让位，角标改由长按触发。 */
+    val nonCornerKeySlideActive: Boolean get() =
+        activeKeySlideMode != KeySlideMode.CORNER_SYMBOL && activeKeySlideMode != KeySlideMode.NONE
+    val cornerSwipeActive: Boolean get() =
+        activeKeySlideMode == KeySlideMode.CORNER_SYMBOL && cornerSymbolInput && symbolInputMode != SymbolInputMode.LONG_PRESS
+    val t9FlickLettersActive: Boolean get() =
+        if (keySlideMode != null) activeKeySlideMode == KeySlideMode.FLICK
+        else t9FlickLetters && !t9GlideActive && cursorGesture != CursorGestureMode.KEYBOARD
+    val fourteenLetterSwipeActive: Boolean get() =
+        if (keySlideMode != null) activeKeySlideMode == KeySlideMode.FLICK && fourteenLetterSwipe
+        else fourteenLetterSwipe && cursorGesture != CursorGestureMode.KEYBOARD
+    val englishGlideActive: Boolean get() = activeKeySlideMode == KeySlideMode.GLIDE && glideTyping
+    val chineseGlideActive: Boolean get() = activeKeySlideMode == KeySlideMode.GLIDE && chineseGlideTyping
+    val t9GlideActive: Boolean get() = activeKeySlideMode == KeySlideMode.GLIDE && t9GlideTyping
+    val strokeAssistSlideActive: Boolean get() = activeKeySlideMode == KeySlideMode.STROKE_ASSIST && strokeAssistSlide
     companion object {
         /** 中英混输开关；输入法每次按字母键读它（ImeKeyRouter），改了下一键就生效。 */
         const val MIXED_INPUT_KEY = "mixed_input"
@@ -424,6 +446,10 @@ data class KeyboardInputPreferences(
         const val CORNER_SYMBOL_INPUT_KEY = "corner_symbol_input"
         /** 键盘上手写，见 [keyboardHandwriting]。新键，读不到就是关。 */
         const val KEYBOARD_HANDWRITING_KEY = "keyboard_handwriting"
+        /** 键盘滑动五选一模式，见 [KeySlideMode]。 */
+        const val KEY_SLIDE_MODE_KEY = "key_slide_mode"
+        /** 键盘滑动 › 笔画辅助，见 [strokeAssistSlide]。 */
+        const val STROKE_ASSIST_SLIDE_KEY = "stroke_assist_slide"
         /** 双拼键位提示开关；设置在「双拼方案」页。 */
         const val DOUBLE_PINYIN_KEY_HINTS_KEY = "double_pinyin_key_hints"
         /** 双拼键位提示和角标一起显示；设置在「双拼方案」页。新键，读不到就是关。 */
@@ -493,7 +519,7 @@ data class KeyboardInputPreferences(
                 SettingsPreferences.KEY_PREEDIT_BUBBLE_OPACITY, SettingsPreferences.KEY_PREEDIT_TONES,
                 com.kingzcheung.xime.settings.LetterSwipeBindings.CHINESE, com.kingzcheung.xime.settings.LetterSwipeBindings.ENGLISH,
                 com.kingzcheung.xime.settings.LetterSwipeBindings.T9,
-                SettingsPreferences.KEY_SPLIT_KEYBOARD, SettingsPreferences.KEY_SPLIT_RIGHT_G, SettingsPreferences.KEY_FILL_KEYBOARD_BLANK, SettingsPreferences.KEY_WIDE_KEYS, SettingsPreferences.KEY_EVEN_MERGED_KEYS, com.kingzcheung.xime.service.ZhuyinKeys.ALIGNED_LAYOUT_KEY, SettingsPreferences.KEY_NUMBER_ROW, SettingsPreferences.KEY_NUMBER_ROW_FULL_HEIGHT, SettingsPreferences.KEY_NUMBER_PAD_TOP_789, SettingsPreferences.KEY_SPLIT_GAP_PORTRAIT, SettingsPreferences.KEY_SPLIT_GAP_LANDSCAPE, SettingsPreferences.KEY_SPLIT_OUTER_PORTRAIT, SettingsPreferences.KEY_SPLIT_OUTER_LANDSCAPE, CHINESE_GLIDE_KEY, KEYBOARD_HANDWRITING_KEY, DELETE_CHINESE_GLIDE_CHARACTER_KEY, com.kingzcheung.xime.glide.ExternalGlideEncodings.KEY, GLIDE_PREVIEW_KEY, ENGLISH_AUTO_SPACE_KEY, ENGLISH_PUNCTUATION_SPACE_KEY, ENGLISH_TYPO_CORRECTION_KEY, ENGLISH_CAPITAL_I_KEY, EMAIL_SUFFIXES_KEY, ADDRESS_FIELDS_ENGLISH_KEY, SYMBOL_NAMES_KEY, CHEMICAL_FORMULAS_KEY, GREEK_LETTERS_KEY, CYLM_LONG_ALTERNATIVE_KEY,
+                SettingsPreferences.KEY_SPLIT_KEYBOARD, SettingsPreferences.KEY_SPLIT_RIGHT_G, SettingsPreferences.KEY_FILL_KEYBOARD_BLANK, SettingsPreferences.KEY_WIDE_KEYS, SettingsPreferences.KEY_EVEN_MERGED_KEYS, com.kingzcheung.xime.service.ZhuyinKeys.ALIGNED_LAYOUT_KEY, SettingsPreferences.KEY_NUMBER_ROW, SettingsPreferences.KEY_NUMBER_ROW_FULL_HEIGHT, SettingsPreferences.KEY_NUMBER_PAD_TOP_789, SettingsPreferences.KEY_SPLIT_GAP_PORTRAIT, SettingsPreferences.KEY_SPLIT_GAP_LANDSCAPE, SettingsPreferences.KEY_SPLIT_OUTER_PORTRAIT, SettingsPreferences.KEY_SPLIT_OUTER_LANDSCAPE, CHINESE_GLIDE_KEY, KEYBOARD_HANDWRITING_KEY, KEY_SLIDE_MODE_KEY, STROKE_ASSIST_SLIDE_KEY, DELETE_CHINESE_GLIDE_CHARACTER_KEY, com.kingzcheung.xime.glide.ExternalGlideEncodings.KEY, GLIDE_PREVIEW_KEY, ENGLISH_AUTO_SPACE_KEY, ENGLISH_PUNCTUATION_SPACE_KEY, ENGLISH_TYPO_CORRECTION_KEY, ENGLISH_CAPITAL_I_KEY, EMAIL_SUFFIXES_KEY, ADDRESS_FIELDS_ENGLISH_KEY, SYMBOL_NAMES_KEY, CHEMICAL_FORMULAS_KEY, GREEK_LETTERS_KEY, CYLM_LONG_ALTERNATIVE_KEY,
                 "space_hold_action", "cursor_gesture_mode", "cursor_hold_seconds", "neighbor_correction", T9_TYPING_CORRECTION_KEY, com.kingzcheung.xime.settings.SpellingPatches.DOUBLE_PINYIN_CORRECTION_KEY, MIXED_INPUT_KEY, RARE_CHARACTERS_KEY, TRADITIONAL_OUTPUT_KEY, CANDIDATE_EMOJI_KEY, DATETIME_CANDIDATES_KEY, "symbol_input_mode", "symbol_long_press_seconds", "symbol_long_press_seconds_v2", "cursor_step_dp", "cursor_swipe_lines", "cursor_step_haptic", "cursor_step_sound", "key_text_scale", CORNER_HINT_OPACITY_KEY, HIDE_FUNCTION_KEY_HINTS_KEY, BLIND_TYPING_KEY, UPPERCASE_KEY_LABELS_KEY, CHINESE_UPPERCASE_KEY_LABELS_KEY, "fixed_symbols",
                 JAPANESE_KANJI_KEY, KOREAN_HANJA_KEY, CANTONESE_CHARACTERS_KEY,
                 "fourteen_letter_swipe", "fourteen_letter_swipe_dp", SYMBOL_SWIPE_DP_KEY, "reverse_symbol_swipe", CLEAR_ALL_WHILE_COMPOSING_KEY, CLEAR_BEFORE_CURSOR_ONLY_KEY, SWIPE_DISTANCE_DELETE_KEY, com.kingzcheung.xime.keyboard.DeleteRepeatSpeed.KEY, REVERSE_DELETE_SWIPE_KEY, CLEAR_SWIPE_PERCENT_KEY, JAPANESE_LONG_VOWEL_KEY, "syllable_split_key", "shift_syllable_split", SHIFT_TAP_LOCKS_KEY, "kana_direction_hints", "flick_direction_disc", "flick_direction_disc_v2",
@@ -643,6 +669,8 @@ data class KeyboardInputPreferences(
                 // 分不出是不是用户自己开的，所以只认新键；没有新键就是默认关。
                 glideTyping = prefs.getBoolean("glide_typing_v2", false),
                 chineseGlideTyping = prefs.getBoolean(CHINESE_GLIDE_KEY, false),
+                keySlideMode = KeySlideMode.fromName(prefs.getString(KEY_SLIDE_MODE_KEY, null)),
+                strokeAssistSlide = prefs.getBoolean(STROKE_ASSIST_SLIDE_KEY, false),
                 keyboardHandwriting = prefs.getBoolean(KEYBOARD_HANDWRITING_KEY, false),
                 deleteChineseGlideCharacter = prefs.getBoolean(DELETE_CHINESE_GLIDE_CHARACTER_KEY, false),
                 externalGlideEncodings = com.kingzcheung.xime.glide.ExternalGlideEncodings.parse(
@@ -729,6 +757,10 @@ data class KeyboardInputPreferences(
             .putBoolean(CORNER_SYMBOL_INPUT_KEY, cornerSymbolInput)
             .putBoolean("glide_typing", glideTyping)
             .putBoolean(CHINESE_GLIDE_KEY, chineseGlideTyping)
+            .apply {
+                if (keySlideMode == null) remove(KEY_SLIDE_MODE_KEY) else putString(KEY_SLIDE_MODE_KEY, keySlideMode.name)
+            }
+            .putBoolean(STROKE_ASSIST_SLIDE_KEY, strokeAssistSlide)
             .putBoolean(KEYBOARD_HANDWRITING_KEY, keyboardHandwriting)
             .putBoolean(DELETE_CHINESE_GLIDE_CHARACTER_KEY, deleteChineseGlideCharacter)
             .putString(com.kingzcheung.xime.glide.ExternalGlideEncodings.KEY,

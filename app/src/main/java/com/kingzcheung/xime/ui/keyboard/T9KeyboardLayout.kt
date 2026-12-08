@@ -136,7 +136,15 @@ fun T9KeyboardLayout(
     val configuration = LocalConfiguration.current
     val isLandscape = !isFloatingMode && configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    fun handleDelete() = t9Delete(controller, callbacks, onKeyPress)
+    fun handleDelete() {
+        val cs = candidateState.value
+        if (cs.auxCodeLabel.isNotEmpty()) {
+            onKeyPress("delete")
+            return
+        }
+        if (cs.auxCodeOpen) onKeyPress(com.kingzcheung.xime.service.AuxCodeController.DONE)
+        t9Delete(controller, callbacks, onKeyPress)
+    }
 
     T9KeyboardSwipeOverlay(
         modifier = bodyModifier,
@@ -227,7 +235,7 @@ private fun T9KeyboardSwipeOverlay(
     val dragSpace = LocalKeyDragSpace.current
     var dragArea by remember { mutableStateOf(Rect.Zero) }
     val input = LocalKeyboardInputPreferences.current
-    val glide = input.t9GlideTyping && input.cursorGesture != CursorGestureMode.KEYBOARD
+    val glide = input.t9GlideActive
     val glideKeys = remember(glide, controller, uiState.inputProfile) { if (glide) mutableMapOf<Char, Rect>() else null }
     val trail = remember(glideKeys, controller) { GlideTrail() }
     val glideScope = rememberCoroutineScope()
@@ -422,56 +430,6 @@ private fun T9KeyboardSwipeOverlay(
 // ─── 九键键盘三列主体（竖屏整宽 / 横屏右栏复用） ──────────────────────
 
 @SuppressLint("SuspiciousIndentation")
-/**
- * 九键左下第一格：平常按「123 和 !@# 对调」显示模式键；统一辅助码（语言与方案 › 辅助码，默认关）开着、正在打拼音时换成「辅」，
- * 点了键区换成笔画 + 声调小键盘（AuxCodePad），补码时显示「辅✓」并高亮。
- */
-@Composable
-private fun T9ModeOrAuxKey(
-    onKeyPress: (String) -> Unit,
-    onKeyPressDown: ((String) -> Unit)?,
-    uiState: KeyboardUiState,
-    candidateState: State<CandidateState>,
-    backgroundColor: Color,
-    textColor: Color,
-    modifier: Modifier,
-    shadowEnabled: Boolean,
-    shadowElevation: Dp,
-    shadowShapeRadius: Dp,
-    ctrlTargets: ShiftSlideTargets,
-    onCtrlShortcut: ((Char) -> Unit)?,
-) {
-    val auxT9 = LocalKeyboardInputPreferences.current.auxCodeEnabled && !uiState.isAsciiMode &&
-        com.kingzcheung.xime.service.AuxCodeController.layoutSupports(uiState.inputProfile)
-    val auxShown by remember(candidateState) {
-        androidx.compose.runtime.derivedStateOf {
-            candidateState.value.let { it.auxCodeOpen || it.isComposing && it.inputText.isNotEmpty() }
-        }
-    }
-    if (auxT9 && auxShown) {
-        val opened = candidateState.value.auxCodeOpen
-        KeyButton(
-            text = if (opened) "辅✓" else "辅",
-            fontSize = 16.sp,
-            onClick = { onKeyPress(com.kingzcheung.xime.service.AuxCodeController.KEY) },
-            onPress = { onKeyPressDown?.invoke(com.kingzcheung.xime.service.AuxCodeController.KEY) },
-            backgroundColor = backgroundColor, textColor = textColor,
-            isHighlighted = opened,
-            modifier = modifier.testTag("t9-aux-key"),
-            shadowEnabled = shadowEnabled, shadowElevation = shadowElevation, shadowShapeRadius = shadowShapeRadius,
-        )
-    } else KeyboardModeKey(
-        // 分体九键只留「符」：「123」没用（数字就在旁边那半），底排那格去掉（[LocalT9SplitHalf]）。
-        slot = if (LocalT9SplitHalf.current) 1
-            else com.kingzcheung.xime.keyboard.modeSlotOrder(LocalKeyboardInputPreferences.current.swapModeKeys)[0],
-        onKeyPress = onKeyPress,
-        backgroundColor = backgroundColor, textColor = textColor,
-        modifier = modifier, onKeyPressDown = onKeyPressDown,
-        shadowEnabled = shadowEnabled, shadowElevation = shadowElevation, shadowShapeRadius = shadowShapeRadius,
-        ctrlTargets = ctrlTargets, onCtrlShortcut = onCtrlShortcut,
-    )
-}
-
 @Composable
 private fun T9KeyboardContent(
     onKeyPress: (String) -> Unit,
@@ -545,8 +503,9 @@ private fun T9KeyboardContent(
         )
     }
 
-    // 设置 › 九键手势 里给数字键设的动作（#297），盖过 xime.yaml 里下方角标那一滑。
-    val t9SwipeBindings = LocalKeyboardInputPreferences.current.t9Swipes
+    // 设置 › 九键手势 里给数字键设的动作（#297），盖过 xime.yaml 里下方角标那一滑；键盘滑动选了别的功能时让位。
+    val t9Prefs = LocalKeyboardInputPreferences.current
+    val t9SwipeBindings = if (t9Prefs.nonCornerKeySlideActive) emptyMap() else t9Prefs.t9Swipes
     val t9SwipeAction = LocalKeyboardInputActions.current.onLetterSwipeAction
     fun swipesFor(id: String): T9KeySwipes = configSwipesFor(id)
         .withLowerAction(t9SwipeBindings["$id.lower"], swipeHints.down && hintsActive, t9SwipeAction)
@@ -678,11 +637,14 @@ private fun T9KeyboardContent(
                 }
             }
 
-            // 左下这格：模式键，辅助码开着、正在打拼音时换成「辅」。放在单独的函数里：T9KeyboardContent 的寄存器已到 R8 上限附近。
-            T9ModeOrAuxKey(
-                onKeyPress = onKeyPress, onKeyPressDown = onKeyPressDown, uiState = uiState, candidateState = candidateState,
+            // 左下这格恢复固定模式键（「符」/「123」），「辅」统一移到候选栏右侧（12-08）。
+            KeyboardModeKey(
+                slot = if (LocalT9SplitHalf.current) 1
+                    else com.kingzcheung.xime.keyboard.modeSlotOrder(LocalKeyboardInputPreferences.current.swapModeKeys)[0],
+                onKeyPress = onKeyPress,
                 backgroundColor = specialKeyBackgroundColor, textColor = specialKeyTextColor,
                 modifier = Modifier.fillMaxWidth().weight(1f),
+                onKeyPressDown = onKeyPressDown,
                 shadowEnabled = shadowEnabled, shadowElevation = shadowElevation, shadowShapeRadius = shadowShapeRadius,
                 ctrlTargets = ctrlTargets, onCtrlShortcut = onCtrlShortcut,
             )
@@ -1172,7 +1134,7 @@ internal fun T9DigitKey(
     val currentSwipes by rememberUpdatedState(swipes)
     val inputPreferences = LocalKeyboardInputPreferences.current
     // 九键拂动：左上右下依次为各字母，点按仍是九键输入，数字（原上滑动作）改为长按。
-    val flick = inputPreferences.t9FlickLetters && currentOnLongPressSelect != null
+    val flick = inputPreferences.t9FlickLettersActive && currentOnLongPressSelect != null
     val glideKeys = LocalT9GlideKeys.current
     val dragSpace = LocalKeyDragSpace.current
 
@@ -1391,7 +1353,7 @@ internal fun NineKeyButton(
     isTypingKey: Boolean = false,
 ) {
     val digitLongPress = swipes.onSwipeUp.takeIf {
-        flickDigitLongPress && digit.isNotEmpty() && LocalKeyboardInputPreferences.current.t9FlickLetters
+        flickDigitLongPress && digit.isNotEmpty() && LocalKeyboardInputPreferences.current.t9FlickLettersActive
     }
     SwipeableKeyButton(
         text = letters,

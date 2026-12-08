@@ -206,8 +206,11 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                             com.kingzcheung.xime.ui.keyboard.InputGestureLock.Option.T9_FLICK_LETTERS, true)
                         SettingsToggleItem(Icons.TwoTone.OpenWith, "拂动选字母",
                             "滑动选字母，长按输入数字",
-                            checked = settings.t9FlickLetters && glideLock == null, onCheckedChange = {
-                                settings = settings.copy(t9FlickLetters = it); settings.save(context)
+                            checked = settings.t9FlickLettersActive && glideLock == null, onCheckedChange = {
+                                settings = if (it && settings.keySlideMode != null)
+                                    com.kingzcheung.xime.ui.keyboard.KeySlideMode.toggle(settings, com.kingzcheung.xime.ui.keyboard.KeySlideMode.FLICK, true)
+                                else settings.copy(t9FlickLetters = it)
+                                settings.save(context)
                             },
                             // 角标“长按”时数字占了长按，拂动必须开着：锁成开，不能关。
                             lockMessage = glideLock?.message ?: com.kingzcheung.xime.ui.keyboard.InputGestureLocks.lockFor(settings,
@@ -233,8 +236,11 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                     SettingsSection(title = "双字母键", content = {
                         SettingsToggleItem(Icons.TwoTone.SwapHoriz, "左右滑动选字母",
                             "双字母键左滑输入左边的字母，右滑输入右边的",
-                            checked = settings.fourteenLetterSwipe, onCheckedChange = {
-                                settings = settings.copy(fourteenLetterSwipe = it); settings.save(context)
+                            checked = settings.fourteenLetterSwipeActive, onCheckedChange = {
+                                settings = if (it && settings.keySlideMode != null)
+                                    com.kingzcheung.xime.ui.keyboard.KeySlideMode.toggle(settings, com.kingzcheung.xime.ui.keyboard.KeySlideMode.FLICK, true)
+                                else settings.copy(fourteenLetterSwipe = it)
+                                settings.save(context)
                             })
                         // 原来各自一组、组里只有一行（11-02 整理合并）；距离九键拂动、假名拂动也共用，说明里写着。
                         HorizontalDivider()
@@ -260,17 +266,32 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                 SettingsSection(title = "布局", content = {
                     SettingsToggleItem(Icons.TwoTone.Gesture, "英文滑行",
                         "在英文 26 键上划过字母输入整个单词",
-                        checked = settings.glideTyping, onCheckedChange = {
-                            // 三选一（12-04）：开滑行就关掉键盘上手写。
-                            settings = settings.copy(glideTyping = it, keyboardHandwriting = settings.keyboardHandwriting && !it); settings.save(context)
+                        checked = settings.englishGlideActive || (settings.keySlideMode == null && settings.glideTyping), onCheckedChange = {
+                            settings = settings.copy(
+                                keySlideMode = settings.keySlideMode?.let { mode ->
+                                    if (it || settings.chineseGlideTyping || settings.t9GlideTyping) com.kingzcheung.xime.ui.keyboard.KeySlideMode.GLIDE else com.kingzcheung.xime.ui.keyboard.KeySlideMode.NONE
+                                },
+                                glideTyping = it,
+                                strokeAssistSlide = settings.strokeAssistSlide && !it,
+                                keyboardHandwriting = settings.keyboardHandwriting && !it,
+                            )
+                            settings.save(context)
                         },
                         lockMessage = glideLock?.takeIf { !settings.glideTyping }?.message,
                         costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.GLIDE_TYPING)
                     HorizontalDivider()
                     SettingsToggleItem(Icons.TwoTone.Gesture, "中文滑行",
                         "在全拼、双拼 26 键上划过拼音输入词语",
-                        checked = settings.chineseGlideTyping, onCheckedChange = {
-                            settings = settings.copy(chineseGlideTyping = it, keyboardHandwriting = settings.keyboardHandwriting && !it); settings.save(context)
+                        checked = settings.chineseGlideActive || (settings.keySlideMode == null && settings.chineseGlideTyping), onCheckedChange = {
+                            settings = settings.copy(
+                                keySlideMode = settings.keySlideMode?.let { mode ->
+                                    if (it || settings.glideTyping || settings.t9GlideTyping) com.kingzcheung.xime.ui.keyboard.KeySlideMode.GLIDE else com.kingzcheung.xime.ui.keyboard.KeySlideMode.NONE
+                                },
+                                chineseGlideTyping = it,
+                                strokeAssistSlide = settings.strokeAssistSlide && !it,
+                                keyboardHandwriting = settings.keyboardHandwriting && !it,
+                            )
+                            settings.save(context)
                         },
                         lockMessage = glideLock?.takeIf { !settings.chineseGlideTyping }?.message,
                         costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.CHINESE_GLIDE)
@@ -278,8 +299,16 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                     HorizontalDivider()
                     SettingsToggleItem(Icons.TwoTone.Gesture, "九键滑行",
                         "在九键上一笔划过几个键输入词语，2～9 键的角标改为长按输入",
-                        checked = settings.t9GlideTyping, onCheckedChange = {
-                            settings = settings.copy(t9GlideTyping = it); settings.save(context)
+                        checked = settings.t9GlideActive || (settings.keySlideMode == null && settings.t9GlideTyping), onCheckedChange = {
+                            settings = settings.copy(
+                                keySlideMode = settings.keySlideMode?.let { mode ->
+                                    if (it || settings.glideTyping || settings.chineseGlideTyping) com.kingzcheung.xime.ui.keyboard.KeySlideMode.GLIDE else com.kingzcheung.xime.ui.keyboard.KeySlideMode.NONE
+                                },
+                                t9GlideTyping = it,
+                                strokeAssistSlide = settings.strokeAssistSlide && !it,
+                                keyboardHandwriting = settings.keyboardHandwriting && !it,
+                            )
+                            settings.save(context)
                         },
                         lockMessage = glideLock?.takeIf { !settings.t9GlideTyping }?.message,
                         costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.T9_GLIDE)

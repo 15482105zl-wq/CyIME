@@ -20,14 +20,22 @@ class SemicolonShiftKeyTest {
     }
 
     /**
-     * 12-01 统一辅助码：打着拼音时 Shift 是「辅」，句子里任何一个字后面都能再按（辅助码不进编码，编码里没有 `）；
-     * 没打字、或正等韵母（ing 在 Shift 上）时不是。
+     * 12-08 统一辅助码入口：各布局（含 26 键、14 键、九键和无 Shift 自建布局）统一在候选栏右侧显示「辅」芯片，
+     * 不再占用 Shift 键或九键「符」键。
      */
     @Test
-    fun shiftBecomesAuxWhileComposing() {
-        assertFalse(auxCodeKeyShown("", ingShown = false))
-        assertTrue(auxCodeKeyShown("hc", ingShown = false))
-        assertTrue(auxCodeKeyShown("hcnihk", ingShown = false))
-        assertFalse(auxCodeKeyShown("h", ingShown = true))
+    fun auxChipShowsOnCandidateBarAcrossSupportedLayoutsWhileComposing() {
+        assertFalse(auxCodeChipShown(auxEnabled = true, layoutSupports = true, isAsciiMode = false,
+            isComposing = false, inputText = "", auxCodeOpen = false))
+        assertTrue(auxCodeChipShown(auxEnabled = true, layoutSupports = true, isAsciiMode = false,
+            isComposing = true, inputText = "hc", auxCodeOpen = false))
+        assertTrue(auxCodeChipShown(auxEnabled = true, layoutSupports = true, isAsciiMode = false,
+            isComposing = true, inputText = "74", auxCodeOpen = false))
+        assertTrue(auxCodeChipShown(auxEnabled = true, layoutSupports = true, isAsciiMode = false,
+            isComposing = false, inputText = "", auxCodeOpen = true))
+        assertFalse(auxCodeChipShown(auxEnabled = false, layoutSupports = true, isAsciiMode = false,
+            isComposing = true, inputText = "hc", auxCodeOpen = false))
+        assertFalse(auxCodeChipShown(auxEnabled = true, layoutSupports = true, isAsciiMode = true,
+            isComposing = true, inputText = "hc", auxCodeOpen = false))
     }
 }

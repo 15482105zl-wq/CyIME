@@ -135,3 +135,75 @@ internal fun Modifier.candidateStrokeGesture(
 internal fun candidateStrokeLabel(code: String): String = code.map {
     when (it) { 'h' -> '一'; 's' -> '丨'; 'p' -> '丿'; 'n', 'N' -> '丶'; else -> '乛' }
 }.joinToString("")
+
+/**
+ * 键盘滑动 › 笔画辅助（12-08）：打拼音时直接在键区上划一笔（横竖撇点折）筛当前候选字。
+ * 在 Initial 阶段监听，移动超过 `max(touchSlop*2, 20dp)` 且按下未停顿过久才接管消费；
+ * 普通点按打字、长按出角标、底排空格/Ctrl 按住不拦截。
+ */
+internal fun Modifier.keyboardStrokeAssistGesture(
+    enabled: Boolean,
+    onStroke: (Char) -> Unit,
+    onDrawing: (Boolean) -> Unit = {},
+    onInk: (Offset?) -> Unit = {},
+): Modifier = if (!enabled) this else composed {
+    val current = rememberUpdatedState(onStroke)
+    val drawing = rememberUpdatedState(onDrawing)
+    val ink = rememberUpdatedState(onInk)
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    Modifier.onGloballyPositioned { coordinates = it }.pointerInput(Unit) {
+        val points = ArrayList<Offset>()
+        fun append(point: Offset) {
+            points.add(point)
+            coordinates?.takeIf { it.isAttached }?.localToRoot(point)?.let { ink.value(it) }
+        }
+        awaitEachGesture {
+            val first = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val down = first.changes.firstOrNull { it.pressed } ?: return@awaitEachGesture
+            val boxHeight = size.height.toFloat()
+            val boxWidth = size.width.toFloat()
+            // 避开底排空格/Ctrl 起笔与右侧删除键区域起笔，避免抢走删除键上下滑清空和底排按住手势。
+            if (boxHeight > 0f && down.position.y >= boxHeight * 0.78f) return@awaitEachGesture
+            if (boxWidth > 0f && down.position.x >= boxWidth * 0.84f && down.position.y >= boxHeight * 0.48f) return@awaitEachGesture
+            val downId = down.id
+            val downPos = down.position
+            val downUptime = down.uptimeMillis
+            val claimPx = maxOf(viewConfiguration.touchSlop * 2f, 20f * density)
+            var claimed = false
+            points.clear()
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    if (event.changes.count { it.pressed } > 1 && !claimed) return@awaitEachGesture
+                    val change = event.changes.firstOrNull { it.id == downId } ?: break
+                    if (!change.pressed) {
+                        if (claimed) {
+                            change.consume()
+                            classifyCandidateStroke(points, density)?.let { current.value(it) }
+                        }
+                        break
+                    }
+                    val dist = (change.position - downPos).getDistance()
+                    if (!claimed) {
+                        if (change.uptimeMillis - downUptime > 180L && dist < claimPx) return@awaitEachGesture
+                        if (dist >= claimPx) {
+                            claimed = true
+                            drawing.value(true)
+                            ink.value(null)
+                            append(downPos)
+                        }
+                    }
+                    if (claimed) {
+                        change.historical.forEach { append(it.position) }
+                        append(change.position)
+                        change.consume()
+                    }
+                }
+            } finally {
+                if (claimed) drawing.value(false)
+                points.clear()
+                ink.value(null)
+            }
+        }
+    }
+}

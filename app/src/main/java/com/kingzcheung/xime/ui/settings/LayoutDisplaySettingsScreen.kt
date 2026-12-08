@@ -866,6 +866,7 @@ private fun LayoutDisplayPage(
             }
 
             if (page == "key_tips") item { KeyTipsSettings() }
+            if (page == "gestures") item { KeySlideModeSection() }
             // 角标怎么输入、键上显示 12-04 搬进「自定义按键」（用户：自定义按键相关的设置放到一起），这里只留一行指过去。
             if (page == "gestures") item {
                 SettingsSection(title = "角标与长按", content = {
