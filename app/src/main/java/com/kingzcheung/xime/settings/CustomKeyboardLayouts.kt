@@ -406,6 +406,13 @@ object CustomKeyboardLayouts {
         SchemaManager.setEnabledSchemas(context, (remaining + "rime_ice").distinct())
         notifyChanged(context)
     }
+    /** 布局管理里的「滑动精确选字母」：存开关、重写导入方案的布局版本，再按改布局一样通知部署。在后台线程调用。 */
+    fun setImportedExactSwipe(context: Context, on: Boolean) {
+        SettingsPreferences.getPrefsPublic(context).edit().putBoolean(DoublePinyinSchemes.IMPORTED_EXACT_SWIPE, on).commit()
+        DoublePinyinSchemes.syncLayouts(context)
+        notifyChanged(context)
+    }
+
     private fun notifyChanged(context: Context) {
         SettingsPreferences.getPrefsPublic(context).edit().putString(STATUS, "等待应用布局")
             .putLong(REVISION, System.currentTimeMillis()).apply()

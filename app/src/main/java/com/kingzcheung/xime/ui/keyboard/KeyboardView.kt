@@ -143,6 +143,9 @@ internal val LocalDeleteDrag = staticCompositionLocalOf<(() -> DeleteDragSession
 /** 加载页多久没有进展（准备没换步、没写新文件）算卡住，给出「重新启动输入法」；和设置向导的超时一样长。 */
 internal const val DEPLOY_STALL_MS = 180_000L
 
+/** 加载页盖了多久算「比平时久」：自动显示停在哪一步的那一行并写日志（用户 12-08：一分钟没好就是哪里出问题了）。 */
+internal const val DEPLOY_SLOW_MS = 60_000L
+
 /** 这次加载页从什么时候盖上的（整个进程一份）：键盘收起再弹出、视图重建都不重新计时，撤掉时清零。 */
 private var deployOverlaySince = 0L
 
@@ -3808,8 +3811,9 @@ private fun KeyboardDeployOverlay(
     // 效果和重启手机一样，不用真去重启手机。进展看准备的每一步、编译时 build 目录里的文件，正常编译会不断写文件，一般不会误给；真点了，librime 按校验和判断，编好的词库不重编。
     var stalled by remember { mutableStateOf(false) }
     // 只在盖着时看进展：平时设置里编译词库不该让键盘跟着重组。
-    val lastProgressAt = if (isDeploying)
-        com.kingzcheung.xime.rime.PreparationProgress.state.collectAsStateWithLifecycle().value.lastChangeAt else 0L
+    val progress = if (isDeploying)
+        com.kingzcheung.xime.rime.PreparationProgress.state.collectAsStateWithLifecycle().value else null
+    val lastProgressAt = progress?.lastChangeAt ?: 0L
     LaunchedEffect(isDeploying, lastProgressAt) {
         stalled = false
         if (!isDeploying) { deployOverlaySince = 0L; return@LaunchedEffect }
@@ -3821,6 +3825,39 @@ private fun KeyboardDeployOverlay(
         val seconds = (android.os.SystemClock.elapsedRealtime() - quietSince) / 1000
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.kingzcheung.xime.service.ImeRestart.logStall(seconds)
+        }
+    }
+    // 等了多久，每秒走一次；只在盖着时走。
+    var now by remember { mutableStateOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(isDeploying) {
+        while (isDeploying) {
+            now = android.os.SystemClock.elapsedRealtime()
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
+    val since = deployOverlaySince
+    // 这次盖上以后报过的进度才显示：上一次准备留下的记录不算。
+    val freshProgress = progress?.takeIf { since > 0L && it.lastChangeAt >= since }
+    val stepLine = freshProgress?.let { state ->
+        val step = state.step?.takeIf { it != com.kingzcheung.xime.rime.PreparationProgress.Step.DONE }
+        listOfNotNull(step?.let { "第 ${it.ordinal + 1}/${com.kingzcheung.xime.rime.PreparationProgress.Step.entries.size - 1} 步 ${it.label}" },
+            state.detail.takeIf { it.isNotEmpty() }).joinToString("：")
+    }.orEmpty()
+    val slow = isDeploying && since > 0L && now - since >= DEPLOY_SLOW_MS
+    val slowReport = if (slow && progress != null) com.kingzcheung.xime.rime.PreparationProgress.slowReport(
+        progress, com.kingzcheung.xime.BuildConfig.VERSION_NAME, since, now) else ""
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // 正在算的是导入方案在合并键布局上的拼写索引，而且开着「滑动精确选字母」：这就是慢的原因，直接告诉用户去哪关。
+    val slowCause = if (!slow) "" else freshProgress?.detail?.let(com.kingzcheung.xime.rime.PreparationProgress::targetOf)
+        ?.takeIf { com.kingzcheung.xime.settings.DoublePinyinSchemes.importedLayoutBase(it) != null &&
+            com.kingzcheung.xime.settings.DoublePinyinSchemes.importedExactSwipe(context) }
+        ?.let { "这是导入方案在合并键布局上的拼写索引，开着「滑动精确选字母」时要算几分钟。嫌慢可在「布局管理」里关掉这个开关" }.orEmpty()
+    LaunchedEffect(slow) {
+        if (slow) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.kingzcheung.xime.rime.PreparationProgress.logSlow(
+                com.kingzcheung.xime.rime.PreparationProgress.slowReport(
+                    com.kingzcheung.xime.rime.PreparationProgress.state.value,
+                    com.kingzcheung.xime.BuildConfig.VERSION_NAME, since, android.os.SystemClock.elapsedRealtime()))
         }
     }
     if (!isDeploying) return
@@ -3858,6 +3895,14 @@ private fun KeyboardDeployOverlay(
                 textAlign = TextAlign.Center,
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
             )
+            // 正在做哪一步、哪个文件（和设置向导第 2 步同一份进度）。
+            if (stepLine.isNotEmpty()) Text(
+                text = stepLine,
+                color = keyTextColor.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("deploy-step")
+            )
             if (isError) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -3866,12 +3911,24 @@ private fun KeyboardDeployOverlay(
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
                 )
-            } else {
+            } else if (slowReport.isEmpty()) {
+                // 等久了换成下面那一行定位信息，键盘高度有限，不两段都放。
                 Text(
                     text = "首次使用或更新后需要一点时间，完成后自动恢复键盘；期间的按键不会补输入",
                     color = keyTextColor.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                )
+            }
+            if (slowReport.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "比平时久。把这一页截图发给开发者就能定位：\n$slowReport" +
+                        if (slowCause.isEmpty()) "" else "\n$slowCause",
+                    color = keyTextColor.copy(alpha = 0.85f),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("deploy-slow")
                 )
             }
             if (stalled) {

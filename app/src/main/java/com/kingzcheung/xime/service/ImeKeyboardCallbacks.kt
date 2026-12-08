@@ -126,7 +126,10 @@ internal fun rememberImeKeyboardCallbacks(
                         val mergedKey = com.kingzcheung.xime.rime.MergedLetterInput.isGroup(key,
                             !service.uiState.value.isAsciiMode &&
                             service.uiState.value.inputProfile.layout == com.kingzcheung.xime.settings.InputLayout.MERGED14)
-                        service.keyRouter.handleKeyPress(if (mergedKey) key.take(1) else key, isShifted,
+                        // 导入方案的布局版本没开「滑动精确选字母」时索引里只有合并后的拼写：右滑送来的后一个字母换成键上第一个。
+                        val typed = if (mergedKey) key.take(1) else if (isShifted || service.uiState.value.isAsciiMode) key else
+                            com.kingzcheung.xime.settings.DoublePinyinSchemes.tapOnlyKey(service, service.uiState.value.currentSchemaId, key)
+                        service.keyRouter.handleKeyPress(typed, isShifted,
                             mergedKey = mergedKey, customSwipe = swipe?.takeIf { it.matches(key, isShifted, service.uiState.value) })
                     }
                 }
