@@ -18,8 +18,12 @@ internal fun awaitsDoublePinyinFinal(input: String): Boolean =
     input.count { it != '\'' && it != ' ' } % 2 == 1
 
 /**
- * 统一辅助码在候选栏右侧是否显示「辅」芯片（12-08：不再占 26/14 键 Shift 或九键「符」，各布局包括无 Shift 自建布局统一在候选栏进入）：
- * 辅助码开着、当前方案与布局支持辅助码、非英文态，且正在组词或辅助码已打开。
+ * 统一辅助码在候选栏右侧是否显示「辅」按钮（方案 B，12-08/12-09：各布局统一在候选栏右侧进入，不占 Shift / 符 / 空格）：
+ * - 已打开补码时必须显示（方便收起）；
+ * - 正在中文组词且当前布局支持辅助码时：
+ *   - 开了「笔画与声调辅助」→ 显示；
+ *   - 仅用形码且当前方案与布局正走「双拼直接辅助」→ 隐藏（直接打形码即可，省出候选宽度）；
+ *   - 其余情况（间接辅助，或全拼/九键等不走直接辅助的方案与布局）→ 显示。
  */
 internal fun auxCodeChipShown(
     auxEnabled: Boolean,
@@ -28,7 +32,14 @@ internal fun auxCodeChipShown(
     isComposing: Boolean,
     inputText: String,
     auxCodeOpen: Boolean,
-): Boolean = auxEnabled && layoutSupports && !isAsciiMode && (auxCodeOpen || (isComposing && inputText.isNotEmpty()))
+    strokeToneEnabled: Boolean = true,
+    directAuxActive: Boolean = false,
+): Boolean {
+    if (!auxEnabled || !layoutSupports || isAsciiMode) return false
+    if (auxCodeOpen) return true
+    if (!isComposing || inputText.isEmpty()) return false
+    return strokeToneEnabled || !directAuxActive
+}
 
 /**
  * 左下角那一格：[ingActive] 为真时是 ing 键（点按送分号，微软双拼的 ing）；否则是平常的 [shift]。

@@ -15,6 +15,7 @@
 #include <set>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -38,6 +39,7 @@
 #include <rime/translation.h>
 #include <rime/translator.h>
 #include <t9_ngram_model.h>
+#include <utf8.h>
 
 // cyime_rime/t9_cylm_sentence.h (that header needs CyLM's own include path).
 namespace rime {
@@ -367,7 +369,12 @@ std::map<const Engine*, an<MixedCandidate>>& Produced() {
 // everything the main translator weighs (CyLM, the user dictionary, context). The piece the input starts with takes
 // its readings from here instead of converting them again, which is most of what mixed input costs per key.
 // Cleared on commit.
-using Readings = std::vector<std::pair<std::string, bool>>;
+struct PieceReading {
+  std::string text;
+  bool spelt_in_full = false;
+  std::string preedit;
+};
+using Readings = std::vector<PieceReading>;
 std::map<const Engine*, std::unordered_map<std::string, Readings>>& MenuFirsts() {
   static std::map<const Engine*, std::unordered_map<std::string, Readings>> firsts;
   return firsts;
@@ -390,11 +397,16 @@ class MixedTranslator : public Translator {
       MenuFirsts().erase(engine_);
     });
     // Cancelling a composition and moving the caret changes the reading of the same keys
-    // without a commit. Discard previously ranked prefixes when the next composition starts.
-    if (engine_->schema()->config()->IsMap("full_pinyin"))
-      left_context_ = context->property_update_notifier().connect([this](Context*, const std::string& name) {
-        if (name == "cyime_left_context") MenuFirsts().erase(engine_);
-      });
+    // without a commit; updating indirect/direct auxiliary code properties also changes piece readings.
+    const bool full_pinyin = engine_->schema()->config()->IsMap("full_pinyin");
+    left_context_ = context->property_update_notifier().connect([this, full_pinyin](Context*, const std::string& name) {
+      if (full_pinyin && name == "cyime_left_context") {
+        MenuFirsts().erase(engine_);
+      } else if (name == "cyime_aux" || name == "cyime_aux_auto") {
+        pieces_.clear();
+        MenuFirsts().erase(engine_);
+      }
+    });
   }
   ~MixedTranslator() override {
     Produced().erase(engine_);
@@ -437,15 +449,16 @@ class MixedTranslator : public Translator {
       model_generation_ = generation;
     }
     const T9NgramModel* model = model_.get();
+    SyncAutoAux();
 
-    if (separated) return ExplicitPieces(input, segment, model);
+    if (separated) return ExplicitPieces(input, raw, segment, model);
     if (!keys_.merged && n >= 5) {
       const auto shift = input.find_last_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
       if (shift != std::string::npos && shift && n - shift >= 3 &&
           !Lexicon::Get().Weight(LowerOf(input.substr(shift)))) {
         auto separated_input = input;
         separated_input.insert(shift, 1, '\'');
-        if (auto c = ExplicitPieces(separated_input, segment, model, n); c && c->completion()) return c;
+        if (auto c = ExplicitPieces(separated_input, raw, segment, model, n, shift); c && c->completion()) return c;
       }
     }
 
@@ -467,7 +480,7 @@ class MixedTranslator : public Translator {
     for (size_t i = 0; i < n; ++i) if (!spans[i].empty()) word_starts.insert(i);
     starts.insert(word_starts.begin(), word_starts.end());  // for kPinyinWordMerged
     Table* table = dict->primary_table().get();
-    for (size_t s : starts) if (s < n) Reach(prism, table, input, s, &full[s], &tail[s]);
+    for (size_t s : starts) if (s < n) Reach(prism, table, input, raw, s, &full[s], &tail[s]);
 
     // The sentence: a search from left to right over English words and pinyin pieces (the letters between two words,
     // or before the first, or after the last), at least one of each; a piece never follows a piece. States: position,
@@ -492,19 +505,25 @@ class MixedTranslator : public Translator {
     }
     if (!live[state_of(0, false, false)]) return nullptr;
 
-    struct Entry { std::string text; ChainState chain; double extra; };
+    struct Entry { std::string text; std::string preedit; ChainState chain; double extra; };
+    struct Option { std::string text; double cost; std::string preedit; };
     auto rank = [](const Entry& e) { return e.chain.score - e.extra; };
     std::vector<std::vector<Entry>> beams((n + 1) * 4);
-    beams[state_of(0, false, false)].push_back({std::string(), ChainState(), 0.0});
+    beams[state_of(0, false, false)].push_back({std::string(), std::string(), ChainState(), 0.0});
     size_t converted = 0;
-    auto add = [&](const std::vector<Entry>& from, const std::vector<std::pair<std::string, double>>& options,
+    auto join_preedit = [](const std::string& a, const std::string& b) {
+      if (a.empty()) return b;
+      if (b.empty()) return a;
+      return a + " " + b;
+    };
+    auto add = [&](const std::vector<Entry>& from, const std::vector<Option>& options,
                    std::vector<Entry>* to) {
       for (const auto& e : from) {
         for (const auto& option : options) {
-          Entry x{e.text + option.first, e.chain, e.extra + option.second};
+          Entry x{e.text + option.text, join_preedit(e.preedit, option.preedit), e.chain, e.extra + option.cost};
           if (model) {
             std::vector<Token> tokens;
-            Tokenize(model, option.first, &tokens);
+            Tokenize(model, option.text, &tokens);
             Extend(model, tokens, &x.chain);
           }
           to->push_back(std::move(x));
@@ -522,10 +541,14 @@ class MixedTranslator : public Translator {
         for (const auto& span : spans[at]) {
           const size_t to = state_of(span.first, false, has_py);
           if (!live[to]) continue;
-          std::vector<std::pair<std::string, double>> options;
+          std::vector<Option> options;
           // Letters that also read as whole syllables (you, men, gen): pinyin is what the keyboard is for.
           const double cost = keys_.merged && full[at].count(span.first) ? kPinyinWordMerged : 0.0;
-          for (int w : span.second) options.push_back({WordText(input, at, span.first, Lexicon::Get().word(w)), cost});
+          const std::string raw_word = raw.substr(at, span.first - at);
+          for (int w : span.second) {
+            const std::string wt = WordText(input, at, span.first, Lexicon::Get().word(w));
+            options.push_back({wt, cost, keys_.merged ? raw_word : wt});
+          }
           add(from, options, &beams[to]);
         }
         if (after_piece) continue;
@@ -540,12 +563,14 @@ class MixedTranslator : public Translator {
         for (const auto& end : ends) {
           const size_t to = state_of(end.first, true, true);
           if (!live[to]) continue;
-          const auto* readings = Convert(input.substr(at, end.first - at), at == 0, segment, &converted);
+          const size_t len = end.first - at;
+          const auto* readings = Convert(input.substr(at, len), raw.substr(at, len), at, at == 0, segment, &converted);
           if (!readings) continue;
-          std::vector<std::pair<std::string, double>> options;
+          std::vector<Option> options;
           for (size_t i = 0; i < readings->size(); ++i) {
             const auto& r = (*readings)[i];
-            options.push_back({r.first, kReadingRank * i + (end.second ? kPartialTail : r.second ? 0.0 : kInexact)});
+            options.push_back({r.text, kReadingRank * i + (end.second ? kPartialTail : r.spelt_in_full ? 0.0 : kInexact),
+                               r.preedit});
           }
           add(from, options, &beams[to]);
         }
@@ -561,6 +586,7 @@ class MixedTranslator : public Translator {
     const double top_score = model ? rank(*top) : 0.0;
     auto candidate = New<MixedCandidate>(segment.start, segment.start + n, top->text, top_score, tail[0] >= 0,
                                          model != nullptr);
+    if (!keys_.merged && !top->preedit.empty()) candidate->set_preedit(top->preedit);
     return candidate;
   }
 
@@ -571,21 +597,24 @@ class MixedTranslator : public Translator {
     if (firsts == MenuFirsts().end()) return false;
     const auto menu = firsts->second.find(prefix);
     if (menu == firsts->second.end() || menu->second.empty()) return false;
-    return score < MixedTextLogProb(model, menu->second.front().first) - kPieceBehindMerged;
+    return score < MixedTextLogProb(model, menu->second.front().text) - kPieceBehindMerged;
   }
 
   // A glide already supplies the boundaries. Keep raw offsets (including apostrophes)
   // and translate each Chinese piece once, without expanding every possible split.
-  an<MixedCandidate> ExplicitPieces(const std::string& input, const Segment& segment,
-                                    const T9NgramModel* model, size_t raw_size = 0) {
+  an<MixedCandidate> ExplicitPieces(const std::string& input, const std::string& raw, const Segment& segment,
+                                    const T9NgramModel* model, size_t raw_size = 0, size_t inserted_at = std::string::npos) {
     const auto& lex = Lexicon::Get();
     bool chinese = false, english = false, completion = false, explicit_word = false;
     std::string text;
+    std::string formatted_preedit;
     size_t converted = 0;
     for (size_t start = 0; start < input.size();) {
       size_t end = input.find('\'', start);
       if (end == std::string::npos) end = input.size();
       const auto piece = input.substr(start, end - start);
+      const size_t raw_offset = (raw_size && inserted_at != std::string::npos && start > inserted_at) ? start - 1 : start;
+      const auto raw_piece = raw_offset + piece.size() <= raw.size() ? raw.substr(raw_offset, piece.size()) : piece;
       int node = 0;
       for (char c : piece) {
         node = lex.nodes()[node].next[Lower(c)-'a'];
@@ -637,35 +666,41 @@ class MixedTranslator : public Translator {
         std::set<size_t> full;
         int tail = -1;
         auto* dict = pinyin_->dict();
-        Reach(*dict->prism(), dict->primary_table().get(), piece, 0, &full, &tail);
+        Reach(*dict->prism(), dict->primary_table().get(), piece, raw_piece, 0, &full, &tail);
         if (piece.size() < 4 || (full.count(piece.size()) &&
             !(english && piece.size() >= 6 && lex.Weight(piece) > 1))) word.clear();
       }
       if (!word.empty()) {
         text += word;
+        if (!formatted_preedit.empty()) formatted_preedit += ' ';
+        formatted_preedit += (completion ? raw_piece : word);
         english = true;
         explicit_word |= !completion && (caps || piece.size() >= 5);
       } else {
-        const auto* readings = Convert(piece, start == 0, segment, &converted);
+        const auto* readings = Convert(piece, raw_piece, raw_offset, start == 0, segment, &converted);
         if (!readings || readings->empty()) return nullptr;
         auto reading = readings->begin();
         if (double_pinyin_ && piece.size() % 2 == 0) {
           // Two typed keys per syllable. A completion of a further syllable cannot
           // take a position that belongs to the next explicitly separated piece.
           auto exact = std::find_if(readings->begin(), readings->end(), [&](const auto& r) {
-            return std::count_if(r.first.begin(), r.first.end(),
+            return std::count_if(r.text.begin(), r.text.end(),
                 [](unsigned char c) { return (c & 0xc0) != 0x80; }) * 2 == piece.size();
           });
           if (exact != readings->end()) reading = exact;
         }
-        text += reading->first;
+        text += reading->text;
+        if (!formatted_preedit.empty()) formatted_preedit += ' ';
+        formatted_preedit += reading->preedit.empty() ? raw_piece : reading->preedit;
         chinese = true;
       }
       start = end + 1;
     }
     if (!english || !chinese) return nullptr;
-    return New<MixedCandidate>(segment.start, segment.start + (raw_size ? raw_size : input.size()),
-                               text, 0.0, true, false, completion, explicit_word);
+    auto candidate = New<MixedCandidate>(segment.start, segment.start + (raw_size ? raw_size : input.size()),
+                                         text, 0.0, true, false, completion, explicit_word);
+    if (!keys_.merged && !formatted_preedit.empty()) candidate->set_preedit(formatted_preedit);
+    return candidate;
   }
 
   std::unordered_map<std::string, std::string> personal_;
@@ -764,7 +799,8 @@ class MixedTranslator : public Translator {
   // Up to kPieceReadings whole readings of a piece, from the main translator's settings, each with whether the
   // letters spell it in full (no correction, fuzzy spelling, abbreviation or completion); cached until a commit. The
   // piece the input starts with (`lead`) reads as the menu read it when it was all that was typed (MenuFirsts).
-  const Readings* Convert(const std::string& piece, bool lead, const Segment& segment, size_t* converted) {
+  const Readings* Convert(const std::string& piece, const std::string& raw_piece, size_t piece_offset,
+                          bool lead, const Segment& segment, size_t* converted) {
     if (lead) {
       const auto firsts = MenuFirsts().find(engine_);
       if (firsts != MenuFirsts().end()) {
@@ -772,31 +808,77 @@ class MixedTranslator : public Translator {
         if (menu != firsts->second.end()) return &menu->second;
       }
     }
-    auto known = pieces_.find(piece);
+    const size_t seg_start = segment.start + piece_offset;
+    const bool has_offset_aux = !engine_->context()->get_property("cyime_aux").empty();
+    const std::string cache_key = has_offset_aux ? (std::to_string(seg_start) + ":" + piece) : piece;
+    auto known = pieces_.find(cache_key);
     if (known != pieces_.end()) return known->second.empty() ? nullptr : &known->second;
     if (*converted >= kMaxNewPieces) return nullptr;
     ++*converted;
     if (pieces_.size() >= 256) pieces_.clear();
-    auto& readings = pieces_[piece];
-    Segment seg(0, piece.size());
+    auto& readings = pieces_[cache_key];
+    Segment seg(seg_start, seg_start + piece.size());
     seg.tags = segment.tags;
     // CyLM keeps the menu's own input (it has one session, and a piece would replace that input's decode).
     struct CylmOff {
       CylmOff() { T9CylmSuspend(true); }
       ~CylmOff() { T9CylmSuspend(false); }
     } cylm_off;
-    auto translation = pinyin_->Query(piece, seg);
+    const std::string& query_piece = (!auto_aux_.empty() && keys_.merged) ? raw_piece : piece;
+    auto translation = pinyin_->Query(query_piece, seg);
     for (int seen = 0; translation && !translation->exhausted() && seen < 12 && readings.size() < kPieceReadings;
          ++seen, translation->Next()) {
       auto c = translation->Peek();
-      if (!c || c->start() != 0 || c->end() != piece.size()) continue;
+      if (!c || c->start() != seg_start || c->end() != seg_start + piece.size()) continue;
       const std::string text = c->text();
       if (text.empty() || std::any_of(text.begin(), text.end(), [](char ch) { return IsLetter(ch); })) continue;
-      if (std::any_of(readings.begin(), readings.end(), [&](const auto& r) { return r.first == text; })) continue;
+      if (std::any_of(readings.begin(), readings.end(), [&](const auto& r) { return r.text == text; })) continue;
       auto phrase = As<Phrase>(Candidate::GetGenuineCandidate(c));
-      readings.push_back({text, phrase && phrase->spelt_in_full()});
+      readings.push_back({text, phrase && phrase->spelt_in_full(),
+                          c->preedit().empty() ? raw_piece : c->preedit()});
     }
     return readings.empty() ? nullptr : &readings;
+  }
+
+  void SyncAutoAux() {
+    if (!double_pinyin_) return;
+    const std::string& spec = engine_->context()->get_property("cyime_aux_auto");
+    if (spec.size() == auto_aux_spec_.size() && spec == auto_aux_spec_) return;
+    auto_aux_spec_ = spec;
+    auto_aux_.clear();
+    auto_aux_fourteen_ = spec.compare(0, 4, "#14\n") == 0;
+    size_t at = 0;
+    while (at < spec.size()) {
+      size_t line_end = spec.find('\n', at);
+      if (line_end == std::string::npos) line_end = spec.size();
+      const size_t tab = spec.find('\t', at);
+      if (tab != std::string::npos && tab > at && tab < line_end && tab - at <= 2) {
+        auto& chars = auto_aux_[spec.substr(at, tab - at)];
+        const char* p = spec.c_str() + tab + 1;
+        const char* end = spec.c_str() + line_end;
+        while (p < end) {
+          const uint32_t c = utf8::unchecked::next(p);
+          if (c) chars.insert(c);
+        }
+      }
+      at = line_end + 1;
+    }
+  }
+
+  static bool TableHasAuxChar(Table* table, const std::vector<SyllableId>& syls,
+                              const std::unordered_set<uint32_t>& chars) {
+    if (!table) return true;
+    for (SyllableId id : syls) {
+      for (auto words = table->QueryWords(id); !words.exhausted(); words.Next()) {
+        const auto* entry = words.entry();
+        if (!entry) continue;
+        const std::string text = table->GetEntryText(*entry);
+        const char* p = text.c_str();
+        const uint32_t cp = utf8::unchecked::next(p);
+        if (cp && *p == '\0' && chars.count(cp)) return true;
+      }
+    }
+    return false;
   }
 
   // Whether the typed keys are not the syllable's own letters: rime-ice's 自动纠错 spellings (qui for qiu, hzi for
@@ -815,12 +897,17 @@ class MixedTranslator : public Translator {
 
   // Where input[s..] reads as whole syllables (normal or fuzzy spellings, no corrections or altered letters), and
   // whether it reads to the end with the last syllable typed in part (an abbreviation or the start of a longer
-  // spelling).
-  void Reach(Prism& prism, Table* table, const std::string& input, size_t s, std::set<size_t>* full, int* tail) const {
+  // spelling). When double-pinyin direct auxiliary code (cyime_aux_auto) is on, a whole 2-key syllable may also be
+  // followed by a 1- or 2-key shape code that matches at least one character of that syllable.
+  void Reach(Prism& prism, Table* table, const std::string& input, const std::string& raw, size_t s,
+             std::set<size_t>* full, int* tail) const {
     const size_t n = input.size();
     std::vector<char> reached(n + 1, 0);
     reached[s] = 1;
     std::vector<Prism::Match> matches;
+    const bool direct_aux = double_pinyin_ && !auto_aux_.empty();
+    const std::string_view allowed_aux = auto_aux_fourteen_ ? "abcdefghijklmnopqrstuvwxyzQETUOADGJZCB;"
+                                                            : "abcdefghijklmnopqrstuvwxyz;";
     for (size_t i = s; i < n; ++i) {
       if (!reached[i]) continue;
       matches.clear();
@@ -829,6 +916,7 @@ class MixedTranslator : public Translator {
       for (const auto& m : matches) {
         const size_t e = i + m.length;
         bool whole = false, any = false;
+        std::vector<SyllableId> whole_syls;
         for (auto a = prism.QuerySpelling(m.value); !a.exhausted(); a.Next()) {
           const auto p = a.properties();
           if (p.is_correction) continue;
@@ -838,8 +926,30 @@ class MixedTranslator : public Translator {
               Altered(input.substr(i, m.length), table->GetSyllableById(a.syllable_id())))
             continue;
           whole = true;
+          if (direct_aux && m.length == 2) whole_syls.push_back(a.syllable_id());
         }
-        if (whole && !reached[e]) reached[e] = 1;
+        if (whole) {
+          if (!reached[e]) reached[e] = 1;
+          if (direct_aux && m.length == 2 && !whole_syls.empty()) {
+            for (size_t aux_len : {size_t(1), size_t(2)}) {
+              if (e + aux_len > n || e + aux_len > raw.size()) continue;
+              bool valid_chars = true;
+              std::string code = raw.substr(e, aux_len);
+              for (size_t j = 0; j < aux_len; ++j) {
+                if (allowed_aux.find(code[j]) == std::string_view::npos) {
+                  valid_chars = false;
+                  break;
+                }
+                if (!auto_aux_fourteen_ && raw[e + j] != input[e + j] && code[j] >= 'a' && code[j] <= 'z')
+                  code[j] = static_cast<char>(code[j] - 'a' + 'A');
+              }
+              if (!valid_chars) continue;
+              const auto it = auto_aux_.find(code);
+              if (it != auto_aux_.end() && !it->second.empty() && TableHasAuxChar(table, whole_syls, it->second))
+                reached[e + aux_len] = 1;
+            }
+          }
+        }
         if (!whole && any && e == n) partial_end = true;
       }
       if (!partial_end && i < n) {
@@ -855,11 +965,14 @@ class MixedTranslator : public Translator {
 
   KeyMap keys_;
   bool double_pinyin_ = false;
+  bool auto_aux_fourteen_ = false;
+  std::string auto_aux_spec_;
+  std::unordered_map<std::string, std::unordered_set<uint32_t>> auto_aux_;
   the<QuietScriptTranslator> pinyin_;
   an<const T9NgramModel> model_;
   bool model_checked_ = false;
   unsigned model_generation_ = 0;
-  std::unordered_map<std::string, std::vector<std::pair<std::string, bool>>> pieces_;
+  std::unordered_map<std::string, Readings> pieces_;
   connection option_, commit_, left_context_;
 };
 
@@ -985,7 +1098,7 @@ class MixedOrder : public Filter {
       if (text.empty() || std::any_of(text.begin(), text.end(), [](char ch) { return static_cast<unsigned char>(ch) < 0x80; }))
         continue;
       auto phrase = As<Phrase>(Candidate::GetGenuineCandidate(c));
-      readings.push_back({text, phrase && phrase->spelt_in_full()});
+      readings.push_back({text, phrase && phrase->spelt_in_full(), c->preedit()});
     }
     if (readings.empty()) return;
     auto& firsts = MenuFirsts()[engine_];

@@ -197,7 +197,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("双拼简拼", "$languages › 双拼方案", SettingsRoutes.DoublePinyin, "简拼 双拼简拼 首字母 声母 缩写 只打声母 全拼简拼 小鹤 自然码 微软双拼 zgrm", section = "通用"),
         page("辅助码", languages, SettingsRoutes.AuxCode, "辅助码 辅码 形码 音形 自然码辅助码 小鹤形码 鹤形 双拼辅助码 声调 笔画 横竖撇点折 1234 整句 万象 筛选 选字"),
         SettingsSearchEntry("形码表", "$languages › 辅助码", SettingsRoutes.AuxCode, "形码 自然码辅助码 小鹤形码 鹤形 双拼辅助码 手心", section = "形码"),
-        SettingsSearchEntry("双拼直接辅助", "$languages › 辅助码", SettingsRoutes.AuxCode, "直接辅助 间接辅助 双拼自动识别 辅助码 形码 不按辅 直辅 间辅", section = "形码"),
+        SettingsSearchEntry("双拼直接辅助", "$languages › 辅助码", SettingsRoutes.AuxCode, "直接辅助 间接辅助 双拼自动识别 辅助码 形码 不按辅 直辅 间辅 隐藏辅键 候选栏辅键", section = "形码"),
         SettingsSearchEntry("数字键直接打声调", "$languages › 辅助码", SettingsRoutes.AuxCode, "实体键盘 电脑 声调 1234 数字 第几声", section = "实体键盘"),
         // 12-08 他搜「笔画筛选」找不到：打字时按「辅」补笔画或声调就是这一项。
         SettingsSearchEntry("笔画与声调辅助", "$languages › 辅助码", SettingsRoutes.AuxCode, "笔画筛选 声调筛选 按笔画筛选 笔画辅助 声调辅助 辅 辅助键 横竖撇点折 hspnz 一丨丿丶乛 第几声 筛字 选字 同音字 重码", section = "笔画与声调"),

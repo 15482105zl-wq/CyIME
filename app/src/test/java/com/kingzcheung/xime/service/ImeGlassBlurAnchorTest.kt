@@ -21,8 +21,8 @@ class ImeGlassBlurAnchorTest {
 
     @Test fun `popup window coordinates map 1 to 1 to IME blur window and shift with getLocationInWindow`() {
         // Compose PopupPositionProvider reports bounds relative to getWindowVisibleDisplayFrame (already IME-window local).
-        val popupWindowBounds = androidx.compose.ui.unit.IntRect(532, 755, 593, 821)
-        val rect = com.kingzcheung.xime.ui.keyboard.popupWindowToBlurRect(popupWindowBounds)
+        val popupBounds = androidx.compose.ui.unit.IntRect(532, 755, 593, 821)
+        val rect = com.kingzcheung.xime.ui.keyboard.popupWindowBounds(popupBounds)
         assertEquals(532, rect.left)
         assertEquals(755, rect.top)
         assertEquals(593, rect.right)

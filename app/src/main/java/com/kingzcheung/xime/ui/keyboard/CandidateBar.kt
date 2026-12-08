@@ -103,6 +103,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -1049,8 +1051,10 @@ fun CandidateBar(
                     accentColor = protectedVisuals.accentColor,
                     textColor = protectedVisuals.textColor,
                     restingFill = edgeButtonFill,
+                    pressedFill = edgePressedFill,
+                    slotWidth = edgeSlot,
+                    cornerRadius = edgeCorner,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
             }
             if (rightCloses || rightHides) {
                 if (closeAtRight) {
@@ -1095,22 +1099,29 @@ private fun AuxCodeBarChip(
     accentColor: Color,
     textColor: Color,
     restingFill: Color,
+    pressedFill: Color,
+    slotWidth: androidx.compose.ui.unit.Dp?,
+    cornerRadius: androidx.compose.ui.unit.Dp?,
 ) {
     val scale = LocalCandidateSizeFactor.current
-    Box(
+    KeyboardToolbarButton(
+        onClick = onClick,
+        background = pressedFill,
         modifier = Modifier
-            .height(28.dp * scale)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (opened) accentColor.copy(alpha = 0.22f) else restingFill)
-            .clickable(role = Role.Button, onClickLabel = if (opened) "收起辅助码" else "辅助码", onClick = onClick)
-            .padding(horizontal = 8.dp * scale)
-            .testTag(if (opened) "candidate-aux-code-open" else "candidate-aux-code"),
-        contentAlignment = Alignment.Center,
+            .testTag(if (opened) "candidate-aux-code-open" else "candidate-aux-code")
+            .semantics {
+                role = Role.Button
+                contentDescription = if (opened) "收起辅助码" else "辅助码"
+            },
+        restingFill = if (opened) accentColor.copy(alpha = 0.22f) else restingFill,
+        slotWidth = slotWidth,
+        cornerRadius = cornerRadius,
+        continuousPill = true,
     ) {
         Text(
-            text = if (opened) "辅✓" else "辅",
+            text = "辅",
             color = if (opened) accentColor else textColor,
-            fontSize = (13f * scale).sp,
+            fontSize = (14f * scale).sp,
             fontWeight = if (opened) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )
@@ -2392,8 +2403,7 @@ internal fun preeditBubbleBlurAlpha(hidden: Boolean): Float = if (hidden) 0f els
  * 用 `view.getLocationInWindow` 记录测量时的锚点：状态栏显隐使窗口上沿伸缩、Compose 尚未重排的那一帧，
  * [com.kingzcheung.xime.service.blurAnchorShift] 按同一窗口内位移同步挪动模糊窗，绝不能再减一次 `getLocationOnScreen` 状态栏高度。
  */
-internal fun popupWindowToBlurRect(popupWindowBounds: IntRect): android.graphics.Rect =
-    android.graphics.Rect(popupWindowBounds.left, popupWindowBounds.top, popupWindowBounds.right, popupWindowBounds.bottom)
+internal fun popupWindowBounds(popupWindowBounds: IntRect): IntRect = popupWindowBounds
 
 /** 拼音气泡下面的实时模糊：和键盘卡片的玻璃同一种子窗口，放在输入法窗口下面，只模糊气泡那一块应用画面。 */
 @Composable
@@ -2430,7 +2440,8 @@ internal fun PreeditBubbleBlur(
         val loc = IntArray(2)
         val attached = view.isAttachedToWindow
         if (attached) view.getLocationInWindow(loc)
-        val windowRect = region?.let(::popupWindowToBlurRect)
+        val windowBounds = region?.let(::popupWindowBounds)
+        val windowRect = windowBounds?.let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
         val measuredAt = if (attached && windowRect != null) IntOffset(loc[0], loc[1]) else null
         blur.setOpacity(preeditBubbleBlurAlpha(hidden))
         blur.configure(true, radiusPx, cornerRadiusPx, cornerRadiiPx)

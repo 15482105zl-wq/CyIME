@@ -1893,6 +1893,15 @@ fun KeyboardView(
                     SentenceCandidateHighlight(owner.sentence(replacement), owner.start, owner.start + replacement.length)
                 },
                 LocalCorrectionFullScheme provides correctionScheme.takeIf { !doublePinyinKeysShown }) {
+            val directAuxActive = inputPreferences.auxCodeDirect &&
+                com.kingzcheung.xime.service.DirectAuxLayout.resolve(
+                    state.inputProfile,
+                    when {
+                        inputPreferences.doublePinyinAuxCode -> "aux"
+                        inputPreferences.auxCodeStrokeTone -> com.kingzcheung.xime.service.AuxCodeController.STROKE_DIRECT_SCHEMA
+                        else -> null
+                    },
+                ) != null
             val auxBarChipShown = auxCodeChipShown(
                 auxEnabled = inputPreferences.auxCodeEnabled,
                 layoutSupports = com.kingzcheung.xime.service.AuxCodeController.layoutSupports(state.inputProfile),
@@ -1900,6 +1909,8 @@ fun KeyboardView(
                 isComposing = cs.isComposing,
                 inputText = cs.inputText,
                 auxCodeOpen = cs.auxCodeOpen,
+                strokeToneEnabled = inputPreferences.auxCodeStrokeTone,
+                directAuxActive = directAuxActive,
             )
             ScaledCandidateBar(candidateBarScaleState.floatValue) {
             CandidateBar(

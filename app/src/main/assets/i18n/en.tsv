@@ -5049,3 +5049,13 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 中文 26 键上直接手写认字，点按照常打字母，角标改为长按	Handwrite directly on the Chinese 26-key layout while taps still type letters; corner symbols use long press
 打拼音时点候选栏的「辅」补声调或笔画	Tap "Aux" on the candidate bar while typing Pinyin to add tone or stroke filters
 自带双拼可直接输入形码，也可点候选栏右侧的「辅」再补码。	Built-in double Pinyin supports direct shape codes, or tap "Aux" on the candidate bar to filter.
+打拼音时可补形码、笔画或声调筛字；需要手动补码时，候选栏右侧会出现「辅」。	Filter Pinyin candidates by shape, stroke, or tone; an "Aux" button appears on the right of the candidate bar when manual input is needed.
+选择形码表后即可用形码筛字，全拼和双拼均可用。	Choose a table to filter candidates by shape for both full and double Pinyin.
+直接辅助 · 拼音后直接接形码（仅开此项时隐藏「辅」键）	Direct · Type shape letters after Pinyin (hides the "Aux" button when stroke/tone is off)
+直接辅助 · 拼音后直接接五笔画 hspnz	Direct · Type stroke letters hspnz after Pinyin
+间接辅助 · 点候选栏右侧「辅」再补码	Indirect · Tap "Aux" on the candidate bar to filter
+请先选择形码表或开启笔画与声调辅助	Select a shape-code table or enable stroke and tone hints first
+打拼音时候选栏右侧显示「辅」，点按补笔画或声调	Show "Aux" on the candidate bar while typing Pinyin to filter by strokes or tones
+小鹤双拼配小鹤形码打「对」，直接辅助输入 dvy，间接辅助输入 dv、点候选栏「辅」、再输入 y。	For 对 with Flypy double Pinyin and shapes, type dvy directly, or type dv, tap "Aux" on the candidate bar, then type y.
+直接辅助支持自带双拼的 26 键、14 键和自建合并键。输入完整的双拼词时，优先保留原词；未开「笔画与声调辅助」时自动隐藏候选栏「辅」键。	Direct input works on 26-key, 14-key, and custom merged layouts with built-in double Pinyin. Complete words keep priority, and the candidate-bar "Aux" button stays hidden unless stroke/tone assist is on.
+全拼、九键、14 键或未选择形码表的 26 键开启后，打拼音时候选栏右侧会出现「辅」；点「辅」选择笔画（横、竖、撇、点、折）或声调（1–4 声），再点「完成」。	For full Pinyin, 9-key, 14-key, or 26-key without a shape table, tap "Aux" on the candidate bar to pick strokes or tones 1–4, then tap Done.

@@ -787,29 +787,23 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     @androidx.compose.runtime.Composable
     private fun SyncGlassPreeditState(
-        frostedGlassEnabled: Boolean,
+        keyboardPrefs: com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences,
         state: InputUIState,
         softTopEdge: Boolean,
         roundedKeyboardTop: Boolean,
         handwritingExpanded: Boolean,
     ) {
-        val popupPreeditTabActive: Boolean
-        val preeditAlign: String
-        if (frostedGlassEnabled) {
-            val cs by candidateState.collectAsState()
-            val style = SettingsPreferences.getPreeditStyle(this)
-            preeditAlign = SettingsPreferences.getPreeditAlign(this)
-            popupPreeditTabActive = !state.isAsciiMode &&
+        val frostedGlassEnabled = keyboardPrefs.frostedGlass.enabled
+        val preeditAlign = keyboardPrefs.preeditAlign
+        val popupPreeditTabActive = if (frostedGlassEnabled) {
+            val cs = candidateState.value
+            !state.isAsciiMode &&
                 cs.isComposing && (cs.preeditText.isNotEmpty() || cs.inputText.isNotEmpty()) &&
-                SettingsPreferences.getInputTextDisplayPosition(this) == SettingsPreferences.INPUT_TEXT_CANDIDATE_BAR &&
-                SettingsPreferences.shouldShowPreeditPreview(this) &&
-                style != SettingsPreferences.PREEDIT_STYLE_BUBBLE &&
-                style != SettingsPreferences.PREEDIT_STYLE_STRIP &&
+                keyboardPrefs.showCodeInCandidateBar &&
+                keyboardPrefs.preeditOnTopLine &&
+                keyboardPrefs.preeditStyle != SettingsPreferences.PREEDIT_STYLE_STRIP &&
                 !(state.isFloatingMode && com.kingzcheung.xime.ui.keyboard.isFloatingRotated(state.floatingRotation))
-        } else {
-            popupPreeditTabActive = false
-            preeditAlign = SettingsPreferences.PREEDIT_ALIGN_LEFT
-        }
+        } else false
         val glassTopFeather = frostedGlassEnabled && softTopEdge && !roundedKeyboardTop && !state.isCompact &&
             !state.voiceCollapsed && !state.isFloatingMode && !handwritingExpanded && !state.showKeyboardResize &&
             !popupPreeditTabActive
@@ -1272,7 +1266,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 }
                 com.kingzcheung.xime.settings.CustomKeyboardLayouts.REVISION -> schemaController.applyCustomLayouts()
                 com.kingzcheung.xime.settings.SpellingPatches.REVISION -> schemaController.applySpellingPatches()
-                AuxCodeController.AUTO_KEY, com.kingzcheung.xime.settings.SpellingPatches.AUX_CODE_KEY ->
+                AuxCodeController.ENABLED_KEY, AuxCodeController.AUTO_KEY, com.kingzcheung.xime.settings.SpellingPatches.AUX_CODE_KEY ->
                     inputCommands.submit { keyRouter.auxCode.prepareDirect(refresh = true) }
                 // 九键双拼的显示在引擎显示层换，下一次按键就用新设置；26 键随 REVISION 重新部署。
                 com.kingzcheung.xime.settings.SpellingPatches.DOUBLE_PINYIN_RAW_PREEDIT_KEY -> {
@@ -2599,7 +2593,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                         updateGlassSurface("navigation", null)
                     }
                 }
-                SyncGlassPreeditState(frostedGlass.enabled, state, softTopEdge, roundedKeyboardTop, handwritingExpanded)
+                SyncGlassPreeditState(keyboardPrefs, state, softTopEdge, roundedKeyboardTop, handwritingExpanded)
                 val screenHeightDp = resources.configuration.screenHeightDp
                 val physicalScreenDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).roundToInt()
                 val statusBarHeightDp = tryGetStatusBarHeightDp(this@XimeInputMethodService, window.window)

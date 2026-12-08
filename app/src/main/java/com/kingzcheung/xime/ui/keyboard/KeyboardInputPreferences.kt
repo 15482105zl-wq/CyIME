@@ -207,6 +207,10 @@ data class KeyboardInputPreferences(
     val doublePinyinAuxCode: Boolean = false,
     /** 统一辅助码总开关（语言与方案 › 辅助码，默认关）：打拼音时「辅」补声调、笔画；选了形码表时也算开着。 */
     val auxCodeEnabled: Boolean = false,
+    /** 笔画与声调辅助开关（语言与方案 › 辅助码，默认关）：只读，控制是否需要常驻显示候选栏「辅」键。 */
+    val auxCodeStrokeTone: Boolean = false,
+    /** 双拼直接辅助开关（语言与方案 › 辅助码，默认关）：只读，仅开直接辅助且未开笔画声调时隐藏候选栏「辅」键。 */
+    val auxCodeDirect: Boolean = false,
     /** 中英混输（zhegefeaturemingtianreviewyixia → 这个feature明天review一下），全拼、双拼、14 键，默认关；见 librime_jni/mixed_input.cc。 */
     val mixedInput: Boolean = false,
     /** 中文全拼 26 键、双拼和九键补出中文生僻字（瀺 chan），默认关；见 app/data/cyime_rare_chars.lua。 */
@@ -528,6 +532,7 @@ data class KeyboardInputPreferences(
                 DOUBLE_PINYIN_KEY_HINTS_KEY, DOUBLE_PINYIN_KEY_HINTS_WITH_CORNERS_KEY, DOUBLE_PINYIN_SEMICOLON_ON_SHIFT_KEY,
                 com.kingzcheung.xime.settings.SpellingPatches.AUX_CODE_KEY,
                 com.kingzcheung.xime.service.AuxCodeController.ENABLED_KEY,
+                com.kingzcheung.xime.service.AuxCodeController.AUTO_KEY,
                 SettingsPreferences.KEY_SWIPE_UP_HINTS_ENABLED, SettingsPreferences.KEY_SWIPE_DOWN_HINTS_ENABLED,
                 *SideSymbolTarget.entries.map { it.prefKey }.toTypedArray(),
                 BOTTOM_LIFT_CURSOR_KEY, VOICE_SWIPE_CANCEL_KEY, EDGE_GESTURE_EXCLUSION_KEY, HANDWRITING_RECOGNIZE_EARLY_KEY, HANDWRITING_EXTERNAL_ENGINE_KEY,
@@ -626,6 +631,8 @@ data class KeyboardInputPreferences(
                 doublePinyinAuxCode = com.kingzcheung.xime.settings.SpellingPatches.AuxCode.of(
                     prefs.getString(com.kingzcheung.xime.settings.SpellingPatches.AUX_CODE_KEY, null)) != null,
                 auxCodeEnabled = com.kingzcheung.xime.service.AuxCodeController.enabled(prefs),
+                auxCodeStrokeTone = prefs.getBoolean(com.kingzcheung.xime.service.AuxCodeController.ENABLED_KEY, false),
+                auxCodeDirect = prefs.getBoolean(com.kingzcheung.xime.service.AuxCodeController.AUTO_KEY, false),
                 mixedInput = prefs.getBoolean(MIXED_INPUT_KEY, false),
                 rareCharacters = prefs.getBoolean(RARE_CHARACTERS_KEY, false),
                 japaneseKanji = splitFromRare(prefs, JAPANESE_KANJI_KEY),

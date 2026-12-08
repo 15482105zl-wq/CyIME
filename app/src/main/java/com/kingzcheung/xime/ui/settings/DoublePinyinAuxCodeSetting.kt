@@ -52,7 +52,7 @@ internal fun DoublePinyinAuxCodeSetting(keyboardPrefs: KeyboardInputPreferences)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag("double-pinyin-aux-code")) {
         Text("形码表", style = MaterialTheme.typography.bodyLarge)
-        Text("选择形码表后即可用形码筛字。",
+        Text("选择形码表后即可用形码筛字，全拼和双拼均可用。",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.selectableGroup()) {
             (listOf(null) + SpellingPatches.AuxCode.entries).forEach { code ->
