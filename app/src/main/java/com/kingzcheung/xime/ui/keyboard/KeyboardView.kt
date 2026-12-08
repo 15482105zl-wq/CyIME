@@ -1763,6 +1763,11 @@ fun KeyboardView(
                     // 笔迹确认后与拼音共用上屏联想；新笔迹的识别候选仍由上面的分支优先显示。
                     if (handwritingChinese && visibleAssociations.isNotEmpty())
                         CandidateBarState.AssociationOnly(candidates = visibleAssociations)
+                    // 还没写字时出刚到的短信验证码（下面交给候选栏前只留验证码，见 smsCodeOnly）：以前手写页一律空着，
+                    // 停在手写页收验证码就看不到（用户 12-08「不太稳定」）。
+                    else if (cs.isShowingRecentClipboard && (cs.candidates.isNotEmpty() || cs.clipboardImage != null))
+                        CandidateBarState.ClipboardDisplay(candidates = cs.candidates, smsVerificationCode = cs.smsVerificationCode,
+                            image = cs.clipboardImage, extractedCount = cs.clipboardExtractedCount.coerceIn(0, cs.candidates.size))
                     else CandidateBarState.Idle
                 } else if (englishGlide != null) {
                     CandidateBarState.AssociationOnly(candidates = englishGlide.candidates, highlightIndex = 0)
@@ -1897,8 +1902,12 @@ fun KeyboardView(
                     InputLatencyTrace.finish(candidateState.value.traceEventId, "draw-submitted")
                 },
                 state = if (barPage is KeyboardPage.Overlay || candidateBarState is CandidateBarState.ClipboardDisplay &&
-                    (state.voiceSticky || state.isHandwritingMode || viewModel.hasTemporaryHandwriting))
-                    CandidateBarState.Idle else if (holdingBar) previousBar!! else candidateBarState,
+                    viewModel.hasTemporaryHandwriting)
+                    CandidateBarState.Idle
+                    // 手写页、语音常驻时不出刚复制的内容，但刚到的短信验证码照样出：验证码在哪种键盘上都要能点（12-08）。
+                    else if (candidateBarState is CandidateBarState.ClipboardDisplay && (state.voiceSticky || state.isHandwritingMode))
+                        CandidateBarState.smsCodeOnly(candidateBarState)
+                    else if (holdingBar) previousBar!! else candidateBarState,
                 glidePreviewText = glideCandidatePreview.value,
                 isGlidePreview = liveGlide != null || englishGlide != null,
                 directEnglishInput = state.isAsciiMode || state.inputProfile.typesLettersDirectly,
