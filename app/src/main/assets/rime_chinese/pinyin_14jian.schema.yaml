@@ -194,6 +194,10 @@ translator:
   enable_correction: true
   cyime_neighbor_correction: true
   cyime_merged_key_neighbors: "Q:EA;E:QTD;T:EUG;U:TOJ;O:Ul;A:DQ;D:AGE;G:DJT;J:GlU;l:JO;Z:C;C:ZB;B:Cm;m:B"
+  # 一个键两个字母，按出来的键常拼出好几个读音（12-08「14 键本身就有这种重码，尽可能用权重去修」）：DO 照打是 佛，
+  # 少打 u 是 都（容错拼写）。容错读出的词比照打的词权重高出这么多（ln，含容错降权）时仍排第一：DO 出 都、TO 出 头；
+  # 整句集 1.4 万句一句不变，2 就太严（都 不够）。App 开着「模糊音」时写成 0，照打的词照旧排第一（11-05 ne 出 呢 不出 了）。
+  cyime_fuzzy_lead_margin: 1
   # 整句规则同 26 键（tasks-chinese.gradle.kts 由 app/data/sentence_final_particles.txt、sentence_measure_words.txt
   # 生成的那几行）：每个音节留 4 个单字同音备选，合并键读音多时“已”这类字才进得了整句（woyijiancha 出 我已检查）；
   # 语气词、量词不当句首，把/被不当句末。
