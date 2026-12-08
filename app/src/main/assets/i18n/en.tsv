@@ -3328,7 +3328,7 @@ API 密钥	API key
 {0} · 各输入方式累计	{0} · totals by input method
 暂无数据	No data yet
 需先打开「新短信验证码自动复制」	Turn on “Auto-copy new SMS verification codes” first
-需先打开上面的「同步剪贴板」	Turn on “Sync clipboard” above first
+需先在「剪贴板同步」里打开同步	Turn on sync in “Clipboard sync” first
 验证码	Verification codes
 按键形状：{0}	Key shape: {0}
 拼音    你好	=
@@ -4948,3 +4948,34 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 仍然保存	Save anyway
 第 {0} 行的「{1}」重复了：第 {2} 行已经有一个。Rime 只会认其中一块，或者整份读不了。	Line {0}: “{1}” is repeated; line {2} already has one. Rime will use only one of them, or can't read the file at all.
 第 {0} 行附近格式不对：{1}	Format error near line {0}: {1}
+超出时删最早的，固定和分组的不算	Oldest go first; fixed and grouped don't count
+到期自动删，固定和分组的保留	Deleted when expired; fixed and grouped stay
+超出时删最早的图片，固定的保留	Oldest images go first; fixed ones stay
+现在存着 {0} 条未固定的文字	{0} unfixed text items saved now
+{0}，图片占 {1}	{0}; images use {1}
+同步与备份	Sync & backup
+扫码连接电脑、手机或平板	Scan to connect a computer, phone or tablet
+一条一行，图片排成一排左右滑	One item per row; images in a sideways row
+按宽度分几列，长文字多露几行	Columns by width; long text shows more lines
+排列	Layout
+列表	List
+平铺	Grid
+只改剪贴板里的字，候选和按键不变	Only clipboard text; candidates and keys stay the same
+较大	Larger
+最近图片	Recent images
+只显示复制过的图片	Only images you copied
+刚截的图不用复制，直接能贴	Paste a fresh screenshot without copying it
+截图和相册里最新的照片都直接能贴	Paste screenshots and the newest photos directly
+不显示	Off
+截图和照片	Screenshots & photos
+候选栏显示刚复制的内容	Show what you just copied in the candidate bar
+复制后打开键盘，候选栏先给出这条	After copying, the candidate bar offers it first
+隐私	Privacy
+存成 TXT、Markdown 或 JSON 文件，不含图片	Save as TXT, Markdown or JSON; no images
+正在导出…	Exporting…
+格式	Format
+选导出过的文件，已有的不会重复	Pick an exported file; nothing is added twice
+剪贴板排列	Clipboard layout
+剪贴板外观	Clipboard look
+剪贴板文字大小	Clipboard text size
+剪贴板预览	Clipboard preview

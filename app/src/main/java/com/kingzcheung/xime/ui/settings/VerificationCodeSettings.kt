@@ -22,7 +22,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kingzcheung.xime.settings.SettingsPreferences
 
 @Composable
-internal fun VerificationCodeSettings() {
+/** [inSection] false：只画两行，放进调用方自己的分组（剪贴板页的「隐私」）。 */
+internal fun VerificationCodeSettings(inSection: Boolean = true) {
     val context = LocalContext.current
     fun hasPermission() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
     var enabled by remember { mutableStateOf(SettingsPreferences.isSmsCodeEnabled(context) && hasPermission()) }
@@ -56,7 +57,7 @@ internal fun VerificationCodeSettings() {
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    VerificationCodeSettingsCard(enabled, denied, onToggle = { checked ->
+    VerificationCodeSettingsCard(enabled, denied, inSection = inSection, onToggle = { checked ->
         denied = false
         if (checked && !hasPermission()) launcher.launch(Manifest.permission.RECEIVE_SMS)
         else setEnabled(checked)
@@ -69,15 +70,23 @@ internal fun VerificationCodeSettings() {
 /** 「验证码发到其他设备」要先有验证码、先连着设备同步；缺哪个就锁住并说明。 */
 internal fun verificationCodeSendLock(smsCodeOn: Boolean, syncOn: Boolean): String? = when {
     !smsCodeOn -> "需先打开「新短信验证码自动复制」"
-    !syncOn -> "需先打开上面的「同步剪贴板」"
+    !syncOn -> "需先在「剪贴板同步」里打开同步"
     else -> null
 }
 
 @Composable
 internal fun VerificationCodeSettingsCard(enabled: Boolean, denied: Boolean,
     sendToDevices: Boolean = false, sendLock: String? = null, onSendToDevices: (Boolean) -> Unit = {},
+    inSection: Boolean = true,
     onToggle: (Boolean) -> Unit) {
-    SettingsSection(title = "验证码", content = {
+    if (inSection) SettingsSection(title = "验证码", content = {
+        VerificationCodeRows(enabled, denied, sendToDevices, sendLock, onSendToDevices, onToggle)
+    }) else VerificationCodeRows(enabled, denied, sendToDevices, sendLock, onSendToDevices, onToggle)
+}
+
+@Composable
+private fun VerificationCodeRows(enabled: Boolean, denied: Boolean, sendToDevices: Boolean, sendLock: String?,
+    onSendToDevices: (Boolean) -> Unit, onToggle: (Boolean) -> Unit) {
         Column {
             SettingsToggleItem(Icons.TwoTone.Sms, "新短信验证码自动复制",
                 "只复制新短信里的验证码，不读历史短信、不进剪贴板历史，10 分钟后删除",
@@ -88,5 +97,4 @@ internal fun VerificationCodeSettingsCard(enabled: Boolean, denied: Boolean,
                 "只发给已配对的设备，不进历史，3 分钟后清除",
                 sendToDevices && sendLock == null, onSendToDevices, lockMessage = sendLock)
         }
-    })
 }
