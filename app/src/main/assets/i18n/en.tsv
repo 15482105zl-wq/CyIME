@@ -4979,3 +4979,27 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 剪贴板外观	Clipboard look
 剪贴板文字大小	Clipboard text size
 剪贴板预览	Clipboard preview
+不透明	Opaque
+九键和笔画都生效。	Applies to 9-key and stroke.
+半透明玻璃，按键加亮边，按住时变亮	See-through glass; keys get a bright edge and light up when held
+只上方	Top only
+只下方	Bottom only
+只画右上角的小符号	Only the small top-right symbol
+只画左下角的小符号	Only the small bottom-left symbol
+右上角和左下角的小符号都画	Both small corner symbols
+弹出系统的输入法列表，换到别的输入法；语言靠点按语言键轮换	Opens the system keyboard list; tap the key to cycle languages
+弹出语言列表，选要打的语言	Opens the language list
+很强	Strongest
+很轻	Lightest
+打字时每个键的振动	Vibration for each key you type
+打开键盘时，离上次同步超过这么久就重新拉取	When the keyboard opens, pull again if the last sync is this old
+按住 {0} 秒弹出	Opens after holding {0} s
+点按振动	Tap vibration
+联想方式	Prediction mode
+语言列表	Languages
+输入法列表	Keyboards
+都显示	Both
+键上只有主字，干净；滑动照样能输入符号	Keys show only the main label; swiping still types symbols
+键上显示的角标	Corner symbols on keys
+长按出符号、连删时的振动	Vibration for long press and repeated delete
+长按振动	Long-press vibration

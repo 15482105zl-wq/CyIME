@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.RadioButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.PaddingValues
@@ -224,21 +223,12 @@ internal fun ClipboardPullIntervalSetting() {
     var seconds by remember { mutableStateOf(SettingsPreferences.getClipboardSyncPullIntervalS(context)) }
     var keepPulling by remember { mutableStateOf(SettingsPreferences.isClipboardSyncKeepPulling(context)) }
     SettingsSection(title = "自动拉取", content = {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("拉取间隔", style = MaterialTheme.typography.titleSmall)
-            Text("打开键盘时，若距上次同步已达到设定间隔，则重新获取数据", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            com.kingzcheung.xime.clipboard.sync.PULL_INTERVAL_CHOICES_S.forEach { option ->
-                Row(Modifier.fillMaxWidth().testTag("clipboard-sync-pull-interval:$option")
-                    .selectable(seconds == option, role = androidx.compose.ui.semantics.Role.RadioButton) {
-                        seconds = option
-                        SettingsPreferences.setClipboardSyncPullIntervalS(context, option)
-                    }
-                    .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = seconds == option, onClick = null)
-                    Spacer(Modifier.width(12.dp))
-                    Text("$option 秒", style = MaterialTheme.typography.titleSmall)
-                }
+        // 12-07：四档一档一行的单选改成一条分段按钮。
+        SettingsChoiceRow("拉取间隔", "打开键盘时，离上次同步超过这么久就重新拉取") {
+            SettingsSegmented(com.kingzcheung.xime.clipboard.sync.PULL_INTERVAL_CHOICES_S.toList(), seconds, { "$it 秒" },
+                "clipboard-sync-pull-interval") {
+                seconds = it
+                SettingsPreferences.setClipboardSyncPullIntervalS(context, it)
             }
         }
         SettingsToggleItem(

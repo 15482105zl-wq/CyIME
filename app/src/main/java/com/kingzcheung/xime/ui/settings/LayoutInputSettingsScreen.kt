@@ -178,10 +178,12 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                     })
                     SettingsSection(title = "九键按键", content = {
                         // 用户 11-15：很多人要去掉 0 键换大回车。默认关，原来的排法不变；说明照开关和角标设置写实际能做什么。
+                        // 12-07：原来九键、笔画各一个同名开关（笔画那个 11-17 照九键加的），两种键盘用的是同一个 0 键位置，
+                        // 合成一个，九键和笔画一起生效（各种布局默认都有，不一个一个加）。存的仍是两个值，键盘读法不变。
                         SettingsToggleItem(Icons.AutoMirrored.TwoTone.KeyboardReturn, "去掉 0 键，回车加高",
-                            t9MergeZeroSubtitle(settings.cornerSymbolInput, settings.reverseSymbolSwipe),
-                            checked = settings.t9MergeZeroIntoEnter, onCheckedChange = {
-                                settings = settings.copy(t9MergeZeroIntoEnter = it); settings.save(context)
+                            "九键和笔画都生效。" + t9MergeZeroSubtitle(settings.cornerSymbolInput, settings.reverseSymbolSwipe),
+                            checked = settings.t9MergeZeroIntoEnter || settings.strokeMergeZeroIntoEnter, onCheckedChange = {
+                                settings = settings.copy(t9MergeZeroIntoEnter = it, strokeMergeZeroIntoEnter = it); settings.save(context)
                             })
                         HorizontalDivider()
                         // 别人提、他要进 1.15.105（11-22），默认关。和「上滑取消」互锁：都用空格往上滑（见 InputGestureLocks）。
@@ -196,12 +198,7 @@ internal fun LayoutInputSettingsContent(category: LayoutInputCategory, onBack: (
                     })
                     // 用户 11-17 转来：笔画键盘的 0 键用的也是九键那个键，给它一个同款开关。默认关，原来的排法不变。
                     SettingsSection(title = "笔画按键", content = {
-                        SettingsToggleItem(Icons.AutoMirrored.TwoTone.KeyboardReturn, "笔画去掉 0 键，回车加高",
-                            strokeMergeZeroSubtitle(settings.cornerSymbolInput, settings.reverseSymbolSwipe),
-                            checked = settings.strokeMergeZeroIntoEnter, onCheckedChange = {
-                                settings = settings.copy(strokeMergeZeroIntoEnter = it); settings.save(context)
-                            })
-                        HorizontalDivider()
+                        // 「去掉 0 键，回车加高」12-07 并进上面九键那一个，笔画跟着生效。
                         StrokeGlyphPreeditToggle()
                     })
                     SettingsSection(title = "九键手势", content = {

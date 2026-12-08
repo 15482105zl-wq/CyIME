@@ -145,7 +145,8 @@ class SettingsSearchTest {
     @Test fun descriptionsSynonymsAndVoiceTypos() {
         assertEquals("触觉反馈模式", titles("触觉反馈").first())
         assertTrue("触觉反馈模式" in titles("震动"))
-        assertTrue("按键振动振幅" in titles("震动强度"))
+        assertTrue("点按振动" in titles("震动强度"))
+        assertTrue("点按振动" in titles("按键振动振幅"))
         assertTrue("空格两侧的标点" in titles("拳角"))
         assertTrue("空格两侧的标点" in titles("板角"))
         assertTrue("靠边停靠" in titles("扶窗"))
@@ -210,7 +211,7 @@ class SettingsSearchTest {
     @Test fun nearMatchesFindSettingsWithoutExactWords() {
         assertEquals("候选字大小", titles("候选字号").first())
         assertTrue("音量大小" in titles("按键声音大小"))
-        assertTrue("长按语言键弹出列表" in titles("语言键长按时间"))
+        assertTrue("长按语言键" in titles("语言键长按时间"))
         // 只沾一个字的不算：太宽的近似会把整张列表都翻出来。
         assertTrue(titles("键盘高度调节").size < 5)
     }
