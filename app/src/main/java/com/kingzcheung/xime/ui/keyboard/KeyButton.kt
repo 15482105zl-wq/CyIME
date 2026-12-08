@@ -410,7 +410,8 @@ fun SwipeableKeyButton(
     // what will be entered and commits only on release, like every other long-press choice.
     // 「长按输入」（关闭角标滑动）时和其他布局的角标一样：按满设定时长立刻输入，气泡显示它，松手消失（用户 11-08）。
     val flickLongPressLabel = (badgeText ?: swipeText ?: text).takeIf { onFlickLongPress != null }
-    val flickLongPressNow = flickLongPressLabel != null && symbolInputMode == SymbolInputMode.LONG_PRESS
+    val flickLongPressNow = flickLongPressLabel != null &&
+        (t9GlideOwnsDrag || inputPreferences.symbolInputMode == SymbolInputMode.LONG_PRESS)
     fun flickAt(index: Int): String? = flick?.getOrNull(index)
     fun flickAction(index: Int): (() -> Unit)? = flickAt(index)?.let { letter -> { onFlickLetter?.invoke(letter); Unit } }
     // 按住符号键当 Ctrl 时，另一根手指点字母发 Ctrl+字母，不打字（用户 10-24）。
@@ -442,11 +443,10 @@ fun SwipeableKeyButton(
         else letterSwipeCornerLabels(letterGroup.lowercase())
     val upCornerOff = !cornerSymbols && upSymbol != null && boundCorners.first == null
     val downCornerOff = !cornerSymbols && downSymbol != null && boundCorners.second == null
-    val cornerSwipeOff = !cornerSymbols || nonCornerSlide || inputPreferences.cursorGesture == CursorGestureMode.KEYBOARD
     val upCornerLabel = (swipeUpKeyLabel ?: swipeText).takeUnless { upCornerOff }
     val downCornerLabel = swipeDownKeyLabel.takeUnless { reserveDragForGlide && !letterGlideOwnsDrag || downCornerOff }
-    val keyOnSwipe = onSwipe.takeUnless { cornerSwipeOff && upSymbol != null }
-    val keyOnSwipeDown = onSwipeDown.takeUnless { cornerSwipeOff && (downSymbol != null || flick != null) }
+    val keyOnSwipe = onSwipe.takeUnless { !cornerSymbols && upSymbol != null }
+    val keyOnSwipeDown = onSwipeDown.takeUnless { !cornerSymbols && downSymbol != null }
     // 角标提示关着时键上不画角标，滑动时照样提示要输入的符号（用户 11-14：长按有提示，上下滑没有）。
     val upHint = swipeText?.takeIf { it.isNotEmpty() } ?: upSymbol?.takeIf { keyOnSwipe != null }
     val downHint = swipeDownText?.takeIf { it.isNotEmpty() } ?: downSymbol?.takeIf { keyOnSwipeDown != null }
@@ -554,14 +554,27 @@ fun SwipeableKeyButton(
         onLongPressFeedback = { view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) },
     ).let { actions ->
         // 「上下滑输入符号」关着：长按也不出角标（「长按输入」、滑行时的两格角标、底排标点长按都不加）。
-        if (!cornerSymbols) actions
+        val singleLetterCornerMenu = letterGlideOwnsDrag ||
+            (inputPreferences.strokeAssistSlideActive && letterGroup?.singleOrNull()?.lowercaseChar()?.let { it in 'a'..'z' } == true)
+        val adapted = if (!cornerSymbols) actions
         else if (longPressMenuFirst && !longPressItems.isNullOrEmpty()) actions
-        // 26 键滑行开着时字母键的滑动给了滑行：长按弹出上下两个角标，挪过去松手选（设置页锁在「长按输入」）。
-        else if (letterGlideOwnsDrag || (nonCornerSlide && !symbolInputDownText.isNullOrBlank()))
+        // 26 键滑行/笔画辅助开着时单字母键的滑动给了该功能：长按弹出上下两个角标，挪过去松手选（设置页锁在「长按输入」）。
+        else if (singleLetterCornerMenu)
             actions.withGlideCornerMenu(symbolInputText, symbolInputDownText, inputPreferences.symbolLongPressMs)
         // 底排标点固定上滑（空格两侧标点、数字键盘点键）：角标滑动开启时上滑和长按都输入角标；其他滑动功能开启时只留长按。
         else actions.withSymbolInput(if (keepSymbolSwipeOnLongPress && !nonCornerSlide) SymbolInputMode.LONG_PRESS else symbolInputMode,
             symbolInputText, keepSymbolSwipeOnLongPress && !nonCornerSlide, inputPreferences.symbolLongPressMs)
+        // 非「角标符号」滑动功能开启时，长按已从 onUp/onDown 取走回调，剩下的上下角标滑动一律清零，保持同一时间只有一种滑动功能。
+        if (nonCornerSlide) adapted.copy(
+            onUp = if (upSymbol != null) null else adapted.onUp,
+            onDown = if (downSymbol != null) null else adapted.onDown,
+            upText = if (upSymbol != null) null else adapted.upText,
+            downText = if (downSymbol != null) null else adapted.downText,
+            upPreviewText = if (upSymbol != null) null else adapted.upPreviewText,
+            downPreviewText = if (downSymbol != null) null else adapted.downPreviewText,
+            blockUpSwipe = adapted.blockUpSwipe || upSymbol != null,
+            blockDownSwipe = adapted.blockDownSwipe || downSymbol != null,
+        ) else adapted
     }.let {
         if (followSymbolSwipeDirection) it.withSymbolSwipeDirection(inputPreferences.reverseSymbolSwipe) else it
     }

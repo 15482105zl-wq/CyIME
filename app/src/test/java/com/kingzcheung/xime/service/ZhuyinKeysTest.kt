@@ -209,7 +209,7 @@ class ZhuyinKeysTest {
 
     /** 对齐排列（#271/#272）：四排都是 10 个注音键，同一列上下是大千同一竖排（ㄅㄆㄇㄈ…ㄢㄣㄤㄥ），ㄦ 挪去底排。 */
     @Test fun alignedRowsAreTenColumnsOfTheSameDachenColumns() {
-        val rows = Regex("""(?s)\n  zhuyin:.*?rows:\n((?:\s+- \[.*\]\n){4})""").find(repoFile("src/main/assets/xime.yaml").readText())!!
+        val rows = Regex("""(?s)\r?\n  zhuyin:.*?rows:\r?\n((?:[ \t]+- \[[^\]]*\]\r?\n){4})""").find(repoFile("src/main/assets/xime.yaml").readText())!!
             .groupValues[1].lines().filter { it.isNotBlank() }
             .map { line -> line.substringAfter("[").substringBefore("]").split(",").map { it.trim() } }
         assertEquals(11, rows[0].size)

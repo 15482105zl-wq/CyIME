@@ -81,7 +81,7 @@ class CornerVisibilitySettingsTest {
         for (w in listOf(320, 400)) for (isDark in listOf(true, false)) {
             rule.runOnIdle { width = w; dark = isDark }
             rule.waitForIdle()
-            rule.onNodeWithTag("corner-hints").assertIsDisplayed()
+            rule.onNodeWithTag("corner-hints").performScrollTo().assertIsDisplayed()
             val layouts = mutableListOf<TextLayoutResult>()
             rule.onNodeWithText("A á", useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
