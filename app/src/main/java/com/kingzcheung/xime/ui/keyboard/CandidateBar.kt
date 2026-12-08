@@ -312,8 +312,8 @@ fun CandidateBar(
         ?: glassNormalized.backgroundOpacity
     // 浅色页亲手调过背景不透明度时，工具栏跟着键盘底色走，不再单独补厚（用户反馈 11-03）。
     val stripBoost = if (glassEnabled && !glass.lightPanelCustom) glassStripBoostAlpha(panelOpacity, glassNormalized.keyOpacity) else 0f
-    val stripGlass = if (stripBoost > 0f)
-        glass.copy(backgroundOpacity = maxOf(panelOpacity, glassNormalized.keyOpacity)) else glass
+    val stripOpacity = frostedCandidateStripOpacity(glass, panelOpacity)
+    val stripGlass = if (stripBoost > 0f) glass.copy(backgroundOpacity = stripOpacity) else glass
     val textSurface = remember(stripGlass, themeSurface, themeKey, shadowRadius, visuals.textColor, visuals.selectedTextColor, visuals.accentColor) {
         if (glassEnabled) resolveFrostedTextSurface(themeSurface, visuals.textColor,
             visuals.selectedTextColor, visuals.accentColor, stripGlass, themeKey, shadowRadius) else null
@@ -1911,6 +1911,17 @@ internal fun glassStripBoostAlpha(panelOpacity: Float, keyOpacity: Float): Float
     return (1f - (1f - key) / (1f - panel)).coerceIn(0f, 1f)
 }
 
+/** 磨砂模式下候选栏实际呈现的底色不透明度：小标签/方块与候选栏紧贴一体，必须用同一有效不透明度避免连接处深浅断层。 */
+internal fun frostedCandidateStripOpacity(
+    glass: com.kingzcheung.xime.settings.FrostedGlassConfig,
+    sharedBackdropOpacity: Float? = null,
+): Float {
+    val normalized = glass.normalized()
+    val rawPanel = sharedBackdropOpacity?.takeIf { it.isFinite() } ?: normalized.backgroundOpacity
+    val panel = rawPanel.coerceIn(0f, 1f)
+    return if (glass.enabled && !glass.lightPanelCustom) maxOf(panel, normalized.keyOpacity) else panel
+}
+
 /**
  * 给候选栏这一条补底色：画的是键盘同一张玻璃底图（同一窗口坐标），只是再叠 [alpha]，
  * 所以纯色、渐变、图片主题都还是原来的样子，只是不再透出后面的应用。「柔化顶部边缘」照样渐隐。
@@ -2090,8 +2101,19 @@ private fun PreeditTab(text: androidx.compose.ui.text.AnnotatedString, textColor
     // 键盘上的标签不描边（11-28 他：「键盘都没有白色边框你凭什么给他加白色边框」）；
     // 设置里的图例照旧描边分出三种形状（11-21「有什么区别?」）。
     val glass = LocalKeyboardInputPreferences.current.frostedGlass.normalized()
-    if (floatingPreeditBlurBehind(glass)) PreeditBubbleBlur(tabBounds.value, glass.blurRadiusDp,
-        if (strip) cardCornerPx else if (block) 0f else 8f * platformDensity, hidden)
+    if (floatingPreeditBlurBehind(glass)) {
+        val baseCornerPx = if (strip) cardCornerPx else if (block) 0f else 8f * platformDensity
+        val startPx = if (strip || !left) baseCornerPx else 0f
+        val endPx = if (strip || !right) baseCornerPx else 0f
+        val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl
+        val topLeftPx = if (isRtl) endPx else startPx
+        val topRightPx = if (isRtl) startPx else endPx
+        // 底边紧贴候选栏，下两角必须为 0f 直角，与候选栏顶边无缝拼接不留未模糊圆角缺口。
+        PreeditBubbleBlur(
+            tabBounds.value, glass.blurRadiusDp, baseCornerPx, hidden,
+            cornerRadiiPx = floatArrayOf(topLeftPx, topLeftPx, topRightPx, topRightPx, 0f, 0f, 0f, 0f),
+        )
+    }
     val sizeSp = (if (block) 18f else PREEDIT_TAB_TEXT_SP) * LocalCandidateSizeFactor.current
     val size = sizeSp.sp
     val height = if (block) PREEDIT_BLOCK_HEIGHT else PREEDIT_TAB_HEIGHT
@@ -2213,12 +2235,15 @@ internal fun PreeditTabCornerFill(radius: androidx.compose.ui.unit.Dp, color: Co
  */
 internal val PreeditPopupBoundsKey = androidx.compose.ui.semantics.SemanticsPropertyKey<IntRect>("PreeditPopupBounds")
 
-/** 小签的底色：键盘面板的底色、不透明，看上去是键盘往上长出来的一块；开玻璃时和气泡一样半透明并垫模糊。 */
+/** 小签的底色：键盘面板的底色、不透明，看上去是键盘往上长出来的一块；开玻璃时与候选栏条带同色同不透明度，连接处无深浅割裂。 */
 @Composable
 internal fun preeditTabColor(fallbackSurface: Color): Color {
-    val surface = com.kingzcheung.xime.ui.theme.LocalMaterialPalette.current?.surface ?: fallbackSurface
+    val root = LocalView.current.rootView
+    val shared = com.kingzcheung.xime.ui.theme.LocalSharedKeyboardBackdrop.current?.takeIf { it.windowRoot === root }
+    val surface = (shared?.fallback ?: com.kingzcheung.xime.ui.theme.LocalMaterialPalette.current?.surface ?: fallbackSurface)
+        .copy(alpha = 1f)
     val glass = LocalKeyboardInputPreferences.current.frostedGlass
-    return if (glass.enabled) floatingPreeditColor(surface, Color.Unspecified)
+    return if (glass.enabled) surface.copy(alpha = frostedCandidateStripOpacity(glass, shared?.opacity))
         else preeditBubbleColor(surface, Color.Unspecified, blurBehind = false)
 }
 
@@ -2318,24 +2343,62 @@ internal fun floatingPreeditColor(surface: Color, key: Color): Color {
  */
 internal fun preeditBubbleBlurAlpha(hidden: Boolean): Float = if (hidden) 0f else 1f
 
+/**
+ * Compose [Popup] 的 [PopupPositionProvider] 传入的 `anchorBounds` 是屏幕绝对坐标（含状态栏高度），
+ * 而 [com.kingzcheung.xime.service.ImeGlassBlurWindow] 去掉了 `FLAG_LAYOUT_IN_SCREEN`，使用宿主输入法窗口内坐标。
+ * 必须减去 `rootView.getLocationOnScreen` 的原点，否则拼音条模糊窗会向下偏移一个状态栏高度压进候选栏。
+ */
+internal fun popupScreenToWindowRect(screenBounds: IntRect, rootOnScreenX: Int, rootOnScreenY: Int): android.graphics.Rect =
+    android.graphics.Rect(
+        screenBounds.left - rootOnScreenX,
+        screenBounds.top - rootOnScreenY,
+        screenBounds.right - rootOnScreenX,
+        screenBounds.bottom - rootOnScreenY,
+    )
+
+internal fun popupScreenAnchorOrigin(rootOnScreenX: Int, rootOnScreenY: Int): IntOffset =
+    IntOffset(-rootOnScreenX, -rootOnScreenY)
+
 /** 拼音气泡下面的实时模糊：和键盘卡片的玻璃同一种子窗口，放在输入法窗口下面，只模糊气泡那一块应用画面。 */
 @Composable
-internal fun PreeditBubbleBlur(region: IntRect?, blurRadiusDp: Float, cornerRadiusPx: Float, hidden: Boolean = false) {
+internal fun PreeditBubbleBlur(
+    region: IntRect?,
+    blurRadiusDp: Float,
+    cornerRadiusPx: Float,
+    hidden: Boolean = false,
+    cornerRadiiPx: FloatArray? = null,
+) {
     val view = LocalView.current
+    val rootView = view.rootView
     val context = LocalContext.current
     // 模糊半径按屏幕真实密度算，和键盘卡片那块一样；候选栏放大只放大气泡，不改模糊强度。
     val radiusPx = (blurRadiusDp * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
-    val blur = remember(view) {
-        com.kingzcheung.xime.service.ImeGlassBlurWindow(context, "preedit-bubble") { view.rootView }
+    val blur = remember(rootView) {
+        com.kingzcheung.xime.service.ImeGlassBlurWindow(
+            context,
+            "preedit-bubble",
+            anchorOrigin = {
+                if (!rootView.isAttachedToWindow) null else {
+                    val loc = IntArray(2)
+                    rootView.getLocationOnScreen(loc)
+                    popupScreenAnchorOrigin(loc[0], loc[1])
+                }
+            },
+        ) { rootView }
     }
     DisposableEffect(blur) {
         blur.setVisible(true)
         onDispose { blur.dispose() }
     }
     SideEffect {
+        val loc = IntArray(2)
+        val attached = rootView.isAttachedToWindow
+        if (attached) rootView.getLocationOnScreen(loc)
+        val windowRect = region?.let { popupScreenToWindowRect(it, if (attached) loc[0] else 0, if (attached) loc[1] else 0) }
+        val measuredAt = if (attached && windowRect != null) popupScreenAnchorOrigin(loc[0], loc[1]) else null
         blur.setOpacity(preeditBubbleBlurAlpha(hidden))
-        blur.configure(true, radiusPx, cornerRadiusPx)
-        blur.setRegion(region?.let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) })
+        blur.configure(true, radiusPx, cornerRadiusPx, cornerRadiiPx)
+        blur.setRegion(windowRect, measuredAt)
     }
 }
 

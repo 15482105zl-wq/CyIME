@@ -603,6 +603,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     private val glassSurfaceBounds = mutableMapOf<String, android.graphics.Rect>()
     /** Where [keyboardContainer] sat in the IME window when each of [glassSurfaceBounds] was measured. */
     private val glassSurfaceOrigins = mutableMapOf<String, androidx.compose.ui.unit.IntOffset>()
+    private val glassSurfaceCornerRadii = mutableMapOf<String, FloatArray>()
     internal val editorInputPolicy = EditorSessionInputPolicy()
     private var glassConfig = com.kingzcheung.xime.settings.FrostedGlassConfig()
     private var glassWindowVisible = false
@@ -629,13 +630,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
      * [measuredAt] is [glassAnchorOrigin] when [bounds] was measured (now, for a fresh report).
      */
     private fun updateGlassSurface(name: String, bounds: android.graphics.Rect?,
-        measuredAt: androidx.compose.ui.unit.IntOffset? = glassAnchorOrigin()) {
+        measuredAt: androidx.compose.ui.unit.IntOffset? = glassAnchorOrigin(),
+        cornerRadiiPx: FloatArray? = null) {
         if (bounds == null || bounds.isEmpty) {
             glassSurfaceBounds.remove(name)
             glassSurfaceOrigins.remove(name)
+            glassSurfaceCornerRadii.remove(name)
         } else {
             glassSurfaceBounds[name] = android.graphics.Rect(bounds)
             if (measuredAt == null) glassSurfaceOrigins.remove(name) else glassSurfaceOrigins[name] = measuredAt
+            if (cornerRadiiPx == null) glassSurfaceCornerRadii.remove(name) else glassSurfaceCornerRadii[name] = cornerRadiiPx
         }
         val surface = glassBlurWindows[name] ?: if (glassConfig.enabled && bounds != null) {
             ImeGlassBlurWindow(this, name, anchorOrigin = { glassAnchorOrigin() }) { window.window?.decorView }
@@ -646,7 +650,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         val squareTop = !uiState.value.isFloatingMode && !SettingsPreferences.roundedKeyboardTop(this)
         surface.configure(glassConfig.enabled, (glassConfig.blurRadiusDp * density).roundToInt(),
             if (name == "navigation" || squareTop && name.startsWith("keyboard")) 0f
-            else 16f * density)
+            else 16f * density,
+            cornerRadiiPx)
         surface.setOpacity(glassOpacity * (glassAlphaScale[name] ?: 1f))
         surface.setRegion(glassSurfaceBounds[name], glassSurfaceOrigins[name])
         surface.setVisible(glassWindowVisible)
@@ -707,31 +712,47 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         val origin = if (handwriting) handwritingGlassControlsOrigin else keyboardGlassCardOrigin
         val hole = card?.let { splitKeyboardGap.hole(it.bottom.toFloat()) }
         if (card == null || hole == null) {
-            updateTopGlass(card, origin)
+            updateTopGlass(card, origin, splitJoinedBottom = false)
             updateGlassSurface("keyboard-left", null)
             updateGlassSurface("keyboard-right", null)
             return
         }
         val top = hole.top.roundToInt().coerceIn(card.top, card.bottom)
-        // 两半向上压住工具栏那块的圆角，拼接处不露缺口。
-        val halfTop = (top - (16f * resources.displayMetrics.density).roundToInt()).coerceAtLeast(card.top)
-        updateTopGlass(android.graphics.Rect(card.left, card.top, card.right, top), origin)
-        updateGlassSurface("keyboard-left", android.graphics.Rect(card.left, halfTop, hole.left.roundToInt(), card.bottom), origin)
-        updateGlassSurface("keyboard-right", android.graphics.Rect(hole.right.roundToInt(), halfTop, card.right, card.bottom), origin)
+        val hasTopStrip = top > card.top
+        val density = resources.displayMetrics.density
+        val squareTop = !uiState.value.isFloatingMode && !SettingsPreferences.roundedKeyboardTop(this)
+        val squareBottom = !uiState.value.isFloatingMode && !SettingsPreferences.roundedKeyboardBottom(this)
+        val (innerTopR, innerBottomR) = splitKeyboardGap.cutoutCornerRadii(card.bottom.toFloat()) ?: (0f to 0f)
+        val outerTopR = if (hasTopStrip || squareTop) 0f else 16f * density
+        val outerBottomR = if (squareBottom) 0f else 16f * density
+        // 顶条底边与左右两半外侧顶角改为 0 圆角无重叠严丝合缝相接，不再向上重叠 16dp 造成整行拼音与候选栏间二次模糊亮带。
+        updateTopGlass(if (hasTopStrip) android.graphics.Rect(card.left, card.top, card.right, top) else null,
+            origin, splitJoinedBottom = true)
+        updateGlassSurface("keyboard-left", android.graphics.Rect(card.left, top, hole.left.roundToInt(), card.bottom),
+            origin, floatArrayOf(outerTopR, outerTopR, innerTopR, innerTopR, innerBottomR, innerBottomR, outerBottomR, outerBottomR))
+        updateGlassSurface("keyboard-right", android.graphics.Rect(hole.right.roundToInt(), top, card.right, card.bottom),
+            origin, floatArrayOf(innerTopR, innerTopR, outerTopR, outerTopR, outerBottomR, outerBottomR, innerBottomR, innerBottomR))
     }
 
     /**
      * 卡片最上面那块模糊。「柔化顶部边缘」开着时上沿 16dp 切成几条细窗口，透明度一级级升到满，
      * 那块整的从这段下面开始；Compose 里的玻璃底色按同一段渐隐（GlassTopFeather.kt）。
      */
-    private fun updateTopGlass(rect: android.graphics.Rect?, origin: androidx.compose.ui.unit.IntOffset?) {
-        val featherPx = (com.kingzcheung.xime.ui.theme.GLASS_TOP_FEATHER_HEIGHT.value * resources.displayMetrics.density).roundToInt()
+    private fun updateTopGlass(rect: android.graphics.Rect?, origin: androidx.compose.ui.unit.IntOffset?,
+        splitJoinedBottom: Boolean = false) {
+        val density = resources.displayMetrics.density
+        val featherPx = (com.kingzcheung.xime.ui.theme.GLASS_TOP_FEATHER_HEIGHT.value * density).roundToInt()
         // 拖着悬浮窗时先收起渐隐细条（6 个模糊小窗口），只挪整块那一个；停稳后放回（见 floatingWindowMoving）。
         val bands = if (glassTopFeatherOn && rect != null && !floatingWindowMoving) com.kingzcheung.xime.ui.theme.glassTopFeatherBands(
             rect.left, rect.top, rect.right, rect.bottom, featherPx) else emptyList()
         glassTopFeatherTop.value = if (bands.isEmpty()) null else rect!!.top.toFloat()
+        val topRadii = if (splitJoinedBottom && rect != null) {
+            val topR = if (bands.isEmpty() && (uiState.value.isFloatingMode || SettingsPreferences.roundedKeyboardTop(this)))
+                16f * density else 0f
+            floatArrayOf(topR, topR, topR, topR, 0f, 0f, 0f, 0f)
+        } else null
         updateGlassSurface("keyboard", if (bands.isEmpty()) rect
-            else android.graphics.Rect(rect!!.left, rect.top + featherPx, rect.right, rect.bottom), origin)
+            else android.graphics.Rect(rect!!.left, rect.top + featherPx, rect.right, rect.bottom), origin, topRadii)
         for (i in 0 until com.kingzcheung.xime.ui.theme.GLASS_TOP_FEATHER_STEPS) {
             val name = "keyboard-edge-$i"
             val band = bands.getOrNull(i)
@@ -769,11 +790,12 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             glassSurfaceMode = mode
             glassSurfaceBounds.clear()
             glassSurfaceOrigins.clear()
+            glassSurfaceCornerRadii.clear()
             glassBlurWindows.values.forEach { it.setRegion(null) }
         }
         glassConfig = config.normalized()
         (glassSurfaceBounds.keys + glassBlurWindows.keys).toSet().forEach { name ->
-            updateGlassSurface(name, glassSurfaceBounds[name], glassSurfaceOrigins[name])
+            updateGlassSurface(name, glassSurfaceBounds[name], glassSurfaceOrigins[name], glassSurfaceCornerRadii[name])
         }
     }
     /** 当前输入框是否受限（密码/终端/NO_SUGGESTIONS，见 EditorInfoClassifier）。

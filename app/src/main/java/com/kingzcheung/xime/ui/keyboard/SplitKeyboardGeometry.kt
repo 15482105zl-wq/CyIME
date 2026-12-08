@@ -382,10 +382,15 @@ internal class SplitKeyboardGap {
      * 要清掉的形状（窗口坐标）：中缝矩形，加上两半靠中缝四个角圆角外的那一小块。
      * 没有圆角时就是 [hole] 本身。触摸区仍按 [hole] 的矩形让出，角上那几个像素不影响按键。
      */
+    fun cutoutCornerRadii(bottom: Float): Pair<Float, Float>? {
+        val hole = hole(bottom) ?: return null
+        return SplitKeyboardGeometry.innerCornerRadii(cornerRadius, cornerTop, cornerBottom,
+            reachesTop = !barTop.isNaN(), holeHeight = hole.height)
+    }
+
     fun cutout(bottom: Float): Path? {
         val hole = hole(bottom) ?: return null
-        val (rt, rb) = SplitKeyboardGeometry.innerCornerRadii(cornerRadius, cornerTop, cornerBottom,
-            reachesTop = !barTop.isNaN(), holeHeight = hole.height)
+        val (rt, rb) = cutoutCornerRadii(bottom) ?: (0f to 0f)
         return Path().apply {
             val l = hole.left; val r = hole.right; val t = hole.top; val b = hole.bottom
             moveTo(l - rt, t)
