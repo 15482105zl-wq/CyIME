@@ -324,7 +324,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("游戏直通", hardware, SettingsRoutes.HardwareKeyboard, "游戏 打游戏 玩游戏 wasd 按键被吞 收不到 不弹键盘 蓝牙键盘 otg 外接键盘 实体键盘"),
         SettingsSearchEntry("按应用直通", hardware, SettingsRoutes.HardwareKeyboard, "直通 应用 远程桌面 投屏 模拟器 方向键 按键被吞 实体键盘"),
         // 外观 › 主题与外观
-        SettingsSearchEntry("显示模式", theme, SettingsRoutes.Theme, "深色 浅色 跟随系统 夜间 暗色 黑色 白色 明暗 日间"),
+        SettingsSearchEntry("显示模式", theme, SettingsRoutes.Theme, "深色 浅色 跟随系统 夜间 暗色 黑色 白色 明暗 日间 深色模式 浅色模式 暗黑模式 夜间模式 dark mode light mode"),
         // 12-07：「液态玻璃」开关并进「玻璃效果」三选一（不透明 / 玻璃 / 液态玻璃）。
         SettingsSearchEntry("玻璃效果", theme, SettingsRoutes.Theme, "玻璃 毛玻璃 透明 材质 磨砂 不透明 液态玻璃 液态 液体 高光 亮边 反光 iOS 苹果 Liquid Glass", section = "材质效果"),
         SettingsSearchEntry("透明度与模糊", theme, SettingsRoutes.Theme, "透明度 模糊 模糊强度 背景不透明度 按键不透明度 玻璃", section = "材质效果"),

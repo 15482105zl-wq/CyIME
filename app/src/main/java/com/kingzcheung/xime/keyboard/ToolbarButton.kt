@@ -19,6 +19,7 @@ import androidx.compose.material.icons.twotone.Subtitles
 import androidx.compose.material.icons.twotone.VolumeUp
 import androidx.compose.material.icons.twotone.PictureInPictureAlt
 import androidx.compose.material.icons.twotone.BlurOn
+import androidx.compose.material.icons.twotone.DarkMode
 import androidx.compose.material.icons.twotone.VisibilityOff
 import androidx.compose.material.icons.twotone.WidthFull
 import androidx.compose.material.icons.twotone.Padding
@@ -74,6 +75,11 @@ enum class ToolbarButton(
     // 常用语（11-29 群友：要像讯飞那样工具栏一点就是自己收藏的内容）：打开剪贴板，直接在排在最前的分组上。
     // 不另存一套：常用语就是剪贴板分组里的记录，清空剪贴板时分组的不删。不在默认工具栏，「排列」里可加。
     PHRASES("phrases", "常用语", Icons.TwoTone.Bookmarks),
+    // 深色模式（用户 12-08：免得每次都进设置里找）：点一下在深色、浅色之间换，存的是「显示模式」同一项（dark_mode）。
+    // 开关类：开着＝现在是深色。图标随状态换：深色是月亮，浅色是太阳（ToolbarButtonIcon）。
+    // 「跟随系统」时也按现在实际的明暗显示，点一下改成固定的另一种；长按进「显示模式」可改回跟随系统。
+    // 所有布局都有，不看布局。
+    DAY_NIGHT("day_night", "深色模式", Icons.TwoTone.DarkMode),
     ARRANGE("arrange", "排列", Icons.TwoTone.Padding);
 
     companion object {
@@ -86,7 +92,7 @@ enum class ToolbarButton(
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
         val LAYOUT_GESTURES = listOf(GLIDE, T9_FLICK, FOURTEEN_SWIPE, KANA_HINTS, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
-        val TOGGLES = setOf(SOUND, FLOATING, GLASS, INCOGNITO, FULL_SHAPE, TRADITIONAL) + LAYOUT_GESTURES
+        val TOGGLES = setOf(SOUND, FLOATING, GLASS, DAY_NIGHT, INCOGNITO, FULL_SHAPE, TRADITIONAL) + LAYOUT_GESTURES
 
         val CUSTOMIZABLE = entries.toList()
 

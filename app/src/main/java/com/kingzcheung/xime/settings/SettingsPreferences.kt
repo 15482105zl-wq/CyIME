@@ -372,6 +372,9 @@ object SettingsPreferences {
         com.kingzcheung.xime.keyboard.ToolbarButton.LAYOUT_GESTURES.forEach {
             insertMenuItemOnce(context, toolbar, it.id, "quick_actions_${it.id}_inserted")
         }
+        // 深色模式（12-08）：已保存过的菜单也放进去一次，紧跟玻璃；之后拿掉就不再放回。
+        insertMenuItemOnce(context, toolbar, com.kingzcheung.xime.keyboard.ToolbarButton.DAY_NIGHT.id,
+            "quick_actions_day_night_inserted", com.kingzcheung.xime.keyboard.ToolbarButton.GLASS.id)
         val raw = getPrefs(context).getString(KEY_MENU_BUTTONS, null)
         val menu = raw?.split(",")?.filter { it.isNotEmpty() }
             ?: com.kingzcheung.xime.keyboard.QuickActionLayout.defaultMenu(toolbar)

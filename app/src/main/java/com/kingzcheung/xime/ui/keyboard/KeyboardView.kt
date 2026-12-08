@@ -1266,6 +1266,10 @@ fun KeyboardView(
                         val glass = com.kingzcheung.xime.settings.FrostedGlassPreferences.read(quickContext)
                         com.kingzcheung.xime.settings.FrostedGlassPreferences.save(quickContext, glass.copy(enabled = !glass.enabled))
                     })
+                    // 深色模式：现在是深色就换成浅色，反之亦然；跟随系统时改成固定的另一种（service.toggleDarkMode）。
+                    // 设置页里的键盘预览没有服务回调，直接改同一项设置。
+                    ToolbarButton.DAY_NIGHT -> callbacks.onToggleDarkMode
+                        ?: ({ SettingsPreferences.setDarkMode(quickContext, if (state.isDarkTheme) 0 else 1) })
                     ToolbarButton.INCOGNITO -> ({
                         if (quickToggles.incognito) SettingsPreferences.setIncognito(quickContext, false)
                         else incognitoConfirm = true
@@ -1355,6 +1359,7 @@ fun KeyboardView(
                 ToolbarButton.SOUND -> quickToggles.sound || quickToggles.vibration
                 ToolbarButton.FLOATING -> state.isFloatingMode
                 ToolbarButton.GLASS -> inputPreferences.frostedGlass.enabled
+                ToolbarButton.DAY_NIGHT -> state.isDarkTheme
                 ToolbarButton.INCOGNITO -> quickToggles.incognito
                 in ToolbarButton.LAYOUT_GESTURES -> item.button.gestureOn(inputPreferences, chineseGlideMenu, nineGlideMenu)
                 ToolbarButton.FULL_SHAPE -> widthSwitch?.let { it.states.getOrNull(it.currentIndex) == "全角" } == true
@@ -3026,6 +3031,7 @@ fun KeyboardView(
                         bottomRowEnabled = com.kingzcheung.xime.settings.SettingsPreferences.isBottomRowEnabled(LocalContext.current),
                         // 排列页只列当前键盘工具栏／菜单里真会出现的入口，与菜单一致。
                         isShown = { quickAction(it) != null },
+                        isActive = { quickAction(it)?.active == true },
                         pluginButtons = state.toolbarPluginButtons,
                         keyTextColor = keyTextColor,
                         backgroundColor = keyboardBgColor,
