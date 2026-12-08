@@ -1707,7 +1707,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 return
             }
             val plugin = selected.second
-            clipboardSyncBridge = ClipboardSyncBridge(
+            val bridge = ClipboardSyncBridge(
                 this,
                 clipboardManager,
                 plugin,
@@ -1718,11 +1718,13 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 pullIntervalMs = SettingsPreferences.getClipboardSyncPullIntervalS(this) * 1_000L,
                 keepPulling = SettingsPreferences.isClipboardSyncKeepPulling(this),
             )
-            clipboardSyncBridge?.start()
+            // 启动到一半出错时不留下半开的同步：以前它留在这里，看着开着却不收不发，之后也不会再重建。
+            try { bridge.start() } catch (e: Exception) { bridge.release(); throw e }
+            clipboardSyncBridge = bridge
             // 电脑同步只在键盘显示时找电脑、查连接：键盘正显示时下一行立刻连上，收起时不在后台跑。
-            clipboardSyncBridge?.setKeyboardVisible(isInputViewShown)
+            bridge.setKeyboardVisible(isInputViewShown)
             uiState.value = uiState.value.copy(clipboardSyncEnabled = true)
-            Log.d(TAG, "Clipboard sync started: ${selected.first}")
+            FileLogger.w(TAG, "Clipboard sync started: ${selected.first}")
         } catch (e: Exception) {
             FileLogger.e(TAG, "Failed to start clipboard sync", e)
         }
