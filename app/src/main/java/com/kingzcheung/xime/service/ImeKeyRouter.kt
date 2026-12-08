@@ -48,9 +48,13 @@ internal fun isUnicodeCodeInput(input: String) =
 /** 打了数字的 Unicode 码（U2、U26a）：只打字母的 Uber、Ubad 不算，照旧是英文。 */
 internal fun isUnicodeCodeWithDigit(input: String) = isUnicodeCodeInput(input) && input.any { it in '0'..'9' }
 
-/** 首键要等抬手时读取光标前的上文。空编码时先算的结果会被 processQueuedLetterKeyAndGetResult 撤销。 */
+/**
+ * 首键（空编码）也先算（12-08）：按下时读一遍光标前的上文一起送进引擎，抬手时照常再读一遍，
+ * 两次对不上 processQueuedLetterKeyAndGetResult 就撤掉重算。U 开头是 Unicode 码，不先算。
+ */
 internal fun CandidateState.canSpeculateLetterKey(): Boolean =
-    inputText.isNotEmpty() && inputText[0] != 'U' && pendingEnglishText.isEmpty() && !hasPrevPage && candidateFocus == null
+    (inputText.isNotEmpty() || preeditText.isEmpty() && candidates.isEmpty()) &&
+        inputText.firstOrNull() != 'U' && pendingEnglishText.isEmpty() && !hasPrevPage && candidateFocus == null
 
 internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     // Tag only the queued keys from one glide; ordinary typing still publishes every result.
@@ -1578,6 +1582,8 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
             englishAutoSpace.isArmed || service.t9PartialSegments.isNotEmpty()) return
         if (profile.scheme != com.kingzcheung.xime.settings.InputScheme.PINYIN &&
             profile.scheme != com.kingzcheung.xime.settings.InputScheme.DOUBLE_PINYIN) return
+        if (profile.language != com.kingzcheung.xime.settings.InputLanguage.CHINESE) return
+        if (profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.T9) return speculateT9DigitDown(key)
         val merged = profile.layout.kind == com.kingzcheung.xime.settings.LayoutKind.MERGED
         if (!merged && profile.layout.kind != com.kingzcheung.xime.settings.LayoutKind.ALPHABETIC) return
         // 14 键的合并键（qw、er……）照抬手时一样按组的第一个字母取码；单字母键（l、m）和 26 键一样。
@@ -1601,7 +1607,38 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
                 if (!service.inputReadiness.accepts(admission) || hasPendingCandidateCommit ||
                     service.uiState.value.currentSchemaId != schemaId) return@spec
                 val code = if (group) service.rimeEngine.mergedLetterKeyCode(letter) else letter.code
-                service.rimeEngine.speculateKey(code, schemaId, neighbors)
+                // 首键的上文：和抬手时 routeKeyPress 读 letterContext 同一条件、同一读法（在锁外读）。
+                val context = if (service.candidateState.value.inputText.isEmpty() &&
+                    service.t9PartialSegments.isEmpty() && !service.isSecretEditor())
+                    runCatching { service.currentInputConnection?.getTextBeforeCursor(16, 0)?.toString() }.getOrNull()
+                else null
+                service.rimeEngine.speculateKey(code, schemaId, neighbors, context)
+            }
+        }
+    }
+
+    /**
+     * 九键数字键按下（12-08）：同字母键，先把数字送进引擎算好，抬手时 [com.kingzcheung.xime.rime.T9InputController.onDigitPressed]
+     * 照常排队，到送引擎那一步直接取（[com.kingzcheung.xime.rime.RimeEngine.processQueuedT9KeyAndGetResult]）。
+     * 1（分词/空闲上屏）不先算；选过音节、拂动固定过字母、有待撤的右选时原生层不先算。
+     */
+    private fun speculateT9DigitDown(key: String) {
+        if (key.length != 1 || key[0] !in '2'..'9') return
+        if (service.keyboardViewModel.keyboardState.value !is KeyboardLayoutState.Chinese) return
+        if (service.keyboardCallbacks?.onPreeditKeyInput != null) return
+        if (!service.candidateState.value.canSpeculateLetterKey() || service.hasInlinePinyinCaretInside()) return
+        val admission = service.inputReadiness.ticket() ?: return
+        val schemaId = service.uiState.value.currentSchemaId
+        commandOwner(admission).runInline {
+            service.inputCommands.submit(InputCommandOwner.requireOwner().context(), kind = "key_spec") spec@{
+                InputCommandOwner.requireOwner().requireCurrent(service.inputReadiness, service.uiState.value.inputSessionId)
+                if (!service.inputReadiness.accepts(admission) || hasPendingCandidateCommit ||
+                    service.uiState.value.currentSchemaId != schemaId) return@spec
+                // 上文：和抬手时九键 onDigitPressed 读的同一条件（ImeKeyboardCallbacks 的 t9LeftContext）。
+                val context = if (service.candidateState.value.inputText.isNotEmpty() ||
+                    service.t9PartialSegments.isNotEmpty() || service.isSecretEditor()) null
+                else runCatching { service.currentInputConnection?.getTextBeforeCursor(16, 0)?.toString() }.getOrNull()
+                service.rimeEngine.speculateT9Digit(key[0].code, schemaId, context)
             }
         }
     }

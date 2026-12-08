@@ -155,6 +155,14 @@ public:
     bool RestoreClearUndo();
     void DiscardClearUndo();
 
+    // 按下就开始算（九键，2026-12-08）：数字键按下时先送进引擎算好候选，抬手是点按就直接用。
+    // 先存下按下前的处理器状态；没成点按（长按、滑走、被别的键抢先）时 RestoreSpeculation 原样放回。
+    // 只在最简单的情况先算：数字串末尾追加，没有选过的音节、没有已消费的数字、没有拂动固定的字母、
+    // 没有待撤销的右选、没有待发送的动作。别的情况返回 false，什么都不动。
+    bool SaveSpeculation();
+    bool RestoreSpeculation();
+    void DropSpeculation() { speculation_undo_.reset(); }
+
     // ── 异步 flush（JNI 调用）──
     // 执行 SendToRime 标记的待发送引擎动作（set_input → compose / clear 等）。
     // 由应用层在 processKey 之后的后台线程调用，避免引擎 compose 阻塞 UI 线程。
@@ -303,6 +311,9 @@ private:
         std::optional<std::vector<T9CommitCapture>> pending_capture;
     };
     std::optional<ClearUndoState> clear_undo_;
+    std::optional<ClearUndoState> speculation_undo_;     // 按下先算前的状态（见 SaveSpeculation）
+    ClearUndoState CaptureState() const;
+    void RestoreState(ClearUndoState&& state);
     // 左侧候选区模式（2026-08-07，英文九键适配）：
     // 构造时按 engine/translators 是否含 script_translator 判定（auto），
     // 可被 t9/left_panel_mode: pinyin|none 显式覆盖。

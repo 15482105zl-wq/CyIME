@@ -127,6 +127,8 @@ class RimeEngine {
 
     companion object {
         private const val TAG = "RimeEngine"
+        /** 九键先算的附带条件（字母键用邻键表，九键没有）。 */
+        private const val T9_SPECULATION_TAG = "t9"
         private var instance: RimeEngine? = null
         private var deploymentCallback: ((Boolean, String) -> Unit)? = null
 
@@ -281,30 +283,73 @@ class RimeEngine {
     internal fun refinedRevision(revision: Long): Long? =
         candidateRefinements.resolve(revision, candidateRevision.get())
 
-    /** 按下时先算的那一键，见 [KeySpeculation]。只在锁内用。 */
+    /**
+     * 按下时先算的那一键，见 [KeySpeculation]。只在锁内用。
+     * 先算前原生层存下按下前的整个组合（含候选菜单），撤回时原样放回（nativeRestoreKeySpeculation）：
+     * 停顿后补算过的候选也放回来，和界面上那份一样。以前按编码重设（nativeSetInput）会重新组词，
+     * 补算加进来的候选、换上的整句没了，界面还显示着它们，点下去选到的是另一个（12-08 改）。
+     */
     private val keySpeculation = KeySpeculation(object : KeySpeculation.Ops<RimeProcessResult> {
         override fun input(): String = nativeGetInput().orEmpty()
-        override fun process(keycode: Int): RimeProcessResult = nativeProcessKeyAndGetResult(keycode, 0)
+        override fun process(keycode: Int): RimeProcessResult {
+            nativeSaveKeySpeculation()
+            return nativeProcessKeyAndGetResult(keycode, 0)
+        }
         override fun processed(result: RimeProcessResult): Boolean = result.processed
         override fun committed(result: RimeProcessResult): String = result.committedText
         override fun restore(input: String): Boolean {
             if (!nativeHasSession()) return false
-            nativeSetInput(input)
+            // 存的状态对不上（换了会话/方案）时退回按编码重设。
+            if (!nativeRestoreKeySpeculation()) nativeSetInput(input)
             return nativeGetInput().orEmpty() == input
         }
         override fun revision(): Long = candidateRevision.get()
         override fun report(event: String) = FileLogger.w("KeySpeculation", event)
+        override fun forget() = nativeDropKeySpeculation()
     })
+
+    /**
+     * 九键按下先算（12-08）：数字键按下时先送进引擎（同抬手时的处理键 + flush），结果留给抬手时的
+     * [processQueuedT9KeyAndGetResult]。九键处理器的状态和组合一起存，撤回时一起放回。只在锁内用。
+     */
+    private val t9Speculation = KeySpeculation(object : KeySpeculation.Ops<RimeProcessResult> {
+        override fun input(): String = nativeGetInput().orEmpty()
+        override fun process(keycode: Int): RimeProcessResult =
+            if (nativeT9SpeculateDigit(keycode)) nativeGetProcessResult(true)
+            else RimeProcessResult(false, "", "", "", emptyArray(), false, false, false)
+        override fun processed(result: RimeProcessResult): Boolean = result.processed
+        override fun committed(result: RimeProcessResult): String = result.committedText
+        override fun restore(input: String): Boolean {
+            if (!nativeHasSession()) return false
+            if (!nativeRestoreKeySpeculation()) {
+                // 放不回去（会话、方案、处理器换了）：九键状态不能只靠编码恢复，清掉组合，别留半截。
+                nativeT9ClearComposition(1)
+                return false
+            }
+            return nativeGetInput().orEmpty() == input
+        }
+        override fun revision(): Long = candidateRevision.get()
+        override fun report(event: String) = FileLogger.w("KeySpeculation", "t9_$event")
+        override fun forget() = nativeDropKeySpeculation()
+    })
+
+    /** 有按下先算的键挂着（锁内读）。 */
+    private fun speculationPending() = keySpeculation.hasPending || t9Speculation.hasPending
+
+    /** 首键先算的附带条件：邻键表之外还要核对光标前的上文（抬手时重读一遍，对不上就不取用）。 */
+    private fun firstKeyTag(base: String, leftContext: String?) = base + "\u0001" + (leftContext ?: "\u0000")
 
     /** 最近一次写进引擎的邻键表（锁内读写）；先算时用的那张和抬手时的对不上就不取用。 */
     private var appliedNeighbors = ""
 
     /** 有先算的键挂着时撤掉（会话没了就直接丢）。进锁的操作默认都先调它，见 [locked]。 */
     private fun settleSpeculation() {
-        if (!keySpeculation.hasPending) return
-        if (nativeHasSession()) {
-            keySpeculation.revert(if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) "main" else "worker")
-        } else keySpeculation.drop()
+        for (speculation in arrayOf(keySpeculation, t9Speculation)) {
+            if (!speculation.hasPending) continue
+            if (nativeHasSession()) {
+                speculation.revert(if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) "main" else "worker")
+            } else speculation.drop()
+        }
     }
 
     /**
@@ -312,7 +357,7 @@ class RimeEngine {
      * 把这个键先送进引擎，结果留给抬手时的 [processQueuedKeyAndGetResult]。返回有没有先算。
      */
     @androidx.annotation.WorkerThread
-    internal fun speculateKey(keycode: Int, schemaId: String, neighbors: String): Boolean {
+    internal fun speculateKey(keycode: Int, schemaId: String, neighbors: String, leftContext: String? = null): Boolean {
         if (!isInitialized) return false
         return locked {
             if (!nativeHasSession() || nativeIsMaintaining() || nativeIsAsciiMode() ||
@@ -322,7 +367,34 @@ class RimeEngine {
             if (!nativeCanSpeculatePinyinKey(keycode) || nativePinyinSyllablesChosen() != 0) return@locked false
             nativeSetNeighborMap(neighbors)
             appliedNeighbors = neighbors
-            keySpeculation.begin(keycode, neighbors)
+            // 首键（12-08）：和抬手时 processQueuedLetterKeyAndGetResult 一样先把光标前的上文交给词组模型。
+            // 抬手时会再读一遍上文，和这里的对不上就撤掉重算，候选不会因为先算而变。
+            if (nativeGetInput().isNullOrEmpty()) {
+                t9LeftContext = leftContext
+                nativeSetT9LeftContext(leftContext)
+                keySpeculation.begin(keycode, firstKeyTag(neighbors, leftContext))
+            } else keySpeculation.begin(keycode, neighbors)
+        }
+    }
+
+    /**
+     * 九键数字键按下时调用（按键队列线程）：方案对得上、没在九键以外的状态里、候选在第一页、没选过音节时，
+     * 把这个数字先送进引擎（处理键 + flush），结果留给抬手时的 [processQueuedT9KeyAndGetResult]。
+     * 开始新组合的数字同抬手时一样先换上文（[leftContext] 抬手时再读一遍核对）。返回有没有先算。
+     */
+    @androidx.annotation.WorkerThread
+    internal fun speculateT9Digit(keycode: Int, schemaId: String, leftContext: String?): Boolean {
+        if (!isInitialized || keycode !in '2'.code..'9'.code) return false
+        return locked {
+            if (!nativeHasSession() || nativeIsMaintaining() || nativeIsAsciiMode() ||
+                nativeGetCurrentSchema() != schemaId || reselectCaret >= 0 || nativeHasPrevPage() ||
+                !nativeT9GetRemainingDigits().isNullOrEmpty()) return@locked false
+            if (!nativeCanSpeculatePinyinKey(keycode)) return@locked false
+            if (nativeGetInput().isNullOrEmpty()) {
+                t9LeftContext = leftContext
+                nativeSetT9LeftContext(leftContext)
+                t9Speculation.begin(keycode, firstKeyTag(T9_SPECULATION_TAG, leftContext))
+            } else t9Speculation.begin(keycode, T9_SPECULATION_TAG)
         }
     }
 
@@ -596,6 +668,8 @@ class RimeEngine {
             // 取用先算的结果才算这次修改：和照常处理一样先加版本号再读显示用的编码。
             if (ready != null) return@locked candidateRevision.incrementAndGet().let { withDisplayPreedit(ready) }
         }
+        // 九键先算的数字还挂着（换了键盘、实体键盘打进来）：先撤掉。
+        settleSpeculation()
         processKeyAndGetResult(keycode, mask)
     }
 
@@ -605,7 +679,17 @@ class RimeEngine {
      * null = 不知道（密码框、读不到、上一轮还没打完）。只在引擎里确实没有组合时才换，打到一半不读、不换。
      */
     @androidx.annotation.WorkerThread
-    fun processQueuedLetterKeyAndGetResult(keycode: Int, mask: Int, leftContext: String?): RimeProcessResult = locked {
+    fun processQueuedLetterKeyAndGetResult(keycode: Int, mask: Int, leftContext: String?): RimeProcessResult = locked(keepSpeculation = true) {
+        // 首键先算（12-08）：同一个键、上文和按下时读到的一样，才直接交出先算的结果。界面还没显示上一键时
+        // 这里也会进来，那时引擎里已有编码、上文用不上，按普通字母核对。
+        if (keySpeculation.hasPending) {
+            val tag = if (keySpeculation.pendingBefore.isNullOrEmpty()) firstKeyTag(appliedNeighbors, leftContext) else appliedNeighbors
+            val ready = if (nativeHasSession()) keySpeculation.take(keycode, mask, tag)
+                else null.also { keySpeculation.drop() }
+            KeySpeculationMeter.outcome.set(if (ready != null) "hit" else "miss")
+            if (ready != null) return@locked candidateRevision.incrementAndGet().let { withDisplayPreedit(ready) }
+        }
+        settleSpeculation()
         if (isInitialized && nativeHasSession() && nativeGetInput().isNullOrEmpty() &&
             nativeT9GetRemainingDigits().isNullOrEmpty()) {
             t9LeftContext = leftContext
@@ -1214,6 +1298,10 @@ class RimeEngine {
     private external fun nativeT9ReplaceEditableSuffix(input: String): Boolean
 
     private external fun nativeCanSpeculatePinyinKey(keycode: Int): Boolean
+    private external fun nativeSaveKeySpeculation(): Boolean
+    private external fun nativeRestoreKeySpeculation(): Boolean
+    private external fun nativeDropKeySpeculation()
+    private external fun nativeT9SpeculateDigit(keycode: Int): Boolean
     private external fun nativePinyinEditSnapshot(): Array<String>
     private external fun nativePinyinSyllableOptions(): Array<String>
     private external fun nativeSelectPinyinSyllable(expectedInput: String, expectedSchema: String,
@@ -1954,7 +2042,20 @@ class RimeEngine {
     )
 
     @androidx.annotation.WorkerThread
-    internal fun processQueuedT9KeyAndGetResult(keycode: Int, leftContext: String? = null): T9KeyResult? = locked {
+    internal fun processQueuedT9KeyAndGetResult(keycode: Int, leftContext: String? = null): T9KeyResult? = locked(keepSpeculation = true) {
+        // 九键按下先算（12-08）：同一个数字、中间没人碰过引擎、开始新组合时上文没变，直接交出按下时算好的结果。
+        if (t9Speculation.hasPending && keycode in '2'.code..'9'.code) {
+            val first = t9Speculation.pendingBefore.isNullOrEmpty()
+            val ready = if (nativeHasSession()) t9Speculation.take(keycode, 0,
+                    if (first) firstKeyTag(T9_SPECULATION_TAG, leftContext) else T9_SPECULATION_TAG)
+                else null.also { t9Speculation.drop() }
+            KeySpeculationMeter.outcome.set(if (ready != null) "hit" else "miss")
+            if (ready != null) {
+                candidateRevision.incrementAndGet()
+                return@locked T9KeyResult(withDisplayPreedit(ready), composingBefore = false, undoneSegments = 0)
+            }
+        }
+        settleSpeculation()
         if (!isInitialized || !nativeHasSession() || nativeIsMaintaining()) return@locked null
         // Only backspace needs the pre-key composition to decide whether the host may delete.
         val before = keycode == 0xff08 &&
@@ -2355,11 +2456,16 @@ class RimeEngine {
     }
 
     /** 0: no model work, 1: pending, 2: ready. Inference never holds rimeLock. */
-    internal fun t9RefinementState(): Int = locked {
+    internal fun t9RefinementState(): Int = locked(keepSpeculation = true) {
+        // 按着的那一键已经先算了（12-08）：现在重排会把它撤掉，抬手又得重算。报「还在算」，过一会儿再来问。
+        if (speculationPending()) return@locked 1
+        settleSpeculation()
         if (!isInitialized || !nativeHasSession()) 0 else nativeT9RefinementState()
     }
 
-    internal fun refineQueuedT9Result(revision: Long): RimeProcessResult? = locked {
+    internal fun refineQueuedT9Result(revision: Long): RimeProcessResult? = locked(keepSpeculation = true) {
+        if (speculationPending()) return@locked null
+        settleSpeculation()
         if (!isCandidateRevisionCurrent(revision) || !isInitialized || !nativeHasSession() || nativeIsMaintaining()) return@locked null
         val before = nativeGetProcessResult(true)
         if (!nativeRefineT9Sentences()) return@locked null
@@ -2374,7 +2480,10 @@ class RimeEngine {
     private external fun nativeRefineT9Sentences(): Boolean
     private external fun nativeRefineOmission(): Boolean
 
-    internal fun refineOmission(revision: Long): Boolean = locked {
+    internal fun refineOmission(revision: Long): Boolean = locked(keepSpeculation = true) {
+        // 停顿补算撞上刚按下、已先算的键（12-08）：不补了，否则先算的结果被撤掉、这一键抬手时还要等补算和重算。
+        if (speculationPending()) return@locked false
+        settleSpeculation()
         if (!isCandidateRevisionCurrent(revision) || !isInitialized || !nativeHasSession() || nativeIsMaintaining())
             return@locked false
         if (!nativeRefineOmission()) return@locked false

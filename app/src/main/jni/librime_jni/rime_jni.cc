@@ -541,6 +541,64 @@ public:
         return !saved.t9 || saved.t9->RestoreClearUndo();
     }
 
+    // 按下就开始算（KeySpeculation）撤回用：按下前的整个组合原样存着（含候选菜单，停顿后补算过的也在里面），
+    // 撤回时直接放回，不按编码重新组词，所以撤回后引擎里的候选和界面上那份完全一样；九键另存处理器自己的状态。
+    // set_input 会照常组一次词（撤回只在没成点按时发生，少见），随后放回原来的组合。光标在末尾才会先算，
+    // 不再 set_caret_pos（它会再组一次词，把放回的组合冲掉）。
+    bool saveKeySpeculation() {
+        spec_undo_.reset();
+        if (!rime || !session_id_) return false;
+        auto session = rime::Service::instance().GetSession(static_cast<rime::SessionId>(session_id_));
+        if (!session || !session->context()) return false;
+        auto ctx = session->context();
+        if (ctx->caret_pos() != ctx->input().size()) return false;
+        auto t9 = rime::T9ProcessorRequire();
+        if (t9 && !t9->SaveSpeculation()) return false;
+        namespace exact = cyime::exact_letter;
+        spec_undo_ = KeySpecUndo{session_id_, getCurrentSchema(), ctx->input(), ctx->composition(),
+                                 ctx->get_property(exact::kProperty), t9};
+        return true;
+    }
+
+    bool restoreKeySpeculation() {
+        if (!spec_undo_) return false;
+        auto saved = std::move(*spec_undo_);
+        spec_undo_.reset();
+        if (saved.session != session_id_ || saved.schema != getCurrentSchema()) return false;
+        auto session = rime::Service::instance().GetSession(static_cast<rime::SessionId>(session_id_));
+        if (!session || !session->context()) return false;
+        if (saved.t9 && (rime::T9ProcessorRequire() != saved.t9 || !saved.t9->RestoreSpeculation())) return false;
+        auto ctx = session->context();
+        if (saved.input.empty()) {
+            ctx->Clear();
+        } else {
+            ctx->set_input(saved.input);
+            ctx->set_composition(std::move(saved.composition));
+        }
+        namespace exact = cyime::exact_letter;
+        if (ctx->get_property(exact::kProperty) != saved.exact) ctx->set_property(exact::kProperty, saved.exact);
+        return ctx->input() == saved.input;
+    }
+
+    void dropKeySpeculation() {
+        if (spec_undo_ && spec_undo_->t9 && rime::T9ProcessorRequire() == spec_undo_->t9)
+            spec_undo_->t9->DropSpeculation();
+        spec_undo_.reset();
+    }
+
+    // 九键数字键按下先算：存状态 → 照常处理这个键 → 立刻 flush（同抬手时 processQueuedT9Key 的两步）。
+    bool speculateT9Digit(int keycode) {
+        if (keycode < '2' || keycode > '9') return false;
+        auto t9 = rime::T9ProcessorRequire();
+        if (!t9 || !saveKeySpeculation()) return false;
+        if (!processKey(keycode, 0)) {
+            restoreKeySpeculation();
+            return false;
+        }
+        t9->FlushRimeInput();
+        return true;
+    }
+
     void discardClearUndo() {
         if (clear_undo_ && clear_undo_->t9 && rime::T9ProcessorRequire() == clear_undo_->t9)
             clear_undo_->t9->DiscardClearUndo();
@@ -2312,6 +2370,15 @@ private:
         rime::T9Processor* t9;
     };
     std::optional<ClearUndo> clear_undo_;
+    struct KeySpecUndo {
+        RimeSessionId session;
+        std::string schema;
+        std::string input;
+        rime::Composition composition;
+        std::string exact;
+        rime::T9Processor* t9;
+    };
+    std::optional<KeySpecUndo> spec_undo_;
     RimeApi* rime;
     RimeSessionId session_id_ = 0;
     RimeSessionId aux_session_ = 0;          // 辅助码：清空输入时清条件的回调接在哪个会话上
@@ -2802,6 +2869,26 @@ Java_com_kingzcheung_xime_rime_RimeEngine_nativeApplySentenceEdit(JNIEnv* env, j
     if (rawCode) env->ReleaseStringUTFChars(code, rawCode);
     if (rawReplacement) env->ReleaseStringUTFChars(replacement, rawReplacement);
     return success ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeSaveKeySpeculation(JNIEnv*, jobject) {
+    return Rime::Instance().saveKeySpeculation() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeRestoreKeySpeculation(JNIEnv*, jobject) {
+    return Rime::Instance().restoreKeySpeculation() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeDropKeySpeculation(JNIEnv*, jobject) {
+    Rime::Instance().dropKeySpeculation();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_kingzcheung_xime_rime_RimeEngine_nativeT9SpeculateDigit(JNIEnv*, jobject, jint keycode) {
+    return Rime::Instance().speculateT9Digit(keycode) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL
