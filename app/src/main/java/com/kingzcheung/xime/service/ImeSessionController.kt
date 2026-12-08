@@ -186,20 +186,25 @@ internal class ImeSessionController(private val service: XimeInputMethodService)
             val mergedCands = ArrayList<String>(baseCands.size + t9PluginInjections.size)
             val mergedComments = ArrayList<String>(mergedCands.size)
             val mergedActions = ArrayList<CandidateAction>(mergedCands.size)
+            byAnchor[null]?.filter { it.panelCommit }?.forEach { inj ->
+                mergedCands.add(inj.snapshot.text)
+                mergedComments.add(inj.snapshot.comment)
+                mergedActions.add(CandidateAction.plugin(inj.snapshot.text, true))
+            }
             for ((idx, cand) in baseCands.withIndex()) {
                 byAnchor[idx]?.forEach { inj ->
                     mergedCands.add(inj.snapshot.text)
                     mergedComments.add(inj.snapshot.comment)
-                    mergedActions.add(CandidateAction.plugin(inj.snapshot.text))
+                    mergedActions.add(CandidateAction.plugin(inj.snapshot.text, inj.panelCommit))
                 }
                 mergedCands.add(cand)
                 mergedComments.add(baseComments.getOrElse(idx) { "" })
                 mergedActions.add(CandidateAction.engine(idx))
             }
-            byAnchor[null]?.forEach { inj ->
+            byAnchor[null]?.filterNot { it.panelCommit }?.forEach { inj ->
                 mergedCands.add(inj.snapshot.text)
                 mergedComments.add(inj.snapshot.comment)
-                mergedActions.add(CandidateAction.plugin(inj.snapshot.text))
+                mergedActions.add(CandidateAction.plugin(inj.snapshot.text, inj.panelCommit))
             }
             // 九键滑行的备选（#214）：插在首选之后；已经分段上屏了一部分时不给（这一笔已不是整个组合）。
             if (service.t9PartialSegments.isEmpty() && mergedCands.isNotEmpty()) {

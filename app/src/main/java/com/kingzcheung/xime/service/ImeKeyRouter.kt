@@ -3581,6 +3581,10 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
             val engineHasComposition = service.rimeEngine.getInput().isNotEmpty() ||
                 service.rimeEngine.getCandidates().isNotEmpty()
             if (engineHasComposition) {
+                if (pendingAction.panelCommit) {
+                    commitPanelCandidate(pendingAction.commitText, isT9)
+                    return
+                }
                 if (pendingAction.isPrivate) commitPrivateText(pendingAction.commitText, isT9Schema(service.uiState.value.currentSchemaId))
                 else commitSelectedText(pendingAction.commitText)
                 return
@@ -3725,6 +3729,15 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     }
 
     /**
+     * 插件面板候选（拆字这类）：上屏到应用（不是面板输入框）并关面板，清掉面板里打了一半的编码。
+     * 不学习：合成出来的字不是这串编码的打法。
+     */
+    internal suspend fun commitPanelCandidate(text: String, t9: Boolean) {
+        deliverCandidateCommit(PendingCandidateCommit(InputCommandOwner.requireOwner(), text, t9, learnSelection = false,
+            panelCommit = true))
+    }
+
+    /**
      * 通讯录的人名、号码上屏：不进 Rime 词库（不经引擎选词）、不记联想（不记上下文，下一次上屏也不和它配对）、
      * 不进打字统计、不发插件事件，上屏后不出联想。
      */
@@ -3742,6 +3755,7 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
     private suspend fun deliverCandidateCommit(pending: PendingCandidateCommit): TextCommitResult =
         pending.deliver(
             submit = { text -> withEditor {
+                if (pending.panelCommit) return@withEditor service.commitToolPanelItem(text)
                 if (pending.isPrivate) return@withEditor service.submitPrivateText(text, pending.caret)
                 // 选中的联想词和前文怎么接，submitText 学这次上屏时已经连着上文一起记了（PredictionManager.recordInput），
                 // 不再另记一遍「上文最后一个字＋联想词」（以前这样记，同一次上屏里的字被算两次）。

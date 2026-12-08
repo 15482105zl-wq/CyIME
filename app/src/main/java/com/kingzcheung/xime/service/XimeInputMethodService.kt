@@ -2223,13 +2223,13 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
      * 面板候选条目上屏：有选区时先恢复选区再提交（替换原选区），无选区时光标处追加。
      * 直接经 InputConnection 提交，不走 commitText 重定向（避免注入回面板输入框）。
      */
-    internal fun commitToolPanelItem(text: String) {
+    internal fun commitToolPanelItem(text: String): TextCommitResult {
         // 面板打开后输入框换过（restartInput 不经 onFinishInput 也算）：旧选区属于旧正文，不能覆盖新正文（审计 F08）。
         val admission = toolPanelAdmission
         val ic = currentInputConnection
         if (ic == null || admission == null || !inputReadiness.accepts(admission)) {
             closeToolPanel()
-            return
+            return TextCommitResult.NO_CONNECTION
         }
         val pluginId = uiState.value.toolPanelPluginId
         val itemId = uiState.value.toolPanelItems.firstOrNull { it.text == text }?.id ?: text
@@ -2241,8 +2241,10 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         }
         // Generated or pasted panel text is not a typing sample. Break the
         // learning chain on replacement as well as insertion.
-        if (ic.commitText(text, 1)) predictionManager.clearCommittedText()
+        val committed = ic.commitText(text, 1)
+        if (committed) predictionManager.clearCommittedText()
         closeToolPanel()
+        return if (committed) TextCommitResult.ACCEPTED_HOST else TextCommitResult.REJECTED
     }
 
     /**
