@@ -97,7 +97,9 @@ internal object SplitKeyboardGeometry {
      * 拖中缝内侧边时，缝宽（两半之外的全部空余）每像素变几倍：平常两边各让一半，是 2；
      * 折叠屏两半居中在各自那块屏时，空余一半给中缝、一半给外侧留白，中缝的边只走四分之一，要 4 倍才跟手。
      */
-    fun gapDragFactor(widthDp: Float): Float = if (foldPanels(widthDp) != null) 4f else 2f
+    fun gapDragFactor(widthDp: Float, outerDp: Float? = null): Float =
+        // 用户拖过外侧边（[SplitPlacement]）后两边留白固定，中缝两边各让一半，和平常一样是 2。
+        if (outerDp == null && foldPanels(widthDp) != null) 4f else 2f
 
     /**
      * 自动缝宽：让每半的按键回到标定的实体键距；屏幕不够宽时只留最小可用缝。
@@ -403,6 +405,13 @@ internal fun SplitGapTouchCover() {
 
 /** 调节会话中的缝宽预览；null 表示沿用已保存值。 */
 internal val LocalSplitGapPreview = staticCompositionLocalOf<MutableState<Float?>?> { null }
+
+/** 调节会话中的外侧边预览（dp）；null 表示沿用已保存值，负数表示「重置」回自动。 */
+internal val LocalSplitOuterPreview = staticCompositionLocalOf<MutableState<Float?>?> { null }
+
+/** 现在生效的外侧边设置（dp，见 [SplitPlacement]）：调节中先用预览值；null 为自动（平常贴边，折叠屏居中在折痕两边）。 */
+internal fun splitOuterSetting(preview: Float?, saved: Float?): Float? =
+    if (preview != null) preview.takeIf { it >= 0f } else saved
 
 /** 每行插入的缝；row 0 带旧测试标签，其余按行号区分。 */
 @Composable

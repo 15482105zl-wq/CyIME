@@ -293,16 +293,18 @@ internal fun KeyboardResizeOverlay(
         }
         val bottomHandleClearancePx = BOTTOM_HANDLE_GESTURE_CLEARANCE_DP * density.density
         // 左右边把手常贴着屏幕边，从边上往里拖会被系统当成返回手势，直接退出调节（11-05 平板）。
-        // 把两条边中间一段（系统每边最多认 200dp）从系统手势里排除；分体时外侧边不可拖，不排除。
+        // 把两条边中间一段（系统每边最多认 200dp）从系统手势里排除；分体时排除两半的外侧边（12-07 起外侧边可拖）。
         val edgeExclusionHitPx = RESIZE_EDGE_HIT_DP * density.density
         val edgeExclusionHalfPx = minOf(frame.height, RESIZE_EDGE_GESTURE_EXCLUSION_DP * density.density) / 2f
-        androidx.compose.runtime.DisposableEffect(hostView, frame, overlayOrigin, splitActive, editingOpacity) {
+        // 两半外侧边（12-07 群友：外侧留白去不掉）：可以对称往里拖、拖回贴边；没留白、不分体时就是框的左右边。
+        val splitOuterEdges = splitOuterEdgesPx(splitActive, previewState, frame, density.density, floatingMode)
+        androidx.compose.runtime.DisposableEffect(hostView, frame, overlayOrigin, splitActive, editingOpacity, splitOuterEdges) {
             if (AndroidPlatform.gestureExclusion) {
                 val viewInWindow = IntArray(2).also { hostView.getLocationInWindow(it) }
                 val dx = overlayOrigin.x - viewInWindow[0]
                 val dy = overlayOrigin.y - viewInWindow[1]
-                hostView.systemGestureExclusionRects = if (splitActive || editingOpacity) emptyList() else
-                    listOf(frame.left, frame.right).map { x ->
+                hostView.systemGestureExclusionRects = if (editingOpacity) emptyList() else
+                    listOf(splitOuterEdges.first, splitOuterEdges.second).map { x ->
                         android.graphics.Rect((x - edgeExclusionHitPx + dx).roundToInt(),
                             (frame.centerY - edgeExclusionHalfPx + dy).roundToInt(),
                             (x + edgeExclusionHitPx + dx).roundToInt(),
@@ -334,10 +336,12 @@ internal fun KeyboardResizeOverlay(
         val splitGap = LocalSplitKeyboardGap.current
         val splitInnerEdges = splitInnerEdgesPx(
             if (splitActive && !isFloatingRotated(rotation)) splitGap else null, splitActive, frame,
-            splitGapFraction(frame), SplitKeyboardGeometry.gutterDp(floatingMode), density.density, overlayOrigin.x)
+            splitGapFraction(frame), SplitKeyboardGeometry.gutterDp(floatingMode), density.density, overlayOrigin.x,
+            previewState.splitOuterDp)
         val splitInnerLeft = splitInnerEdges.first
         val splitInnerRight = splitInnerEdges.second
         val currentSplitEdges by rememberUpdatedState(splitInnerEdges)
+        val currentSplitOuterEdges by rememberUpdatedState(splitOuterEdges)
         val currentSplitGapFraction by rememberUpdatedState<(ResizeRect) -> Float>(::splitGapFraction)
 
         // 调节界面的面板和按钮照键盘本体画（11-04「和键盘本体统一风格」）：面板是键盘底色，按钮是功能键
@@ -574,12 +578,14 @@ internal fun KeyboardResizeOverlay(
                                 bottomHandleY - thickness / 2f), Size(length, thickness), CornerRadius(thickness / 2f))
                         }
                         if (splitGapPx > 0f && (join == null || join.seamOpen)) {
-                            // 分体：外侧贴边不可拖，改为拖内侧两条竖边对称调整中缝。
+                            // 分体：拖内侧两条竖边对称调整中缝；拖外侧两条边对称调两边留白（贴边时就是框的左右边）。
                             listOf(join?.visibleLeft ?: splitInnerLeft, join?.visibleRight ?: splitInnerRight).forEach { x ->
                                 drawLine(accentColor, Offset(x, cardTop), Offset(x, cardBottom), stroke)
                                 drawRoundRect(accentColor, Offset(x - pillThickness / 2f, frame.centerY - sidePillLength / 2f),
                                     Size(pillThickness, sidePillLength), CornerRadius(pillThickness / 2f))
                             }
+                            if (join == null) drawSplitOuterEdges(splitOuterEdges, cardLeft, cardRight, cardTop, cardBottom,
+                                frame.centerY, accentColor, stroke, pillThickness, sidePillLength)
                         } else if (splitGapPx <= 0f) {
                             pill(cardLeft, frame.centerY, false, emphasis(ResizeHandle.LEFT))
                             pill(cardRight, frame.centerY, false, emphasis(ResizeHandle.RIGHT))
@@ -626,8 +632,9 @@ internal fun KeyboardResizeOverlay(
                                     dragEdge = ResizeHandle.BOTTOM
                             }
                         }
-                        // 分体：内侧竖边优先；外侧贴边，左右边与四角只保留高度方向。
+                        // 分体：内侧竖边优先，其次两半外侧边（对称调两边留白）；四角只保留高度方向。
                         var splitEdge = 0
+                        var outerEdge = 0
                         val splitStartGap = if (splitActive) currentSplitGapFraction(gestureRect) * gestureRect.width else 0f
                         if (splitActive) {
                             val (edgeLeft, edgeRight) = currentSplitEdges
@@ -636,6 +643,9 @@ internal fun KeyboardResizeOverlay(
                             if (down.position.y in gestureRect.top..gestureRect.bottom && minOf(toLeft, toRight) <= hit) {
                                 splitEdge = if (toLeft <= toRight) -1 else 1
                             }
+                            if (splitEdge == 0) outerEdge = splitOuterEdgeAt(currentSplitOuterEdges, down.position, gestureRect,
+                                hit, dragEdge)
+                            if (outerEdge != 0) dragEdge = ResizeHandle.NONE
                             dragEdge = when (dragEdge) {
                                 ResizeHandle.LEFT, ResizeHandle.RIGHT -> ResizeHandle.NONE
                                 ResizeHandle.TOP_LEFT, ResizeHandle.TOP_RIGHT -> ResizeHandle.TOP
@@ -650,7 +660,7 @@ internal fun KeyboardResizeOverlay(
                         val fixedRange = session.fixedHeightRange ?:
                             keyboardHeightBounds(configuration.screenHeightDp, isLandscape, minHeightDp = heightFloorDp)
                         // 框外不是移动区域；框内空白和底部拖条仍可移动，控件自己消费触摸。
-                        if (dragEdge == ResizeHandle.NONE && splitEdge == 0 &&
+                        if (dragEdge == ResizeHandle.NONE && splitEdge == 0 && outerEdge == 0 &&
                             (down.position.x < gestureRect.left || down.position.x > gestureRect.right ||
                                 down.position.y < gestureRect.top || down.position.y > gestureRect.bottom)) {
                             return@awaitEachGesture
@@ -712,6 +722,10 @@ internal fun KeyboardResizeOverlay(
                             }
                         }
                         var splitDrag = 0f
+                        // 外侧边：从现在的留白（折叠屏自动居中时取两边平均）开始，中缝 dp 宽不变（见 splitOuterDragStart）。
+                        val outerDrag = if (outerEdge == 0) null else splitOuterDragStart(splitWidthDp,
+                            currentSplitGapFraction(gestureRect), splitGutterDp, session.splitOuterDp)
+                        var outerDragPx = 0f
                         var pull = Offset.Zero
                         // Snap band grows with the keyboard: 6dp on phones, up to 16dp on tablets.
                         val snapBandDp = (gestureRect.width / density.density * 0.012f).coerceIn(6f, 16f)
@@ -719,12 +733,22 @@ internal fun KeyboardResizeOverlay(
                         fun applyDelta(amount: Offset) {
                             if (followed) return
                             didDrag = true
+                            if (outerDrag != null) {
+                                dragRect = gestureRect
+                                if (outerDragPx == 0f && outerDrag.gapFraction != null) session.onSplitGapChange(outerDrag.gapFraction)
+                                outerDragPx += amount.x
+                                val (outer, snap) = outerDrag.after(-outerEdge * outerDragPx / density.density,
+                                    snapBandDp)
+                                snapFeedback(snap)
+                                session.onSplitOuterChange(outer)
+                                return
+                            }
                             if (splitEdge != 0) {
                                 if (joinMotion.active != null) return
                                 dragRect = gestureRect
                                 splitDrag += amount.x
                                 // 折叠屏两半居中时空余一半给外侧留白，边只走四分之一，倍数见 gapDragFactor。
-                                val dragFactor = SplitKeyboardGeometry.gapDragFactor(splitWidthDp)
+                                val dragFactor = SplitKeyboardGeometry.gapDragFactor(splitWidthDp, session.splitOuterDp)
                                 val raw = (splitStartGap + dragFactor * splitEdge * splitDrag) / gestureRect.width
                                 // 在上下限和正方形吸附之前判断。只认向内拖动，抬手前就开始合拢。
                                 if (onSplitKeyboardChange != null && splitEdge * amount.x < 0f &&
@@ -845,7 +869,7 @@ internal fun KeyboardResizeOverlay(
                         }
 
                         if (isFloatingRotated(rotationState?.floatValue ?: 0f)) gesturePivot = Offset(gestureRect.centerX, gestureRect.centerY)
-                        if (!gestureFloating && dragEdge == ResizeHandle.NONE && splitEdge == 0) {
+                        if (!gestureFloating && dragEdge == ResizeHandle.NONE && splitEdge == 0 && outerEdge == 0) {
                             morphTarget = currentModeSwitchTarget?.invoke(true, gestureViewRect.width, gestureViewRect.height)
                         }
                         var released = false
@@ -1018,7 +1042,10 @@ internal fun KeyboardResizeOverlay(
                         joinMotion.active = null
                         opacity = 1f
                         currentOnPreviewOpacity(opacity)
-                        if (splitActive) previewState.onSplitGapChange(-1f)
+                        if (splitActive) {
+                            previewState.onSplitGapChange(-1f)
+                            previewState.onSplitOuterChange(-1f)
+                        }
                         if (floatingMode) {
                             rotationState?.floatValue = 0f
                             val initial = currentInitialPreviewRect ?: frame
@@ -1171,7 +1198,7 @@ internal fun KeyboardResizeOverlay(
                 IntOffset(frame.left.roundToInt(), (frame.top + hintInset.toPx()).roundToInt())
             }.size(with(density) { frame.width.toDp() }, hintRowHeight)
                 .testTag("keyboard-resize-split-hint"), contentAlignment = Alignment.Center) {
-                EdgeHint(Icons.Default.VerticalSplit, "拖内侧调间距，向内合拢",
+                EdgeHint(Icons.Default.VerticalSplit, "拖内侧调间距、向内合拢，拖外侧调两边",
                     Modifier.graphicsLayer { alpha = (1f - (join?.travel ?: 0f) * 2f).coerceAtLeast(0f) })
             }
         }
@@ -1538,6 +1565,10 @@ internal data class KeyboardResizePreviewState(
     val splitPitchDp: Float? = null,
     val onSplitGapChange: (Float) -> Unit = {},
     val onSplitGapCommit: () -> Unit = {},
+    /** 分体外侧边（dp）：本次调节的预览值或已保存值；null 表示自动（平常贴边，折叠屏内屏居中在折痕两边）。 */
+    val splitOuterDp: Float? = null,
+    /** 拖外侧边的预览；负数表示「重置」回自动。和缝宽一起在 [onSplitGapCommit] 里保存。 */
+    val onSplitOuterChange: (Float) -> Unit = {},
     /** 悬浮键盘本次调节中的旋转角；只在悬浮调节时有。 */
     val rotation: MutableFloatState? = null,
     /** 存着的非分体位置（宿主 px）：本次调节开始时已是分体、关掉分体时退回这里；null 时不动。 */
@@ -1568,11 +1599,58 @@ private fun readableOn(background: Color): Color =
  * [splitInnerEdgesEstimate] 估算；不分体时两条边都在正中。
  */
 private fun splitInnerEdgesPx(measured: SplitKeyboardGap?, splitActive: Boolean, frame: ResizeRect, gapFraction: Float,
-    gutterDp: Float, density: Float, originX: Float): Pair<Float, Float> {
+    gutterDp: Float, density: Float, originX: Float, outerDp: Float?): Pair<Float, Float> {
     measured?.rowEdgesX()?.let { return (it.first - originX) to (it.second - originX) }
     if (!splitActive) return frame.centerX to frame.centerX
-    val (left, right) = splitInnerEdgesEstimate(frame.width / density, gapFraction, gutterDp)
+    val (left, right) = splitInnerEdgesEstimate(frame.width / density, gapFraction, gutterDp, outerDp = outerDp)
     return (frame.left + left * density) to (frame.left + right * density)
+}
+
+/**
+ * 调节框里分体两半的两条外侧边（调节框坐标，px），和 KeyboardLayout 排键同一套 [SplitPlacement]；缝宽和框里
+ * splitGapFraction(rect) 同一个算法。不分体时就是框的左右边（系统返回手势排除区也用它）。
+ * 放在外面：调节框的内容 lambda 在正式包里离 257 个寄存器很近（12-07）。
+ */
+private fun splitOuterEdgesPx(splitActive: Boolean, state: KeyboardResizePreviewState, frame: ResizeRect, density: Float,
+    floating: Boolean): Pair<Float, Float> {
+    if (!splitActive) return frame.left to frame.right
+    val widthDp = frame.width / density
+    val gutterDp = SplitKeyboardGeometry.gutterDp(floating)
+    val gap = SplitKeyboardGeometry.resolvedGap(state.splitGapFraction, widthDp, gutterDp, state.splitPitchDp)
+    val (left, right) = SplitPlacement.resolve(widthDp, gap, gutterDp,
+        SplitKeyboardGeometry.foldPanels(widthDp), state.splitOuterDp).outerEdges(widthDp)
+    return (frame.left + left * density) to (frame.left + right * density)
+}
+
+/**
+ * 按下点落在哪条外侧边上：-1 左、1 右、0 都不是。离边 [hit] 以内、在框的上下范围里才算；
+ * 四角（[handle] 是角）照旧只调高度，不抢。
+ */
+internal fun splitOuterEdgeAt(edges: Pair<Float, Float>, position: Offset, rect: ResizeRect, hit: Float,
+    handle: ResizeHandle): Int {
+    if (handle != ResizeHandle.NONE && handle != ResizeHandle.LEFT && handle != ResizeHandle.RIGHT) return 0
+    if (position.y < rect.top || position.y > rect.bottom) return 0
+    val toLeft = kotlin.math.abs(position.x - edges.first)
+    val toRight = kotlin.math.abs(position.x - edges.second)
+    return when {
+        minOf(toLeft, toRight) > hit -> 0
+        toLeft <= toRight -> -1
+        else -> 1
+    }
+}
+
+/** 分体两半的外侧边：留白时画一条竖线加把手；贴边时把手贴着卡片边画在里面。 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSplitOuterEdges(edges: Pair<Float, Float>,
+    cardLeft: Float, cardRight: Float, cardTop: Float, cardBottom: Float, centerY: Float, color: Color,
+    stroke: Float, pillThickness: Float, pillLength: Float) {
+    listOf(edges.first to 1f, edges.second to -1f).forEach { (x, inward) ->
+        val atEdge = if (inward > 0f) x <= cardLeft + 0.5f else x >= cardRight - 0.5f
+        if (!atEdge) drawLine(color, Offset(x, cardTop), Offset(x, cardBottom), stroke)
+        // 贴边时只露出卡片里面那一半（和平常左右边的把手一样）；留白时把手骑在线上。
+        val left = if (atEdge) (if (inward > 0f) cardLeft else cardRight - pillThickness) else x - pillThickness / 2f
+        drawRoundRect(color, Offset(left, centerY - pillLength / 2f), Size(pillThickness, pillLength),
+            CornerRadius(pillThickness / 2f))
+    }
 }
 
 /**
@@ -1580,8 +1658,5 @@ private fun splitInnerEdgesPx(measured: SplitKeyboardGap?, splitActive: Boolean,
  * （两半之外的全部空余）；折叠屏内屏两半各自居中在折痕两边那块屏，外侧留白，内侧边跟着往里挪。
  */
 internal fun splitInnerEdgesEstimate(widthDp: Float, gapFraction: Float, gutterDp: Float,
-    panels: Pair<Float, Float>? = SplitKeyboardGeometry.foldPanels(widthDp)): Pair<Float, Float> {
-    val half = FoldKeyboardGeometry.halfWidth(widthDp, gapFraction, gutterDp)
-    val sides = panels?.let { FoldKeyboardGeometry.centeredSides(it, half, gutterDp) } ?: (0f to 0f)
-    return (sides.first + gutterDp + half) to (widthDp - sides.second - gutterDp - half)
-}
+    panels: Pair<Float, Float>? = SplitKeyboardGeometry.foldPanels(widthDp), outerDp: Float? = null): Pair<Float, Float> =
+    SplitPlacement.resolve(widthDp, gapFraction, gutterDp, panels, outerDp).innerEdges(widthDp, gutterDp)

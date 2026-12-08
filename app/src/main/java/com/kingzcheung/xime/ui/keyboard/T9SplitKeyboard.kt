@@ -79,6 +79,10 @@ internal fun T9SplitKeyboard(
     val savedGap = LocalSplitGapPreview.current?.value ?: LocalKeyboardInputPreferences.current.let {
         if (configuration.screenWidthDp > configuration.screenHeightDp) it.splitGapLandscape else it.splitGapPortrait
     }
+    // 外侧边也和 26 键同一个设置（拖过才有；没拖过平常贴边、折叠屏居中在折痕两边）。
+    val savedOuter = splitOuterSetting(LocalSplitOuterPreview.current?.value, LocalKeyboardInputPreferences.current.let {
+        if (configuration.screenWidthDp > configuration.screenHeightDp) it.splitOuterLandscape else it.splitOuterPortrait
+    })
     val pitchDp = remember(context, display, configuration, density) {
         keyboardPhysicalMetrics(context, display, density)?.dpFromMillimeters(CALIBRATED_QWERTY_PITCH_MM)
     }
@@ -95,10 +99,10 @@ internal fun T9SplitKeyboard(
             val areaLeft = if (areaLeftPx.isNaN()) (it.windowWidth - width) / 2f else areaLeftPx / density
             FoldKeyboardGeometry.splitPanels(it, areaLeft, areaLeft + width)
         }
-        val placement = if (panels != null) T9SplitPlacement.fold(width, panels) else {
+        val placement = if (panels != null && savedOuter == null) T9SplitPlacement.fold(width, panels) else {
             val gutter = SplitKeyboardGeometry.gutterDp(false)
             T9SplitPlacement.edges(width, gutter,
-                SplitKeyboardGeometry.resolvedGap(savedGap, width, gutter, pitchDp, panels = null))
+                SplitKeyboardGeometry.resolvedGap(savedGap, width, gutter, pitchDp, panels = null), savedOuter ?: 0f)
         }
 
         val numberKeyPress: (String) -> Unit = { key ->

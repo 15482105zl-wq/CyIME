@@ -319,6 +319,24 @@ object SettingsPreferences {
         }.apply()
     }
 
+    const val KEY_SPLIT_OUTER_PORTRAIT = "split_outer_dp_portrait"
+    const val KEY_SPLIT_OUTER_LANDSCAPE = "split_outer_dp_landscape"
+
+    /**
+     * 分体两半外侧边离键盘边多远（dp，两边一样，横竖屏各一份；12-07 群友：外侧留白怎么调都去不掉）。
+     * 没调过返回 null：平常贴边，折叠屏内屏两半居中在折痕两边。调成 0 也要记住（就是贴边），所以 0 不当作没调过。
+     */
+    fun getSplitOuterDp(context: Context, landscape: Boolean): Float? =
+        getPrefs(context).getFloat(if (landscape) KEY_SPLIT_OUTER_LANDSCAPE else KEY_SPLIT_OUTER_PORTRAIT, -1f)
+            .takeIf { it.isFinite() && it >= 0f }
+
+    fun setSplitOuterDp(context: Context, landscape: Boolean, dp: Float?) {
+        val key = if (landscape) KEY_SPLIT_OUTER_LANDSCAPE else KEY_SPLIT_OUTER_PORTRAIT
+        getPrefs(context).edit().apply {
+            if (dp == null || !dp.isFinite() || dp < 0f) remove(key) else putFloat(key, dp)
+        }.apply()
+    }
+
     
     private const val KEY_KEYBOARD_HEIGHT_DP = "keyboard_height_dp"
     private const val KEY_KEYBOARD_HEIGHT_DP_LANDSCAPE = "keyboard_height_dp_landscape"

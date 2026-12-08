@@ -233,6 +233,9 @@ fun KeyboardLayout(
     val splitGapSetting = LocalSplitGapPreview.current?.value ?: LocalKeyboardInputPreferences.current.let {
         if (metricConfiguration.screenWidthDp > metricConfiguration.screenHeightDp) it.splitGapLandscape else it.splitGapPortrait
     }
+    val splitOuterDp = splitOuterSetting(LocalSplitOuterPreview.current?.value, LocalKeyboardInputPreferences.current.let {
+        if (metricConfiguration.screenWidthDp > metricConfiguration.screenHeightDp) it.splitOuterLandscape else it.splitOuterPortrait
+    })
     // 键盘区在窗口里的左边（px）：折叠屏上要知道折痕落在键盘的哪里。
     var splitAreaLeftPx by remember { mutableStateOf(Float.NaN) }
     BoxWithConstraints(modifier.then(if (splitKeyboard && splitGap != null)
@@ -251,18 +254,20 @@ fun KeyboardLayout(
     }
     val baseSplitGapFraction = if (splitKeyboard) SplitKeyboardGeometry.resolvedGap(
         splitGapSetting, maxWidth.value, splitGutterDp, physicalTargetCellDp, foldPanels) else 0f
-    val foldSides = foldPanels?.let { FoldKeyboardGeometry.centeredSides(it,
-        FoldKeyboardGeometry.halfWidth(maxWidth.value, baseSplitGapFraction, splitGutterDp), splitGutterDp) }
-    val splitAreaWidth = maxWidth.value - (foldSides?.let { it.first + it.second } ?: 0f)
-    val splitGapFraction = foldSides?.let {
-        FoldKeyboardGeometry.gapAfterSides(maxWidth.value, baseSplitGapFraction, splitGutterDp, it) } ?: baseSplitGapFraction
+    // 外侧留白：用户拖过外侧边就按他拖的（0 = 贴边，任何屏都一样）；没拖过时平常贴边，折叠屏内屏居中在折痕两边。
+    val splitPlacement = if (!splitKeyboard) null else SplitPlacement.resolve(maxWidth.value, baseSplitGapFraction,
+        splitGutterDp, foldPanels, splitOuterDp)
+    val foldSides = splitPlacement?.takeIf { it.hasSides }?.sides
+    val splitAreaWidth = splitPlacement?.areaWidth(maxWidth.value) ?: maxWidth.value
+    val splitGapFraction = splitPlacement?.gapFraction ?: baseSplitGapFraction
     val splitGapDp = (splitGapFraction * splitAreaWidth).dp
-    // 工具栏、候选栏分到两侧时也只排在两半上面，不排到外侧留白里。
-    if (splitGap != null) {
+    // 工具栏、候选栏分到两侧时也只排在两半上面，不排到外侧留白里。只有分体排键的这一份写（别的页把它清掉会让工具栏排进留白）。
+    if (splitGap != null && splitKeyboard) {
         val outer = foldSides?.takeUnless { splitAreaLeftPx.isNaN() }?.let { (left, right) ->
             (splitAreaLeftPx + left * pixelsPerDp) to (splitAreaLeftPx + (maxWidth.value - right) * pixelsPerDp)
         }
         androidx.compose.runtime.SideEffect { splitGap.updateOuter(outer) }
+        DisposableEffect(splitGap) { onDispose { splitGap.updateOuter(null) } }
     }
     // 「中文键盘字母显示大写」：键盘里读 uppercaseKeyLabels 的地方（26 键三种行、14 键左右滑提示）按当前语言取值，只用于显示，不保存。
     val keyLabelPrefs = LocalKeyboardInputPreferences.current.let {

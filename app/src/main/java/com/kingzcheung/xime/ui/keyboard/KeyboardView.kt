@@ -405,6 +405,8 @@ fun KeyboardView(
     // 分体中缝：服务提供同一份测量，触摸区与玻璃模糊也据此避开中缝。
     val splitKeyboardGap = LocalSplitKeyboardGap.current ?: remember { SplitKeyboardGap() }
     val splitGapPreview = remember(resizeActive) { mutableStateOf<Float?>(null) }
+    // 外侧边（dp）：调节中的预览；负数是「重置」回自动。
+    val splitOuterPreview = remember(resizeActive) { mutableStateOf<Float?>(null) }
     // 面板或展开候选盖住字母键盘时，不能在它们上面挖出中缝。
     // 两半靠中缝的角和卡片外侧四角同一圆角：悬浮四角圆，固定看「顶部圆角」「底部圆角」（GitHub #78）。
     val splitCornerPx = with(LocalDensity.current) { FloatingKeyboardCardCorner.toPx() }
@@ -487,6 +489,7 @@ fun KeyboardView(
         LocalSplitKeyboardGap provides splitKeyboardGap,
         LocalDpPerMillimeter provides rememberDpPerMillimeter(),
         LocalSplitGapPreview provides splitGapPreview.takeIf { resizeActive },
+        LocalSplitOuterPreview provides splitOuterPreview.takeIf { resizeActive },
         LocalSplitJoinMotion provides if (resizeActive) remember(state.isFloatingMode, screenW, screenH) {
             SplitJoinMotion()
         } else null,
@@ -3167,7 +3170,11 @@ fun KeyboardView(
             onSplitGapChange = { splitGapPreview.value = it },
             onSplitGapCommit = {
                 splitGapPreview.value?.let { SettingsPreferences.setSplitGapFraction(splitContext, splitLandscape, it) }
+                splitOuterPreview.value?.let { SettingsPreferences.setSplitOuterDp(splitContext, splitLandscape, it) }
             },
+            splitOuterDp = splitOuterSetting(splitOuterPreview.value,
+                if (splitLandscape) inputPreferences.splitOuterLandscape else inputPreferences.splitOuterPortrait),
+            onSplitOuterChange = { splitOuterPreview.value = it },
             rotation = if (state.isFloatingMode) resizeRotation else null,
             nonSplitRect = nonSplitPreviewRect,
             controls = controls,
@@ -3194,6 +3201,8 @@ private fun KeyboardResizeControlsHost(
     splitPitchDp: Float?,
     onSplitGapChange: (Float) -> Unit,
     onSplitGapCommit: () -> Unit,
+    splitOuterDp: Float?,
+    onSplitOuterChange: (Float) -> Unit,
     rotation: androidx.compose.runtime.MutableFloatState?,
     nonSplitRect: ResizeRect?,
     controls: @Composable () -> Unit,
@@ -3216,6 +3225,8 @@ private fun KeyboardResizeControlsHost(
         splitPitchDp = splitPitchDp,
         onSplitGapChange = onSplitGapChange,
         onSplitGapCommit = onSplitGapCommit,
+        splitOuterDp = splitOuterDp,
+        onSplitOuterChange = onSplitOuterChange,
         rotation = rotation,
         nonSplitRect = nonSplitRect,
     )
