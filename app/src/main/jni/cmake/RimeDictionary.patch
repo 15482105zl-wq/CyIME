@@ -1016,6 +1016,120 @@ index f363419f..c99602e4 100644
  };
  
  template <class... Cs>
+diff --git a/src/rime/dict/dict_compiler.cc b/src/rime/dict/dict_compiler.cc
+index 5996ee2c..c5f15e08 100644
+--- a/src/rime/dict/dict_compiler.cc
++++ b/src/rime/dict/dict_compiler.cc
+@@ -8,6 +8,7 @@
+ #include <cfloat>
+ #include <cmath>
+ #include <fstream>
++#include <mutex>
+ #include <rime/algo/algebra.h>
+ #include <rime/algo/utilities.h>
+ #include <rime/dict/corrector.h>
+@@ -61,20 +62,88 @@ static bool get_dict_files_from_settings(vector<path>* dict_files,
+   return true;
+ }
+ 
++// CyIME: one deployment checks every schema's dictionary, and most schemas share the same one (the 26-key,
++// double pinyin, 14-key and custom layouts all use rime_ice with ~46 MB of imported tables). Reading and
++// hashing those files again for each schema, and again on every later deployment in the same process, was
++// most of an unchanged deployment. Remember the result per file list, keyed by each file's size and
++// modification time (nanoseconds); any rewrite of a source file changes the key and is read again.
++static string dict_files_cache_key(uint32_t initial_checksum,
++                                   const vector<path>& files) {
++  string key = std::to_string(initial_checksum);
++  for (const auto& file_path : files) {
++    std::error_code ec;
++    auto size = std::filesystem::file_size(file_path, ec);
++    if (ec)
++      return string();
++    auto time = std::filesystem::last_write_time(file_path, ec);
++    if (ec)
++      return string();
++    // hash_value, not path::string(): that throws on Windows for names the ANSI code page cannot hold.
++    key += '\n' + std::to_string(std::filesystem::hash_value(file_path)) + '\t' +
++           std::to_string(size) + '\t' +
++           std::to_string(time.time_since_epoch().count());
++  }
++  return key;
++}
++
+ static uint32_t compute_dict_file_checksum(uint32_t initial_checksum,
+                                            const vector<path>& dict_files,
+                                            DictSettings& settings) {
+   if (dict_files.empty()) {
+     return initial_checksum;
+   }
++  vector<path> files(dict_files);
++  if (settings.use_preset_vocabulary()) {
++    files.push_back(PresetVocabulary::DictFilePath(settings.vocabulary()));
++  }
++  static std::mutex cache_mutex;
++  static map<string, uint32_t> cache;
++  const string key = dict_files_cache_key(initial_checksum, files);
++  if (!key.empty()) {
++    std::lock_guard<std::mutex> lock(cache_mutex);
++    auto found = cache.find(key);
++    if (found != cache.end())
++      return found->second;
++  }
+   ChecksumComputer cc(initial_checksum);
+-  for (const auto& file_path : dict_files) {
++  for (const auto& file_path : files) {
+     cc.ProcessFile(file_path);
+   }
+-  if (settings.use_preset_vocabulary()) {
+-    cc.ProcessFile(PresetVocabulary::DictFilePath(settings.vocabulary()));
++  const uint32_t checksum = cc.Checksum();
++  if (!key.empty()) {
++    std::lock_guard<std::mutex> lock(cache_mutex);
++    if (cache.size() > 256)
++      cache.clear();
++    cache[key] = checksum;
++  }
++  return checksum;
++}
++
++// CyIME: checksum of a compiled schema without its __build_info block. That block only records the
++// source files' modification times; every schema includes default.yaml, so enabling or disabling one schema
++// (which rewrites default.custom.yaml) re-stamps every compiled schema. Hashing the stamps made every prism
++// (and corrector) rebuild on each schema list change although nothing they are built from had changed.
++static uint32_t compute_schema_file_checksum(const path& schema_file) {
++  std::ifstream fin(schema_file.c_str(), std::ios::binary);
++  if (!fin)
++    return 0;
++  boost::crc_32_type crc;
++  string line;
++  bool in_build_info = false;
++  while (std::getline(fin, line)) {
++    if (in_build_info) {
++      if (!line.empty() && (line[0] == ' ' || line[0] == '\t'))
++        continue;
++      in_build_info = false;
++    }
++    if (line.rfind("__build_info:", 0) == 0) {
++      in_build_info = true;
++      continue;
++    }
++    line.push_back('\n');
++    crc.process_bytes(line.data(), line.size());
+   }
+-  return cc.Checksum();
++  return crc.checksum();
+ }
+ 
+ bool DictCompiler::Compile(const path& schema_file) {
+@@ -97,7 +166,7 @@ bool DictCompiler::Compile(const path& schema_file) {
+   uint32_t dict_file_checksum =
+       compute_dict_file_checksum(0, dict_files, settings);
+   uint32_t schema_file_checksum =
+-      schema_file.empty() ? 0 : Checksum(schema_file);
++      schema_file.empty() ? 0 : compute_schema_file_checksum(schema_file);
+   bool rebuild_table = false;
+   bool rebuild_prism = false;
+   const auto& primary_table = tables_[0];
 diff --git a/src/rime/dict/dictionary.cc b/src/rime/dict/dictionary.cc
 index 1dc47f8f..577c4ccf 100644
 --- a/src/rime/dict/dictionary.cc
