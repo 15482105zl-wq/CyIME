@@ -19,19 +19,19 @@ class ImeGlassBlurAnchorTest {
         assertEquals(IntOffset.Zero, blurAnchorShift(IntOffset(0, 1200), null))
     }
 
-    @Test fun `popup screen coordinates subtract IME root screen origin and track status bar hide or show`() {
-        val screenBounds = androidx.compose.ui.unit.IntRect(16, 1200, 180, 1278)
-        // IME window starts below a 96 px status bar on screen: window-local y is 1200 - 96 = 1104.
-        val rect = com.kingzcheung.xime.ui.keyboard.popupScreenToWindowRect(screenBounds, 0, 96)
-        assertEquals(16, rect.left)
-        assertEquals(1104, rect.top)
-        assertEquals(180, rect.right)
-        assertEquals(1182, rect.bottom)
+    @Test fun `popup window coordinates map 1 to 1 to IME blur window and shift with getLocationInWindow`() {
+        // Compose PopupPositionProvider reports bounds relative to getWindowVisibleDisplayFrame (already IME-window local).
+        val popupWindowBounds = androidx.compose.ui.unit.IntRect(532, 755, 593, 821)
+        val rect = com.kingzcheung.xime.ui.keyboard.popupWindowToBlurRect(popupWindowBounds)
+        assertEquals(532, rect.left)
+        assertEquals(755, rect.top)
+        assertEquals(593, rect.right)
+        assertEquals(821, rect.bottom)
 
-        val measuredAt = com.kingzcheung.xime.ui.keyboard.popupScreenAnchorOrigin(0, 96)
-        // Status bar hides -> rootView moves to screen y = 0 while popup stays at screen y = 1200 -> window y becomes 1200 (+96).
-        val shiftWhenStatusHides = blurAnchorShift(measuredAt, com.kingzcheung.xime.ui.keyboard.popupScreenAnchorOrigin(0, 0))
-        assertEquals(IntOffset(0, 96), shiftWhenStatusHides)
-        assertEquals(1200, rect.top + shiftWhenStatusHides.y)
+        // When a 45 px status bar hides, the IME window expands upward by 45 px so the keyboard view's
+        // locationInWindow y shifts from 831 to 876 (+45) until Compose re-measures.
+        val shiftWhenStatusHides = blurAnchorShift(IntOffset(0, 831), IntOffset(0, 876))
+        assertEquals(IntOffset(0, 45), shiftWhenStatusHides)
+        assertEquals(800, rect.top + shiftWhenStatusHides.y)
     }
 }

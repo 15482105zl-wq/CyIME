@@ -614,6 +614,9 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     private val glassAlphaScale = mutableMapOf<String, Float>()
     /** 「柔化顶部边缘」此刻是否适用（玻璃、固定键盘、顶部直角，见 Compose 里的 SideEffect）。 */
     private var glassTopFeatherOn = false
+    /** 顶边拼音小签/方块贴住卡片左上或右上角时，该角由 PreeditTabCornerFill 填成直角，下面那块模糊也改成直角补满缺口。 */
+    private var glassPreeditFillLeft = false
+    private var glassPreeditFillRight = false
     /** 生效时固定卡片上沿在窗口里的 y：Compose 的玻璃底色按它渐隐，和下面的细条模糊对齐。 */
     private val glassTopFeatherTop = mutableStateOf<Float?>(null)
 
@@ -723,15 +726,17 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         val squareTop = !uiState.value.isFloatingMode && !SettingsPreferences.roundedKeyboardTop(this)
         val squareBottom = !uiState.value.isFloatingMode && !SettingsPreferences.roundedKeyboardBottom(this)
         val (innerTopR, innerBottomR) = splitKeyboardGap.cutoutCornerRadii(card.bottom.toFloat()) ?: (0f to 0f)
-        val outerTopR = if (hasTopStrip || squareTop) 0f else 16f * density
+        val baseOuterTopR = if (hasTopStrip || squareTop) 0f else 16f * density
+        val outerTopLeftR = if (glassPreeditFillLeft) 0f else baseOuterTopR
+        val outerTopRightR = if (glassPreeditFillRight) 0f else baseOuterTopR
         val outerBottomR = if (squareBottom) 0f else 16f * density
         // 顶条底边与左右两半外侧顶角改为 0 圆角无重叠严丝合缝相接，不再向上重叠 16dp 造成整行拼音与候选栏间二次模糊亮带。
         updateTopGlass(if (hasTopStrip) android.graphics.Rect(card.left, card.top, card.right, top) else null,
             origin, splitJoinedBottom = true)
         updateGlassSurface("keyboard-left", android.graphics.Rect(card.left, top, hole.left.roundToInt(), card.bottom),
-            origin, floatArrayOf(outerTopR, outerTopR, innerTopR, innerTopR, innerBottomR, innerBottomR, outerBottomR, outerBottomR))
+            origin, floatArrayOf(outerTopLeftR, outerTopLeftR, innerTopR, innerTopR, innerBottomR, innerBottomR, outerBottomR, outerBottomR))
         updateGlassSurface("keyboard-right", android.graphics.Rect(hole.right.roundToInt(), top, card.right, card.bottom),
-            origin, floatArrayOf(innerTopR, innerTopR, outerTopR, outerTopR, outerBottomR, outerBottomR, innerBottomR, innerBottomR))
+            origin, floatArrayOf(innerTopR, innerTopR, outerTopRightR, outerTopRightR, outerBottomR, outerBottomR, innerBottomR, innerBottomR))
     }
 
     /**
@@ -746,10 +751,14 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         val bands = if (glassTopFeatherOn && rect != null && !floatingWindowMoving) com.kingzcheung.xime.ui.theme.glassTopFeatherBands(
             rect.left, rect.top, rect.right, rect.bottom, featherPx) else emptyList()
         glassTopFeatherTop.value = if (bands.isEmpty()) null else rect!!.top.toFloat()
-        val topRadii = if (splitJoinedBottom && rect != null) {
-            val topR = if (bands.isEmpty() && (uiState.value.isFloatingMode || SettingsPreferences.roundedKeyboardTop(this)))
-                16f * density else 0f
-            floatArrayOf(topR, topR, topR, topR, 0f, 0f, 0f, 0f)
+        val roundedTop = bands.isEmpty() && (uiState.value.isFloatingMode || SettingsPreferences.roundedKeyboardTop(this))
+        val roundedBottom = !splitJoinedBottom && (uiState.value.isFloatingMode || SettingsPreferences.roundedKeyboardBottom(this))
+        val topRadii = if (rect != null && (splitJoinedBottom || (roundedTop && (glassPreeditFillLeft || glassPreeditFillRight)) || (roundedTop != roundedBottom))) {
+            val baseTopR = if (roundedTop) 16f * density else 0f
+            val topLeftR = if (glassPreeditFillLeft) 0f else baseTopR
+            val topRightR = if (glassPreeditFillRight) 0f else baseTopR
+            val bottomR = if (roundedBottom) 16f * density else 0f
+            floatArrayOf(topLeftR, topLeftR, topRightR, topRightR, bottomR, bottomR, bottomR, bottomR)
         } else null
         updateGlassSurface("keyboard", if (bands.isEmpty()) rect
             else android.graphics.Rect(rect!!.left, rect.top + featherPx, rect.right, rect.bottom), origin, topRadii)
@@ -767,6 +776,50 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         if (glassTopFeatherOn == on) return
         glassTopFeatherOn = on
         updateKeyboardGlass()
+    }
+
+    private fun updateGlassPreeditCorners(fillLeft: Boolean, fillRight: Boolean) {
+        if (glassPreeditFillLeft == fillLeft && glassPreeditFillRight == fillRight) return
+        glassPreeditFillLeft = fillLeft
+        glassPreeditFillRight = fillRight
+        updateKeyboardGlass()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun SyncGlassPreeditState(
+        frostedGlassEnabled: Boolean,
+        state: InputUIState,
+        softTopEdge: Boolean,
+        roundedKeyboardTop: Boolean,
+        handwritingExpanded: Boolean,
+    ) {
+        val popupPreeditTabActive: Boolean
+        val preeditAlign: String
+        if (frostedGlassEnabled) {
+            val cs by candidateState.collectAsState()
+            val style = SettingsPreferences.getPreeditStyle(this)
+            preeditAlign = SettingsPreferences.getPreeditAlign(this)
+            popupPreeditTabActive = !state.isAsciiMode &&
+                cs.isComposing && (cs.preeditText.isNotEmpty() || cs.inputText.isNotEmpty()) &&
+                SettingsPreferences.getInputTextDisplayPosition(this) == SettingsPreferences.INPUT_TEXT_CANDIDATE_BAR &&
+                SettingsPreferences.shouldShowPreeditPreview(this) &&
+                style != SettingsPreferences.PREEDIT_STYLE_BUBBLE &&
+                style != SettingsPreferences.PREEDIT_STYLE_STRIP &&
+                !(state.isFloatingMode && com.kingzcheung.xime.ui.keyboard.isFloatingRotated(state.floatingRotation))
+        } else {
+            popupPreeditTabActive = false
+            preeditAlign = SettingsPreferences.PREEDIT_ALIGN_LEFT
+        }
+        val glassTopFeather = frostedGlassEnabled && softTopEdge && !roundedKeyboardTop && !state.isCompact &&
+            !state.voiceCollapsed && !state.isFloatingMode && !handwritingExpanded && !state.showKeyboardResize &&
+            !popupPreeditTabActive
+        androidx.compose.runtime.SideEffect {
+            updateGlassPreeditCorners(
+                fillLeft = popupPreeditTabActive && preeditAlign == SettingsPreferences.PREEDIT_ALIGN_LEFT,
+                fillRight = popupPreeditTabActive && preeditAlign == SettingsPreferences.PREEDIT_ALIGN_RIGHT,
+            )
+            updateGlassTopFeather(glassTopFeather)
+        }
     }
 
     /** 当前布局真正以分体显示（偏好开启、屏幕够宽，且是 26 键字母布局）。 */
@@ -2531,8 +2584,6 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 // 「柔化顶部边缘」只给固定键盘、顶部直角时（顶部圆角的缺口里没法渐变；设置页两者互锁）。
                 val softTopEdge = com.kingzcheung.xime.ui.keyboard.rememberGlassSoftTopEdge()
                 val roundedKeyboardTop = com.kingzcheung.xime.ui.keyboard.rememberRoundedKeyboardTop()
-                val glassTopFeather = frostedGlass.enabled && softTopEdge && !roundedKeyboardTop && !state.isCompact &&
-                    !state.voiceCollapsed && !state.isFloatingMode && !handwritingExpanded && !state.showKeyboardResize
                 // A see-through keyboard showing a panel (clipboard, emoji, symbols, editing, clipboard
                 // search) blurs the app behind it, so the panel's text is not read through the app's.
                 val panelBackdrop = com.kingzcheung.xime.ui.theme.panelNeedsBackdropBlur(frostedGlass.enabled,
@@ -2547,8 +2598,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                     if (state.isCompact || state.voiceCollapsed || state.isFloatingMode || roundedKeyboardBottom) {
                         updateGlassSurface("navigation", null)
                     }
-                    updateGlassTopFeather(glassTopFeather)
                 }
+                SyncGlassPreeditState(frostedGlass.enabled, state, softTopEdge, roundedKeyboardTop, handwritingExpanded)
                 val screenHeightDp = resources.configuration.screenHeightDp
                 val physicalScreenDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).roundToInt()
                 val statusBarHeightDp = tryGetStatusBarHeightDp(this@XimeInputMethodService, window.window)

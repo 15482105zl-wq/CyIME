@@ -2387,20 +2387,13 @@ internal fun floatingPreeditColor(surface: Color, key: Color): Color {
 internal fun preeditBubbleBlurAlpha(hidden: Boolean): Float = if (hidden) 0f else 1f
 
 /**
- * Compose [Popup] 的 [PopupPositionProvider] 传入的 `anchorBounds` 是屏幕绝对坐标（含状态栏高度），
- * 而 [com.kingzcheung.xime.service.ImeGlassBlurWindow] 去掉了 `FLAG_LAYOUT_IN_SCREEN`，使用宿主输入法窗口内坐标。
- * 必须减去 `rootView.getLocationOnScreen` 的原点，否则拼音条模糊窗会向下偏移一个状态栏高度压进候选栏。
+ * Compose [Popup] 的 [PopupPositionProvider] 按宿主 `getWindowVisibleDisplayFrame` 计算 `anchorBounds`，
+ * 返回值本身已经是输入法窗口内坐标，与去掉 `FLAG_LAYOUT_IN_SCREEN` 的 [com.kingzcheung.xime.service.ImeGlassBlurWindow] 同一坐标系。
+ * 用 `view.getLocationInWindow` 记录测量时的锚点：状态栏显隐使窗口上沿伸缩、Compose 尚未重排的那一帧，
+ * [com.kingzcheung.xime.service.blurAnchorShift] 按同一窗口内位移同步挪动模糊窗，绝不能再减一次 `getLocationOnScreen` 状态栏高度。
  */
-internal fun popupScreenToWindowRect(screenBounds: IntRect, rootOnScreenX: Int, rootOnScreenY: Int): IntRect =
-    IntRect(
-        screenBounds.left - rootOnScreenX,
-        screenBounds.top - rootOnScreenY,
-        screenBounds.right - rootOnScreenX,
-        screenBounds.bottom - rootOnScreenY,
-    )
-
-internal fun popupScreenAnchorOrigin(rootOnScreenX: Int, rootOnScreenY: Int): IntOffset =
-    IntOffset(-rootOnScreenX, -rootOnScreenY)
+internal fun popupWindowToBlurRect(popupWindowBounds: IntRect): android.graphics.Rect =
+    android.graphics.Rect(popupWindowBounds.left, popupWindowBounds.top, popupWindowBounds.right, popupWindowBounds.bottom)
 
 /** 拼音气泡下面的实时模糊：和键盘卡片的玻璃同一种子窗口，放在输入法窗口下面，只模糊气泡那一块应用画面。 */
 @Composable
@@ -2416,15 +2409,15 @@ internal fun PreeditBubbleBlur(
     val context = LocalContext.current
     // 模糊半径按屏幕真实密度算，和键盘卡片那块一样；候选栏放大只放大气泡，不改模糊强度。
     val radiusPx = (blurRadiusDp * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
-    val blur = remember(rootView) {
+    val blur = remember(view, rootView) {
         com.kingzcheung.xime.service.ImeGlassBlurWindow(
             context,
             "preedit-bubble",
             anchorOrigin = {
-                if (!rootView.isAttachedToWindow) null else {
+                if (!view.isAttachedToWindow) null else {
                     val loc = IntArray(2)
-                    rootView.getLocationOnScreen(loc)
-                    popupScreenAnchorOrigin(loc[0], loc[1])
+                    view.getLocationInWindow(loc)
+                    IntOffset(loc[0], loc[1])
                 }
             },
         ) { rootView }
@@ -2435,11 +2428,10 @@ internal fun PreeditBubbleBlur(
     }
     SideEffect {
         val loc = IntArray(2)
-        val attached = rootView.isAttachedToWindow
-        if (attached) rootView.getLocationOnScreen(loc)
-        val windowBounds = region?.let { popupScreenToWindowRect(it, if (attached) loc[0] else 0, if (attached) loc[1] else 0) }
-        val windowRect = windowBounds?.let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
-        val measuredAt = if (attached && windowRect != null) popupScreenAnchorOrigin(loc[0], loc[1]) else null
+        val attached = view.isAttachedToWindow
+        if (attached) view.getLocationInWindow(loc)
+        val windowRect = region?.let(::popupWindowToBlurRect)
+        val measuredAt = if (attached && windowRect != null) IntOffset(loc[0], loc[1]) else null
         blur.setOpacity(preeditBubbleBlurAlpha(hidden))
         blur.configure(true, radiusPx, cornerRadiusPx, cornerRadiiPx)
         blur.setRegion(windowRect, measuredAt)
