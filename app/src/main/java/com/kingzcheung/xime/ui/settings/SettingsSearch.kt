@@ -91,7 +91,7 @@ internal fun withCaptionPluginState(results: List<SettingsSearchEntry>, captionA
 }
 
 /** 只对日语有用的设置项：没开日语时页面上不显示，搜索也不列（用户 11-22）。 */
-internal val JAPANESE_ONLY_SEARCH_TITLES = setOf("长音键", "假名方向提示")
+internal val JAPANESE_ONLY_SEARCH_TITLES = setOf("长音键", "假名方向提示", "拂动与假名提示")
 
 internal fun withJapaneseState(results: List<SettingsSearchEntry>, japaneseOn: Boolean): List<SettingsSearchEntry> =
     if (japaneseOn) results else results.filterNot { it.title in JAPANESE_ONLY_SEARCH_TITLES }
@@ -159,14 +159,17 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("剪贴板", system, SettingsRoutes.ClipboardPanel, "剪贴板 剪贴板面板 剪贴板与同步 菜单 更多 设置 面板 验证码 短信 复制"),
         page("扩展", system, SettingsRoutes.Market, "下载 输入方案 模型 插件 商店 扩展商店"),
         page("其他设置", system, SettingsRoutes.Other, "其他 更多 备份 性能 省电 界面语言 显示语言 Language"),
+        SettingsSearchEntry("界面语言", other, SettingsRoutes.Other, "界面语言 显示语言 语言 中文 英文 English Language 设置语言 菜单语言"),
         page("备份与恢复", other, SettingsRoutes.Backup, "备份 恢复 导出 导入 本地备份 换机 迁移"),
         page("WebDAV 同步与备份", backup, SettingsRoutes.WebDav, "WebDAV 坚果云 网盘 云端 云备份 云同步 上传备份 剪贴板同步 Nextcloud 群晖"),
+        SettingsSearchEntry("包含剪贴板历史", "$backup › WebDAV 同步与备份", SettingsRoutes.WebDav, "剪贴板 历史 云端备份 WebDAV 没固定 记录", section = "云端备份"),
         page("性能与省电", other, SettingsRoutes.Performance, "性能 省电 内存 卡顿 高配 中配 低配 自动 动效 炫光 语音常驻 释放 SenseVoice Paraformer"),
         page("按设备推荐配置", "配置选择", SettingsRoutes.SetupGuide, "推荐 自动 检测 手机 平板 配置 引导 向导 不会设置 不懂 省空间 删模型 体积 太大 占空间 语音模型 整句模型 词组模型 九键模型 怎么选 打字习惯 全拼 双拼 小鹤 自然码 微软双拼 五笔 模糊音 平翘舌 前后鼻音 字幕 桌面图标"),
         page("关于 CyIME", system, SettingsRoutes.About, "版本 开发者 联系 许可 检查更新 最新版本 源代码 更新内容"),
         // 输入 › 语言与方案
         SettingsSearchEntry("语言键切换方式", languages, "languages", "语言键 切换语言 中英切换 循环切换 指定语言 英文 地球键 点按语言键"),
         SettingsSearchEntry("繁体输出", chinesePath, chinese, "繁体 繁體 正体 简繁 简繁切换 简体 台湾 转换 注音简体 注音繁体 注音转简体 大千 ㄅㄆㄇ"),
+        SettingsSearchEntry("全拼长句备选", chinesePath, chinese, "长句 整句 句子 备选 多一个 第二个整句 全拼 候选", section = "中文输出"),
         SettingsSearchEntry("生僻字", chinesePath, chinese, "生僻字 罕用字 缺字 打不出 大字表 扩展字 字库 冷僻字"),
         SettingsSearchEntry("日文汉字", chinesePath, chinese, "日文汉字 日语汉字 日本汉字 日本字 新字体 和制汉字 国字 日本人名 日本地名 打不出 字库"),
         SettingsSearchEntry("韩文汉字", chinesePath, chinese, "韩文汉字 韩语汉字 韩国汉字 韩国字 朝鲜汉字 国字 打不出 字库"),
@@ -196,6 +199,8 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("形码表", "$languages › 辅助码", SettingsRoutes.AuxCode, "形码 自然码辅助码 小鹤形码 鹤形 双拼辅助码 手心", section = "形码"),
         SettingsSearchEntry("双拼直接辅助", "$languages › 辅助码", SettingsRoutes.AuxCode, "直接辅助 间接辅助 双拼自动识别 辅助码 形码 不按辅 直辅 间辅", section = "形码"),
         SettingsSearchEntry("数字键直接打声调", "$languages › 辅助码", SettingsRoutes.AuxCode, "实体键盘 电脑 声调 1234 数字 第几声", section = "实体键盘"),
+        // 12-08 他搜「笔画筛选」找不到：打字时按「辅」补笔画或声调就是这一项。
+        SettingsSearchEntry("笔画与声调辅助", "$languages › 辅助码", SettingsRoutes.AuxCode, "笔画筛选 声调筛选 按笔画筛选 笔画辅助 声调辅助 辅 辅助键 横竖撇点折 hspnz 一丨丿丶乛 第几声 筛字 选字 同音字 重码", section = "笔画与声调"),
         // 输入 › 键盘布局
         page("26 键", layouts, qwerty, "26键 全键盘 全拼 qwerty 中英混输"),
         page("九键与 14 键", layouts, nine, "九键 9键 14键 拂动 假名 触发距离 中英混输"),
@@ -222,6 +227,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("数字位置", layouts, layoutIndex, "数字键盘 数字位置 数字顺序 789 123 789在上 123在上 电脑 笔记本 小键盘 计算器 倒过来 上下颠倒 反过来 拨号"),
         SettingsSearchEntry("数字键盘左栏符号", layouts, layoutIndex, "数字键盘 左栏 侧栏 符号 运算符 加减乘除 + - * / 冒号 自定义 顺序 上下滑 数字侧栏"),
         SettingsSearchEntry("数字行", layouts, layoutIndex, "数字行 数字栏 一排数字 顶部数字 第五行 平板 1234567890 数字顺序 数字位置 自定义数字 数字行一样高 数字键太小 数字行太矮"),
+        SettingsSearchEntry("数字行和字母一样高", layouts, layoutIndex, "数字行 高度 一样高 矮 太矮 太小 数字键太小 键盘总高", section = "数字键盘"),
         page("键盘尺寸与位置", layouts, SettingsRoutes.KeyboardResize, "尺寸 大小 高度 宽度 调整尺寸 键盘调节 悬浮 浮动 分体 透明度 底部留白 单手 单手模式 位置 旋转"),
         page("锁定悬浮键盘位置和大小", layouts, SettingsRoutes.KeyboardResize, "固定悬浮键盘 防误拖 锁住 解锁 底部短横条 底部小锁 长按 宽高 四角"),
         SettingsSearchEntry("底部诊断", layouts, layoutPage("bottom_gap"), "诊断 机型 导航方式 反馈 底部 被挡 有缝 复制"),
@@ -229,12 +235,14 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("底部留白校准", layouts, layoutPage("bottom_gap"), "底部空白 多一行 全面屏手势 导航栏 挡住 按键重叠 底边拖不动 调低 抬高 恢复系统建议"),
         SettingsSearchEntry("键盘底部按钮", layouts, SettingsRoutes.ToolbarArrange,
             "键盘下方加一排按钮 底部留白 下面 底栏 功能栏 快捷栏 快捷按钮 截图 剪贴板 常用语 编辑 导航栏上面 空着 横条"),
+        SettingsSearchEntry("在菜单里直接编辑", layouts, SettingsRoutes.ToolbarArrange, "菜单 工具栏 编辑 排序 拖动 调整顺序 显示隐藏 展开的菜单 直接改"),
         page("工具栏与菜单排列", layouts, SettingsRoutes.ToolbarArrange, "工具栏 菜单 排列 顺序 入口 图标 按钮 自定义工具栏 键盘底部按钮 下方按钮 空位 占位 靠左 靠右 居中 靠边 按钮少"),
         SettingsSearchEntry("邻键纠错", chinesePath, chinese, "纠错 打错 误触 全拼 双拼 按错 相邻 26键", section = "拼音纠错"),
         SettingsSearchEntry("双拼邻键纠错", chinesePath, chinese, "双拼 纠错 打错 误触 按错 相邻 小鹤 自然码", section = "拼音纠错"),
         SettingsSearchEntry("顺序纠错", chinesePath, chinese, "纠错 顺序 打反 颠倒 换位 调换 字母顺序 交换 ain ian", section = "拼音纠错"),
         SettingsSearchEntry("多键纠错", chinesePath, chinese, "纠错 多键 多打 多按 重复按 多一个字母", section = "拼音纠错"),
         SettingsSearchEntry("漏键纠错", chinesePath, chinese, "纠错 漏键 漏打 少打 少一个字母 缺字母", section = "拼音纠错"),
+        SettingsSearchEntry("九键打字时纠错", chinesePath, chinese, "九键 纠错 打错 按错 误触 旁边的键 多按 九宫格 打字纠错 慢", section = "拼音纠错"),
         SettingsSearchEntry("中英混输", qwertyPath, qwerty, "中英混打 混输 混打 夹英文 拼音里打英文 中文里打英文 nihaohello 全拼 双拼 14键 整句 联想英文 不出英文 常用英文"),
         SettingsSearchEntry("九键按数字也模糊", chinesePath, chinese, "九键模糊音 九宫格模糊音 九键 模糊音 数字 直接模糊 平翘舌 前后鼻音 性能 卡顿", section = "模糊音"),
         SettingsSearchEntry("模糊音也用于双拼", chinesePath, chinese, "双拼模糊音 双拼 模糊音 小鹤 自然码 in ing 前后鼻音", section = "模糊音"),
@@ -245,6 +253,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("逐字删除中文滑行", glidePath, glide, "滑行 划词 删除 退格 拼音 音节 中文"),
         SettingsSearchEntry("滑行时实时显示词", glidePath, glide, "滑行 实时 预览 显示 抬手 gboard 划词 swype"),
         SettingsSearchEntry("贡献滑行轨迹", glidePath, glide, "滑行练习 练习 贡献 上传 轨迹 魔搭 数据 改进识别"),
+        SettingsSearchEntry("自动贡献", "$glidePath › 贡献滑行轨迹", SettingsRoutes.GlideContribute, "滑行 轨迹 上传 魔搭 贡献 自动上传 改进识别"),
         SettingsSearchEntry("三行字母错位", qwertyPath, qwerty, "错位 排布 实体键盘 对齐 手机排布 字母行 偏移"),
         SettingsSearchEntry("空格两侧的标点", qwertyPath, qwerty, "逗号键 句号键 空格 标点 全角 半角 宽度"),
         SettingsSearchEntry("空格左侧逗号键", qwertyPath, qwerty, "逗号 空格 加宽 标点"),
@@ -263,8 +272,11 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("滑动触发距离", ninePath, nine, "距离 灵敏度 误触 拂动 滑动 假名 dp"),
         SettingsSearchEntry("拂动时显示方向圆盘", ninePath, nine, "圆盘 方向 箭头 拂动 提示 假名 日语"),
         SettingsSearchEntry("假名方向提示", ninePath, nine, "日语 日文 假名 灰色小字 方向"),
+        SettingsSearchEntry("拂动提示", ninePath, nine, "拂动 提示 圆盘 方向 九键 滑动 字母"),
+        SettingsSearchEntry("拂动与假名提示", ninePath, nine, "拂动 假名 提示 圆盘 方向 日语 日文 九键"),
         // 输入 › 按键与手势
         SettingsSearchEntry("按键角标的符号和数字", keyEditor, SEARCH_TARGET_KEY_EDITOR, "角标 角标输入方式 滑动输入 长按输入 符号 数字 上滑 下滑 输入方式 手势预设 预设 关闭角标滑动"),
+        SettingsSearchEntry("怎么输入", keyEditor, SEARCH_TARGET_KEY_EDITOR, "角标 符号 输入方式 上滑 下滑 长按 怎么打符号 符号怎么输入"),
         SettingsSearchEntry("长按时长", keyEditor, SEARCH_TARGET_KEY_EDITOR, "长按时间 长按时长 长按触发 触发时间 长按快慢 长按速度 长按多久 长按列表 长按气泡 九键数字 长按输入角标", section = "按键角标的符号和数字"),
         SettingsSearchEntry("长按弹出字母气泡", keyEditor, SEARCH_TARGET_KEY_EDITOR, "长按 字母 大写 小写 音调 气泡 弹出 拼音声调 九键 字母键长按弹出大小写 字母菜单 滑动＋字母气泡", section = "按键角标的符号和数字"),
         SettingsSearchEntry("反转上下滑方向", keyEditor, SEARCH_TARGET_KEY_EDITOR, "反转 方向 上滑 下滑 上拉 下拉 删除键 清空 撤销"),
@@ -293,7 +305,11 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("Ctrl + 空格", hardware, SettingsRoutes.HardwareKeyboard, "ctrl 空格 语言切换 快捷键 循环切换"),
         SettingsSearchEntry("单独轻按 Shift", hardware, SettingsRoutes.HardwareKeyboard, "shift 中英切换 快捷键 语言切换"),
         SettingsSearchEntry("工具快捷键", hardware, SettingsRoutes.HardwareKeyboard, "快捷键 ctrl alt 标点 剪贴板 语音 alt+v alt+h sym 符号键 关闭快捷键 快捷键冲突"),
+        SettingsSearchEntry("Ctrl / Alt 组合键", hardware, SettingsRoutes.HardwareKeyboard, "ctrl alt 组合键 快捷键 交给应用 冲突 关闭快捷键 alt+v alt+h ctrl+回车", section = "工具快捷键"),
         SettingsSearchEntry("候选翻页", hardware, SettingsRoutes.HardwareKeyboard, "翻页 上一页 下一页 减号 等号 中括号 逗号 句号"),
+        SettingsSearchEntry("减号和等号", hardware, SettingsRoutes.HardwareKeyboard, "翻页 减号 等号 - = 上一页 下一页", section = "候选翻页"),
+        SettingsSearchEntry("中括号", hardware, SettingsRoutes.HardwareKeyboard, "翻页 中括号 方括号 [ ] 上一页 下一页", section = "候选翻页"),
+        SettingsSearchEntry("逗号和句号", hardware, SettingsRoutes.HardwareKeyboard, "翻页 逗号 句号 , . < > 上一页 下一页", section = "候选翻页"),
         SettingsSearchEntry("显示工具栏", hardware, SettingsRoutes.HardwareKeyboard, "显示工具条 悬浮工具栏 浮窗 浮条 隐藏工具栏"),
         SettingsSearchEntry("工具栏位置", hardware, SettingsRoutes.HardwareKeyboard, "固定 顶部 底部 左侧 右侧 上下左右 乱飘 乱跑 挡住输入框 遮挡 浮窗 浮条 工具条 位置 注音"),
         SettingsSearchEntry("工具栏按钮", hardware, SettingsRoutes.HardwareKeyboard, "浮窗 浮条 工具条 按钮 自定义 表情 剪贴板 语音 手写 公式 latex 手写笔"),
@@ -318,12 +334,14 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("配色方案", theme, SettingsRoutes.Theme, "配色 颜色 主题色 皮肤 预览"),
         SettingsSearchEntry("用自己的图片", theme, SettingsRoutes.Theme, "背景图 背景图片 自定义背景 图片 照片 GIF 动图 动态壁纸 相册 壁纸 我的图片 换背景 换一张 调整图片 调整位置 裁剪 缩放 对齐 留白 删除图片 使用背景图片 关掉图片", section = "背景图片"),
         SettingsSearchEntry("动态背景", theme, SettingsRoutes.Theme, "动图 动态壁纸 背景动 会动 缓动 放大 缩小 推远 拉近 平移 左右移动 轮换 组合 速度 ken burns 背景动画", section = "背景图片"),
+        SettingsSearchEntry("动态效果", theme, SettingsRoutes.Theme, "动态背景 动效 缓动 推远 拉近 平移 轮换 背景动画 效果", section = "动态背景"),
         SettingsSearchEntry("轮播图片", theme, SettingsRoutes.Theme, "轮播 多张图片 多图 幻灯片 图片切换 换图 相册 背景图 加图片 清空轮播 删除轮播 删掉一张", section = "背景图片"),
         SettingsSearchEntry("视觉样式", theme, SettingsRoutes.Theme, "样式 圆角 扁平 立体 材质"),
         SettingsSearchEntry("按键形状", theme, SettingsRoutes.Theme, "形状 圆角 方形 方角 直角 方块 键帽 按键外形 iOS"),
         SettingsSearchEntry("按键字号", theme, SettingsRoutes.Theme, "字号 字体 文字大小 按键文字 字体大小"),
         SettingsSearchEntry("盲打模式", theme, SettingsRoutes.Theme, "盲打 空白键帽 隐藏字母 数字 角标 按键文字 无字键盘"),
         SettingsSearchEntry("键帽字母大小写", theme, SettingsRoutes.Theme, "大写 小写 大小写 字母 键帽 按键文字 显示 干净 简洁 中英 中文 英文 分辨 区分 搜狗 盲打 大写QWER 字母键显示大写 中文键盘字母显示大写"),
+        SettingsSearchEntry("键盘上显示的字", theme, SettingsRoutes.Theme, "按键文字 键帽文字 字母 显示 键上 字"),
         SettingsSearchEntry("字母键上滑动", gestures, gesturePage, "三选一 角标符号 滑行输入 键盘上手写 滑动手写 键盘手写 直接手写 冲突 互斥 字母键 滑动"),
         SettingsSearchEntry("键盘上手写", gestures, gesturePage, "手写 键盘手写 滑动手写 直接手写 在键盘上写字 26键 全拼 双拼 不用切手写", section = "字母键上滑动"),
         SettingsSearchEntry("上下滑输入符号", keyEditor, SEARCH_TARGET_KEY_EDITOR, "角标 符号 上滑 下滑 上下滑 拖动 滑动 关闭 关掉 误触 滑到哪个键 三星 滑动按键 手势"),
@@ -355,6 +373,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("拖选长句片段重新选词", candidates, candidatePage, "局部修改 改局部 拖选 拖动选择 改一段 重选 长按首选 长句 句子编辑"),
         SettingsSearchEntry("候选注释", candidates, candidatePage, "注释 显示 自动 隐藏 候选显示"),
         SettingsSearchEntry("候选注释内容", candidates, candidatePage, "注释 拼音 释义 翻译 编码 中英 英文意思 词典 英文 单词 英文单词 选英文 出英文 上屏英文 打英文 中译英 下一项 长按下一项 shift"),
+        SettingsSearchEntry("手写候选显示五笔编码", candidates, candidatePage, "手写 五笔 编码 注释 拆字 学五笔 字根", section = "注释"),
         SettingsSearchEntry("英文补全建议", englishPath, english, "英语 英文补全单词 字母前缀 单词补全 联想 字词建议 prefix completion Gboard"),
         // 九键的「下一项」键：搜「下一项」时排在上面「候选注释内容」后面（同分按先后）
         SettingsSearchEntry("去掉 0 键，回车加高", ninePath, nine, "九键 笔画 笔画去掉 0 键 0键 零键 数字0 去掉0 大回车 回车加高 合并 下一项 上一项 回车键 确定键"),
@@ -387,11 +406,14 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("键缝动效", effect, SettingsRoutes.KeyEffect, "键缝 动效 动画 光线 线路 流光 扩散 特效"),
         // 智能 › 词库
         page("导入的词库", dictionary, SettingsRoutes.CellDictionaries, "分类词库 细胞词库 搜狗 scel txt json 导入词库 下载词库 本地导入 删除词库 自动更新词库 词库更新 在线词库 新词 导出词库 导出 QQ 百度 Gboard 微软拼音 dctx 电脑版"),
+        SettingsSearchEntry("自动更新词库", "$dictionary › 导入的词库", SettingsRoutes.CellDictionaries, "词库 自动更新 新词 每天 下载 热词 更新词库"),
+        SettingsSearchEntry("分类词库英文候选", "$dictionary › 导入的词库", SettingsRoutes.CellDictionaries, "词库 英文 英文词 中文键盘 分类词库 细胞词库 英文候选"),
         SettingsSearchEntry("我的短语", dictionary, SettingsRoutes.Dictionary, "自定义短语 短语 快捷短语 常用语 编码", anchor = null),
         SettingsSearchEntry("查词", dictionary, SettingsRoutes.Dictionary, "方案词库 词库 词条 编码 查找", anchor = null),
         SettingsSearchEntry("删掉的候选", dictionary, SettingsRoutes.Dictionary, "屏蔽的候选 屏蔽 恢复 候选 九键 删词 忘记", anchor = null),
         SettingsSearchEntry("贡献词库", dictionary, SettingsRoutes.DictContribute, "贡献 分享 上传 词库 常用词 改进词库 用户词库 导出", anchor = null),
         SettingsSearchEntry("错词反馈", dictionary, SettingsRoutes.TypoReport, "错词 反馈错词 纠错记录 打错了 打错的句子 打错 报错 错句 打不出来 首选不对 删了重打 上传 反馈 改进 自动记下", anchor = null),
+        SettingsSearchEntry("自动记录输入错误", "$dictionary › 错词反馈", SettingsRoutes.TypoReport, "打错 记录 自动记录 错句 反馈 上传 关闭记录"),
         // 智能 › 智能联想
         SettingsSearchEntry("中文上屏联想", prediction, SettingsRoutes.SmartPrediction, "启用智能联想 联想 开关 预测 基础联想 中文接续 下一词"),
         SettingsSearchEntry("空格上屏联想候选", prediction, SettingsRoutes.SmartPrediction, "空格 联想 上屏", section = "功能开关"),
@@ -408,6 +430,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("屏蔽外放音", speech, SettingsRoutes.SpeechToText, "屏蔽 外放 压低音量 暂停播放 不屏蔽 静音 音乐 视频 媒体 声音 其他声音 音频焦点 录音 语音", section = "语音输入"),
         SettingsSearchEntry("连续语音", speech, SettingsRoutes.SpeechToText, "连续语音 开车连续语音 开车 驾驶 免手 连续 自动 接着听 悬浮条 浮窗 发送 语音", section = "语音输入"),
         SettingsSearchEntry("隔空输入", speech, SettingsRoutes.SpeechToText, "隔空输入 电脑 Windows 发到电脑 手机说话 电脑打字 远程 光标 微信", section = "语音输入"),
+        SettingsSearchEntry("用蓝牙耳机的麦克风", speech, SettingsRoutes.SpeechToText, "蓝牙 耳机 麦克风 收音 话筒 airpods 通话音质 音乐变差", section = "语音输入"),
         SettingsSearchEntry("保存语音调优录音", speech, SettingsRoutes.SpeechToText, "录音 保存 调优 回放 分析", section = "本地识别"),
         SettingsSearchEntry("X-ASR", speech, SettingsRoutes.SpeechToText, "X-ASR XASR 中文 定稿 整句 准确 错字 模型 下载 语音", anchor = "整句定稿", section = "中文语音"),
         SettingsSearchEntry("整句定稿", speech, SettingsRoutes.SpeechToText, "整句 定稿 校正 二次校正 不校正 说完后 断句 分段 准确 SenseVoice X-ASR 说完", section = "中文语音"),
@@ -424,6 +447,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("字幕只保留 3 天", captionPage, CAPTION_PLUGIN_TARGET, "字幕 记录 删除 三天 保留"),
         SettingsSearchEntry("有人叫我名字时振动", captionPage, CAPTION_PLUGIN_TARGET, "字幕 名字 振动 提醒 叫我"),
         SettingsSearchEntry("在线语音", speech, SettingsRoutes.SpeechToText, "在线 插件 api 密钥 接口 联网 openai whisper 在线语音接口", section = "在线语音"),
+        SettingsSearchEntry("优先使用在线语音", speech, SettingsRoutes.SpeechToText, "在线 本地 优先 识别 失败 改用本地 联网", section = "在线语音"),
         // 智能 › 手写
         SettingsSearchEntry("已安装的手写模型", handwriting, SettingsRoutes.Handwriting, "手写模型 公式 个人手写 下载 切换 删除"),
         SettingsSearchEntry("手写停顿识别", handwriting, SettingsRoutes.Handwriting, "手写 停顿 识别 延迟 时长 秒"),
@@ -438,11 +462,15 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("同步剪贴板", clipboardSync, SettingsRoutes.ClipboardSync, "同步 剪贴板 电脑 Windows 我的设备", section = "连接状态"),
         SettingsSearchEntry("让其他手机或平板连接本机", clipboardSync, SettingsRoutes.ClipboardSync, "手机 平板 互相同步 二维码 允许其他设备连接"),
         SettingsSearchEntry("通过网盘同步", clipboardSync, SettingsRoutes.ClipboardSync, "跨网络 网盘 WebDAV 坚果云 云同步 不在同一网络 流量 同步码", section = "跨网络同步"),
+        SettingsSearchEntry("启用所选服务", clipboardSync, SettingsRoutes.ClipboardSync, "剪贴板同步 开启同步 打开同步 启用同步 关闭同步 同步开关 webdav", section = "同步开关"),
+        SettingsSearchEntry("拉取间隔", clipboardSync, SettingsRoutes.ClipboardSync, "拉取 间隔 多久 秒 自动拉取 刷新 同步频率", section = "自动拉取"),
+        SettingsSearchEntry("键盘开着时一直拉取", clipboardSync, SettingsRoutes.ClipboardSync, "拉取 一直 持续 实时 自动拉取 请求 耗电", section = "自动拉取"),
         // 系统 › 剪贴板
         SettingsSearchEntry("新短信验证码自动复制", clipboard, SettingsRoutes.ClipboardPanel, "验证码 短信 自动复制 code"),
         SettingsSearchEntry("验证码发到其他设备", clipboard, SettingsRoutes.ClipboardPanel, "验证码 短信 电脑 平板 同步 发送 code"),
         SettingsSearchEntry("记录密码等敏感内容", clipboard, SettingsRoutes.ClipboardPanel, "密码 敏感 银行卡 密码管理器 剪贴板 password"),
         SettingsSearchEntry("上屏后自动关闭剪贴板", clipboard, SettingsRoutes.ClipboardPanel, "剪贴板 关闭 粘贴 连续贴"),
+        SettingsSearchEntry("粘贴后移到最前", clipboard, SettingsRoutes.ClipboardPanel, "剪贴板 粘贴 排序 最前 置顶 顺序 常用", section = "粘贴"),
         SettingsSearchEntry("候选栏显示刚复制的内容", clipboard, SettingsRoutes.ClipboardPanel,
             "剪贴板 候选栏 最新复制 刚复制 最近复制 自动显示 弹出 不显示 隐私 关掉"),
         // 12-07 重做：行数、图片高度、几张图片改成自动，旧叫法都指到「外观」那组的预览上，搜得到、看得见现在的样子。
@@ -463,6 +491,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("导入剪贴板", clipboard, SettingsRoutes.ClipboardPanel, "导入 剪贴板 记录 固定内容 分组 恢复 换机"),
         SettingsSearchEntry("剪贴板分组", clipboard, SettingsRoutes.ClipboardGroups,
             "分组 常用语 自定义分组 新建分组 分类 地址 图片 链接 电话 邮箱 话术 固定内容", anchor = null),
+        SettingsSearchEntry("新建分组", "$clipboard › 剪贴板分组", SettingsRoutes.ClipboardGroups, "分组 新建 添加分组 常用语 工作 家人 分类"),
         page("插件市场", "$system › 扩展 › 插件", SettingsRoutes.MarketPlugins, "插件商店 下载 安装 API AI 翻译 帮写 回复 改写 润色 在线语音"),
         page("已安装的插件", "$system › 扩展 › 插件", SettingsRoutes.Plugins, "插件 已安装 插件管理 文件导入 xipk"),
         page("已安装的模型", "$system › 扩展 › 模型", SettingsRoutes.ModelLocal, "模型 识字 语音 手写 本地 下载 模型管理"),
@@ -477,10 +506,13 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         SettingsSearchEntry("包含词库和学习记录", backup, SettingsRoutes.Backup, "包含个人词库与学习数据 个人词库 学习数据 自造词 调频 隐私"),
         SettingsSearchEntry("导出备份", backup, SettingsRoutes.Backup, "导出 备份 zip 换机", anchor = "手机备份（ZIP）"),
         SettingsSearchEntry("从备份恢复", backup, SettingsRoutes.Backup, "恢复 导入 还原 备份文件", anchor = "手机备份（ZIP）"),
+        SettingsSearchEntry("包含剪贴板历史", backup, SettingsRoutes.Backup, "剪贴板 历史 备份 没固定 记录 一起备份", section = "备份内容"),
         SettingsSearchEntry("跨端备份（JSON）", backup, SettingsRoutes.Backup, "跨端 同步 数据共享 迁移 词库 短语 选词记忆 外观 偏好 Windows Linux iOS 鸿蒙 JSON"),
         SettingsSearchEntry("WebDAV 云端备份", backup, SettingsRoutes.Backup, "WebDAV 坚果云 网盘 云端 云备份 上传"),
         // 系统 › 性能与省电
         SettingsSearchEntry("性能档位", performance, SettingsRoutes.Performance, "档位 自动 推荐 高配 中配 低配 自定义 省电 配置高低 分数 当前位置 刻度", anchor = "档位"),
+        SettingsSearchEntry("CPU 实测", performance, SettingsRoutes.Performance, "cpu 处理器 跑分 测速 重测 实测 档位 性能", section = "档位"),
+        SettingsSearchEntry("防止被系统清理", performance, SettingsRoutes.Performance, "后台 清理 杀后台 被杀 保活 电池优化 白名单 自启动 掉线", section = "后台"),
         SettingsSearchEntry("语音二次校正空闲后释放", performance, SettingsRoutes.Performance, "SenseVoice X-ASR 释放 空闲 内存 语音"),
         SettingsSearchEntry("语音模型空闲后全部释放", performance, SettingsRoutes.Performance, "Paraformer 释放 常驻 空闲 内存 语音 永不"),
         // 系统 › 关于 CyIME
@@ -498,6 +530,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("存储空间", about, SettingsRoutes.StorageSpace, "存储 空间 占用 清理 缓存 容量 内存 运行内存 RAM 释放 安装包 体积"),
         // 入口在首页「智能」组最后一行（带开关，关了统计也在），标题栏右边的小字只在开着时显示。
         page("打字统计", smart, SettingsRoutes.TypingStats, "统计 字数 打字速度 码长 纠错 按错 首选率 称号 输入统计"),
+        SettingsSearchEntry("记录打字统计", "$smart › 打字统计", SettingsRoutes.TypingStats, "统计 记录 关闭统计 停止计数 字数 隐私"),
     ).filter {
         // Developer-only tools (handwriting training, speech tuning recordings, raw Rime file manager)
         // are hidden in public, elder and friend packages.
