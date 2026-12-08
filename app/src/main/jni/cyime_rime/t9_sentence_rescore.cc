@@ -449,14 +449,18 @@ void T9RescoreSentences(const T9ScriptQuery& q, const T9NgramModel* ngram, bool 
         for (const auto& word : sentence.components()) {
           const size_t from = byte;
           byte += word.text.size();
-          if (std::none_of(word.text.begin(), word.text.end(),
-                           [](char ch) { return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'); }))
-            continue;
+          const bool has_latin = std::any_of(word.text.begin(), word.text.end(),
+                                             [](char ch) { return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'); });
           const auto first = std::lower_bound(at.begin(), at.end(), from);
           const auto last = std::lower_bound(at.begin(), at.end(), byte);
           if (first == at.end() || last == at.end() || *first != from || *last != byte) continue;
-          wholes.push_back({static_cast<size_t>(first - at.begin()), static_cast<size_t>(last - at.begin()),
-                            word.weight + kDictionaryToModel});
+          const size_t char_start = static_cast<size_t>(first - at.begin());
+          const size_t char_end = static_cast<size_t>(last - at.begin());
+          if (!has_latin) {
+            if (char_end - char_start < 2 || word_id(word.text) != ::T9NgramModel::kUnseen) continue;
+            if (word.commit_count <= 0 && word.weight < -13.5) continue;
+          }
+          wholes.push_back({char_start, char_end, word.weight + kDictionaryToModel});
         }
       }
       struct State { double value; int32_t prev2, prev1; bool started; };

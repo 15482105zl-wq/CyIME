@@ -31,6 +31,7 @@
 #include <rime/engine.h>
 #include <rime/filter.h>
 #include <rime/gear/script_translator.h>
+#include <rime/gear/translator_commons.h>
 #include <rime/registry.h>
 #include <rime/resource.h>
 #include <rime/schema.h>
@@ -221,13 +222,58 @@ double UnknownEnglish(const T9NgramModel* model, const std::string& text) {
   return unseen - kRankSpan - kUnrankedExtra;
 }
 
-// One scored token: the model word, and the price of an English word the model lacks (NaN: price from the model).
+// One scored token: the model word, and the price of an English or OOV dictionary word the model lacks
+// (NaN: price from the model).
 struct Token {
   int32_t id;
   double price;
 };
 
-void Tokenize(const T9NgramModel* model, const std::string& text, std::vector<Token>* out) {
+struct WholeSpan {
+  size_t offset = 0;
+  size_t length = 0;
+  double price = 0.0;
+};
+
+constexpr double kDictionaryToModel = -3.75 + 2.1;
+
+size_t HanCount(std::string_view s) {
+  size_t n = 0;
+  for (unsigned char c : s) {
+    if ((c & 0xc0) != 0x80 && c >= 0x80) ++n;
+  }
+  return n;
+}
+
+std::vector<WholeSpan> ExtractWholeSpans(const an<Candidate>& cand) {
+  std::vector<WholeSpan> out;
+  if (!cand) return out;
+  auto genuine = Candidate::GetGenuineCandidate(cand);
+  if (auto sentence = As<Sentence>(genuine)) {
+    const std::string& full = cand->text();
+    size_t byte = 0;
+    for (const auto& w : sentence->components()) {
+      const size_t len = w.text.size();
+      if (byte + len > full.size() || full.compare(byte, len, w.text) != 0) {
+        out.clear();
+        break;
+      }
+      if (HanCount(w.text) >= 2 && (w.commit_count > 0 || w.weight >= -13.5)) {
+        out.push_back({byte, len, w.weight + kDictionaryToModel});
+      }
+      byte += len;
+    }
+  } else if (auto phrase = As<Phrase>(genuine)) {
+    const std::string& full = cand->text();
+    if (HanCount(full) >= 2 && phrase->weight() >= -13.5) {
+      out.push_back({0, full.size(), phrase->weight() + kDictionaryToModel});
+    }
+  }
+  return out;
+}
+
+void Tokenize(const T9NgramModel* model, const std::string& text, std::vector<Token>* out,
+              const std::vector<WholeSpan>* wholes = nullptr) {
   size_t i = 0;
   std::vector<int32_t> parts;
   while (i < text.size()) {
@@ -248,8 +294,23 @@ void Tokenize(const T9NgramModel* model, const std::string& text, std::vector<To
     }
     size_t j = i;
     while (j < text.size() && static_cast<unsigned char>(text[j]) >= 0x80) ++j;
-    model->Decompose(text.substr(i, j - i), &parts);
-    for (int32_t id : parts) out->push_back({id, std::numeric_limits<double>::quiet_NaN()});
+    size_t cursor = i;
+    if (wholes && !wholes->empty()) {
+      for (const auto& w : *wholes) {
+        if (w.offset < cursor || w.offset + w.length > j) continue;
+        if (model->Id(text.substr(w.offset, w.length)) != T9NgramModel::kUnseen) continue;
+        if (w.offset > cursor) {
+          model->Decompose(text.substr(cursor, w.offset - cursor), &parts);
+          for (int32_t id : parts) out->push_back({id, std::numeric_limits<double>::quiet_NaN()});
+        }
+        out->push_back({T9NgramModel::kUnseen, w.price});
+        cursor = w.offset + w.length;
+      }
+    }
+    if (cursor < j) {
+      model->Decompose(text.substr(cursor, j - cursor), &parts);
+      for (int32_t id : parts) out->push_back({id, std::numeric_limits<double>::quiet_NaN()});
+    }
     i = j;
   }
 }
@@ -373,6 +434,7 @@ struct PieceReading {
   std::string text;
   bool spelt_in_full = false;
   std::string preedit;
+  std::vector<WholeSpan> wholes;
 };
 using Readings = std::vector<PieceReading>;
 std::map<const Engine*, std::unordered_map<std::string, Readings>>& MenuFirsts() {
@@ -506,7 +568,7 @@ class MixedTranslator : public Translator {
     if (!live[state_of(0, false, false)]) return nullptr;
 
     struct Entry { std::string text; std::string preedit; ChainState chain; double extra; };
-    struct Option { std::string text; double cost; std::string preedit; };
+    struct Option { std::string text; double cost; std::string preedit; const std::vector<WholeSpan>* wholes = nullptr; };
     auto rank = [](const Entry& e) { return e.chain.score - e.extra; };
     std::vector<std::vector<Entry>> beams((n + 1) * 4);
     beams[state_of(0, false, false)].push_back({std::string(), std::string(), ChainState(), 0.0});
@@ -523,7 +585,7 @@ class MixedTranslator : public Translator {
           Entry x{e.text + option.text, join_preedit(e.preedit, option.preedit), e.chain, e.extra + option.cost};
           if (model) {
             std::vector<Token> tokens;
-            Tokenize(model, option.text, &tokens);
+            Tokenize(model, option.text, &tokens, option.wholes);
             Extend(model, tokens, &x.chain);
           }
           to->push_back(std::move(x));
@@ -570,7 +632,7 @@ class MixedTranslator : public Translator {
           for (size_t i = 0; i < readings->size(); ++i) {
             const auto& r = (*readings)[i];
             options.push_back({r.text, kReadingRank * i + (end.second ? kPartialTail : r.spelt_in_full ? 0.0 : kInexact),
-                               r.preedit});
+                               r.preedit, &r.wholes});
           }
           add(from, options, &beams[to]);
         }
@@ -835,7 +897,7 @@ class MixedTranslator : public Translator {
       if (std::any_of(readings.begin(), readings.end(), [&](const auto& r) { return r.text == text; })) continue;
       auto phrase = As<Phrase>(Candidate::GetGenuineCandidate(c));
       readings.push_back({text, phrase && phrase->spelt_in_full(),
-                          c->preedit().empty() ? raw_piece : c->preedit()});
+                          c->preedit().empty() ? raw_piece : c->preedit(), ExtractWholeSpans(c)});
     }
     return readings.empty() ? nullptr : &readings;
   }
@@ -1074,7 +1136,12 @@ class MixedOrder : public Filter {
       if (!model_ || !mixed->scored()) {
         place = spelt ? 1 : 0;
       } else {
-        gap = mixed->score() - MixedTextLogProb(model_.get(), first->text());
+        const auto first_wholes = ExtractWholeSpans(first);
+        std::vector<Token> first_tokens;
+        Tokenize(model_.get(), first->text(), &first_tokens, &first_wholes);
+        ChainState first_state;
+        Extend(model_.get(), first_tokens, &first_state);
+        gap = mixed->score() - first_state.score;
         if (spelt) place = gap > kFullLead ? 0 : gap > -kFullKeep ? 1 : -1;
         else place = gap > -(keys_merged_ ? kOtherKeepMerged : kOtherKeep) ? 0 : gap > -kOtherDrop ? 1 : -1;
       }
@@ -1098,7 +1165,7 @@ class MixedOrder : public Filter {
       if (text.empty() || std::any_of(text.begin(), text.end(), [](char ch) { return static_cast<unsigned char>(ch) < 0x80; }))
         continue;
       auto phrase = As<Phrase>(Candidate::GetGenuineCandidate(c));
-      readings.push_back({text, phrase && phrase->spelt_in_full(), c->preedit()});
+      readings.push_back({text, phrase && phrase->spelt_in_full(), c->preedit(), ExtractWholeSpans(c)});
     }
     if (readings.empty()) return;
     auto& firsts = MenuFirsts()[engine_];
