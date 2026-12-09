@@ -880,6 +880,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     /** 悬浮卡片外四角角标把手（亮着时）：露在卡片外的部分也要能按到。 */
     private var floatingCornerHandleBounds: List<android.graphics.Rect> = emptyList()
     private var fixedCardBounds: android.graphics.Rect? = null
+    private var fixedSideControlBounds: List<android.graphics.Rect> = emptyList()
     /** 屏幕键盘时输入框在屏幕上的范围：弹键盘时向输入框要一次，不常驻监听。窄固定键盘据此判断有没有盖住输入框。 */
     private var softEditorBoundsOnScreen: HardwareCursorAnchor? = null
     private var keyboardGlassCard: android.graphics.Rect? = null
@@ -2493,6 +2494,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     override fun onCreateInputView(): View {
         fixedCardBounds = null
+        fixedSideControlBounds = emptyList()
         navigationUnderlay.setCard(null)
         keyboardContainer = VoiceKeyboardContainer(
             context = this,
@@ -2890,6 +2892,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                             com.kingzcheung.xime.ui.keyboard.ProvideInputTextLocale(state.inputProfile.language, state.inputProfile.scheme,
                                 keyboardPrefs.traditionalOutput) {
                                 HardwareKeyboardCandidateBar(
+                                    inputSessionId = state.inputSessionId,
                                     frostedGlass = glass,
                                     inputText = if (hardwareEnglish) "" else cand.inputText,
                                     preeditText = if (hardwareEnglish) "" else cand.shownPreedit(state.inputProfile),
@@ -3343,6 +3346,20 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                                            }
                                            SettingsPreferences.setFixedHorizontalGeometry(this@XimeInputMethodService,
                                                preview.fixedWidthDp, preview.fixedOffsetX, screenIsLandscape)
+                                           val hostW = inputWindowWidthDp.coerceAtLeast(1)
+                                           val confirmedW = com.kingzcheung.xime.ui.keyboard.resolvedFixedKeyboardWidth(hostW, preview.fixedWidthDp)
+                                           if (preview.fixedWidthDp <= 0 || confirmedW >= hostW - 1) {
+                                               SettingsPreferences.clearPreOneHandedGeometry(this@XimeInputMethodService, screenIsLandscape)
+                                           } else {
+                                               val travel = ((hostW - confirmedW) / 2f).coerceAtLeast(0f)
+                                               val shift = preview.fixedOffsetX.toFloat().coerceIn(-travel, travel)
+                                               val cardLeft = travel + shift
+                                               val side = com.kingzcheung.xime.ui.keyboard.resolveOneHandedSideState(
+                                                   hostW.toFloat(), cardLeft, cardLeft + confirmedW,
+                                                   fold = com.kingzcheung.xime.ui.keyboard.KeyboardFoldState.fold,
+                                               ).dockedSide
+                                               if (side != null) SettingsPreferences.setOneHandedSide(this@XimeInputMethodService, side)
+                                           }
                                        }
                                        val savedPadding = SettingsPreferences.getKeyboardBottomPaddingDp(this@XimeInputMethodService)
                                        SettingsPreferences.setKeyboardOpacity(this@XimeInputMethodService, opacity)
@@ -3455,6 +3472,12 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                                 onCornerHandlesPositioned = { rects ->
                                     if (floatingCornerHandleBounds != rects) {
                                         floatingCornerHandleBounds = rects
+                                        if (::keyboardContainer.isInitialized) keyboardContainer.requestLayout()
+                                    }
+                                },
+                                onSideControlsPositioned = { rects ->
+                                    if (fixedSideControlBounds != rects) {
+                                        fixedSideControlBounds = rects
                                         if (::keyboardContainer.isInitialized) keyboardContainer.requestLayout()
                                     }
                                 },
@@ -3779,10 +3802,95 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         refreshKeyboardGeometry()
     }
 
+    internal fun toggleOneHandedMode() {
+        val state = uiState.value
+        val config = resources.configuration
+        val landscape = config.screenWidthDp > config.screenHeightDp
+        val availableWidth = if (::keyboardContainer.isInitialized && keyboardContainer.width > 0) {
+            (keyboardContainer.width / resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+        } else {
+            config.screenWidthDp.coerceAtLeast(1)
+        }
+        val splitActive = !state.isFloatingMode && splitKeyboardActive(state)
+        val currentlyOneHanded = !state.isFloatingMode && !splitActive && !state.handwritingExpanded && run {
+            val w = com.kingzcheung.xime.ui.keyboard.resolvedFixedKeyboardWidth(availableWidth, state.fixedWidthDp)
+            val travel = ((availableWidth - w) / 2f).coerceAtLeast(0f)
+            val shift = state.fixedOffsetX.toFloat().coerceIn(-travel, travel)
+            val cardLeft = travel + shift
+            com.kingzcheung.xime.ui.keyboard.resolveOneHandedSideState(
+                availableWidth.toFloat(), cardLeft, cardLeft + w,
+                fold = com.kingzcheung.xime.ui.keyboard.KeyboardFoldState.fold,
+            ).mode != com.kingzcheung.xime.ui.keyboard.OneHandedEmptySideMode.NONE
+        }
+        if (currentlyOneHanded) {
+            expandOneHandedToFullWidth()
+            return
+        }
+        if (splitActive) {
+            SettingsPreferences.setSplitKeyboardEnabled(this, false)
+        }
+        if (state.isFloatingMode) {
+            restoreKeyboardDisplayMode(false, keyboardBottomSpaceDp(state), persist = true)
+        }
+        val current = uiState.value
+        val preferred = SettingsPreferences.getOneHandedSide(this)
+        val target = com.kingzcheung.xime.ui.keyboard.computeOneHandedTarget(
+            availableWidthDp = availableWidth,
+            preferredSide = preferred,
+            fold = com.kingzcheung.xime.ui.keyboard.KeyboardFoldState.fold,
+        ) ?: run {
+            android.widget.Toast.makeText(this, "当前窗口宽度不足，已保持全宽键盘", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        SettingsPreferences.savePreOneHandedGeometry(this, landscape, current.fixedWidthDp, current.fixedOffsetX)
+        SettingsPreferences.setOneHandedSide(this, target.dockedSide)
+        SettingsPreferences.setFixedHorizontalGeometry(this, target.widthDp, target.offsetXDp, landscape)
+        uiState.value = current.copy(
+            isFloatingMode = false,
+            fixedWidthDp = target.widthDp,
+            fixedOffsetX = target.offsetXDp,
+        )
+        refreshKeyboardGeometry()
+        applyWindowBackground()
+    }
+
+    internal fun switchOneHandedSide() {
+        val state = uiState.value
+        if (state.isFloatingMode) return
+        val config = resources.configuration
+        val landscape = config.screenWidthDp > config.screenHeightDp
+        val availableWidth = if (::keyboardContainer.isInitialized && keyboardContainer.width > 0) {
+            (keyboardContainer.width / resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+        } else {
+            config.screenWidthDp.coerceAtLeast(1)
+        }
+        val cardWidth = com.kingzcheung.xime.ui.keyboard.resolvedFixedKeyboardWidth(availableWidth, state.fixedWidthDp)
+        val (newOffsetX, newSide) = com.kingzcheung.xime.ui.keyboard.mirroredOneHandedOffsetX(
+            availableWidth, cardWidth, state.fixedOffsetX,
+        )
+        SettingsPreferences.setOneHandedSide(this, newSide)
+        SettingsPreferences.setFixedHorizontalGeometry(this, cardWidth, newOffsetX, landscape)
+        uiState.value = state.copy(fixedWidthDp = cardWidth, fixedOffsetX = newOffsetX)
+        refreshKeyboardGeometry()
+    }
+
+    internal fun expandOneHandedToFullWidth() {
+        val state = uiState.value
+        val config = resources.configuration
+        val landscape = config.screenWidthDp > config.screenHeightDp
+        val restored = SettingsPreferences.consumePreOneHandedGeometry(this, landscape)
+        val newWidth = restored?.first ?: 0
+        val newOffset = restored?.second ?: 0
+        SettingsPreferences.setFixedHorizontalGeometry(this, newWidth, newOffset, landscape)
+        uiState.value = state.copy(fixedWidthDp = newWidth, fixedOffsetX = newOffset)
+        refreshKeyboardGeometry()
+    }
+
     /** 模式变化立即撤销旧卡片的高度/触摸区域，避免宿主缓存上一帧的浮动留白。 */
     internal fun refreshKeyboardGeometry() {
         floatingCardBounds = null
         fixedCardBounds = null
+        fixedSideControlBounds = emptyList()
         clearHardwareSurfaceBounds()
         currentResolvedKeyboardSize = null
         currentFloatingCardHeightDp = 0
@@ -4828,6 +4936,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int,
         candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (!voiceTarget.internal) {
+            voiceRecognitionHandler.onEditorSelectionChanged(
+                oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd
+            )
+        }
         digitSeparatorGuess.selectionChanged(newSelStart, newSelEnd)
         // 先对上回执，下面再问光标前文字时才知道记住的那份还算不算数。
         (currentInputConnection as? TrackedInputConnection)?.memory
@@ -5012,8 +5125,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         requestHardwareCursorUpdates()
     }
 
-    /** 引擎学习开关跟随生效中的无痕；在输入队列中执行，与按键保持先后顺序。 */
-    internal val privacy = InputPrivacy { active -> inputCommands.submit { rimeEngine.setIncognito(active) } }
+    /** 引擎学习开关跟随生效中的无痕；无痕激活时同步取消在途语音在线文本校正。 */
+    internal val privacy = InputPrivacy(
+        applyEngine = { active -> inputCommands.submit { rimeEngine.setIncognito(active) } },
+        onIncognitoChanged = { active -> voiceRecognitionHandler.onIncognitoChanged(active) },
+    )
 
     internal fun applyWindowBackground() {
         val state = uiState.value
@@ -5622,6 +5738,10 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             input = glideInputPreview::show, clearInput = glideInputPreview::end,
             candidate = { glideCandidatePreview.value = it },
         )
+    }
+    internal fun showGlidePreviewText(text: String, session: Long) {
+        if (session != uiState.value.inputSessionId) return
+        if (text.isEmpty()) glidePreviewRouter.end() else glidePreviewRouter.show(text, session)
     }
     internal fun showGlideEnglishPreview(preview: com.kingzcheung.xime.ui.keyboard.GlideEnglishPreview, session: Long) {
         if (session != uiState.value.inputSessionId) return
@@ -6616,7 +6736,10 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                     // 「填满留空处」时两侧铺了键盘背景，点按不再让给后面的应用。
                     if (SettingsPreferences.isKeyboardBlankFilled(this)) outInsets.touchableRegion.set(
                         loc[0], topPx, loc[0] + keyboardContainer.width, card.bottom)
-                    else outInsets.touchableRegion.set(card.left, topPx, card.right, card.bottom)
+                    else {
+                        outInsets.touchableRegion.set(card.left, topPx, card.right, card.bottom)
+                        fixedSideControlBounds.forEach { outInsets.touchableRegion.op(it, android.graphics.Region.Op.UNION) }
+                    }
                     // 分体中缝不拦截触摸，点到的是下面的应用。
                     splitHole?.let {
                         outInsets.touchableRegion.op(it.left.roundToInt(), it.top.roundToInt(),

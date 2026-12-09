@@ -285,6 +285,7 @@ class OfflineAsrBackend(
     }
 
     override fun isAvailable(): Boolean = true
+    override val isLocalBackend: Boolean get() = true
 
     /** 键盘收起：:asr 在系统缺内存时卸掉空闲模型（见 AsrMemoryPressure）。 */
     fun keyboardHidden() = client.keyboardHidden()

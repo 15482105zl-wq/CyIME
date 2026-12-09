@@ -2379,7 +2379,7 @@ Shift 键分词	Shift key separator
 拂动与假名提示	Flick & kana hints
 布局	Layout
 选项	Options
-需先打开「英文滑行」或「中文滑行」	Turn on “English glide” or “Chinese glide” first
+需先打开任意滑行输入	Turn on any glide typing mode first
 逐字删除中文滑行	Delete Chinese glide one character at a time
 滑行在「键盘布局 › 滑行输入」；	Glide typing is in “Keyboard layouts › Glide typing”;
 键盘布局 › 滑行输入	Keyboard layouts › Glide typing
@@ -2674,6 +2674,8 @@ Z X C V {0}改为撤销、剪切、复制、粘贴	Z X C V {0} changed to Undo, 
 所有符号都已设为固定字符	All symbols set to fixed characters
 存为版本	Save as version
 载入版本	Load version
+保存符号预设	Save symbol preset
+载入符号预设	Load symbol preset
 字母上方加一排数字	Number row above the letters
 点按键修改，{0}输入上方，{1}输入下方	Tap a key to edit; {0} types the top, {1} types the bottom
 。颜色淡的一边键盘上不显示，照样能滑出	. The faded side isn't shown on the keyboard but can still be swiped out
@@ -4930,6 +4932,19 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 无法写入跨端偏好	Could not save shared preferences
 上传 ZIP	Upload ZIP
 网盘已有同名备份，请稍后重试	A backup with this name already exists. Try again shortly.
+自定义按键备份	Custom key backup
+单独保存上下角标符号、滑动动作、固定符号栏和符号预设，不影响词库、主题及其他设置。	Save corner symbols, swipe actions, symbol bars and symbol presets separately without changing dictionaries, themes or other settings.
+导出按键	Export keys
+导入按键	Import keys
+管理符号预设	Manage symbol presets
+在「{0}」查看、保存和载入符号预设	View, save and load symbol presets in “{0}”
+恢复自定义按键	Restore custom keys
+将覆盖当前的自定义按键符号、滑动动作、符号栏及符号预设。词库、主题和其他设置不会改变。	This replaces your current custom key symbols, swipe actions, symbol bars and symbol presets. Dictionaries, themes and other settings stay unchanged.
+自定义按键备份已导出	Custom key backup exported
+自定义按键已恢复	Custom keys restored
+不是 CyIME 自定义按键备份	Not a CyIME custom key backup
+不支持此按键备份版本	Unsupported custom key backup version
+存在不匹配的自建布局，请先恢复对应手机备份	Custom layout mismatch. Restore the matching phone backup first.
 这个方案没有对应的合并键规则	This scheme has no matching merged-key rules
 自带双拼可直接输入形码，也可按「辅」再补码。	For built-in double pinyin, type shape letters directly or press 辅 first.
 笔画与声调	Strokes and tones
@@ -5059,3 +5074,52 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 小鹤双拼配小鹤形码打「对」，直接辅助输入 dvy，间接辅助输入 dv、点候选栏「辅」、再输入 y。	For 对 with Flypy double Pinyin and shapes, type dvy directly, or type dv, tap "Aux" on the candidate bar, then type y.
 直接辅助支持自带双拼的 26 键、14 键和自建合并键。输入完整的双拼词时，优先保留原词；未开「笔画与声调辅助」时自动隐藏候选栏「辅」键。	Direct input works on 26-key, 14-key, and custom merged layouts with built-in double Pinyin. Complete words keep priority, and the candidate-bar "Aux" button stays hidden unless stroke/tone assist is on.
 全拼、九键、14 键或未选择形码表的 26 键开启后，打拼音时候选栏右侧会出现「辅」；点「辅」选择笔画（横、竖、撇、点、折）或声调（1–4 声），再点「完成」。	For full Pinyin, 9-key, 14-key, or 26-key without a shape table, tap "Aux" on the candidate bar to pick strokes or tones 1–4, then tap Done.
+单手模式	One-handed mode
+单手	One-handed
+恢复全宽	Expand
+切换到左手单手	Switch to left hand
+切换到右手单手	Switch to right hand
+在线文本校正	Online text correction
+本地识别后在线校正	Online correction after local recognition
+已被『优先使用在线语音』锁定：仅在本地识别启用时生效	Locked by “Prefer online speech”: active only when local recognition is used
+请先在下方填写 API 密钥	Enter an API key below first
+本地边说边出字，松手后将识别文字发给在线模型校正同音字（服务商：{0}）；不上传录音，无痕模式、密码框及超时自动用本地结果	Stream text locally while speaking, then send only the transcript to an online model ({0}) on release to fix homophones; no audio is uploaded, and incognito, password fields, or timeouts fall back to the local result
+校正等待上限	Correction wait limit
+200 毫秒	200 ms
+600 毫秒	600 ms
+1 秒	1 s
+超过 {0} 仍未返回时立即上屏本地结果，不阻塞打字	Commit the local result immediately if no reply arrives within {0}
+修改校正接口配置	Edit correction endpoint
+收起校正接口配置	Hide correction endpoint
+校正模型	Correction model
+接口地址须使用 HTTPS	Endpoint URL must use HTTPS
+未填写模型	No model entered
+离线版不支持在线校正	Online correction is unavailable in the offline edition
+TLS 握手失败	TLS handshake failed
+网络不可达	Network unreachable
+响应过大或为空	Response too large or empty
+响应格式不兼容	Incompatible response format
+密钥仅保存在本机，不随备份导出。仅发送当次识别文本与语种，不上传原始音频、输入框上下文或剪贴板；第三方接口的数据留存受所选服务商约束。	The API key stays on this device and is excluded from backups. Only the current transcript and language are sent—never raw audio, editor context, or clipboard; data retention follows your chosen provider's policy.
+
+连不上这台电脑：可能是电脑当前网络为「公用网络」被防火墙拦截，或校园/研究室 Wi-Fi 开启了设备隔离。可在电脑改为「专用网络」重试，或改用下方「通过网盘同步」	Can't reach this computer: it may be on a "Public" network blocked by the firewall, or your campus/lab Wi-Fi may have client isolation enabled. Switch the computer to "Private" and retry, or use "Sync via cloud drive" below.
+手机未连接 Wi-Fi	Phone is not on Wi-Fi
+手机当前不在局域网（可能在使用移动数据）。局域网直连需要同一 Wi-Fi；跨网络同步请开启下方「通过网盘同步」。	This device is not on a local Wi-Fi network (it may be using mobile data). Direct LAN sync requires the same Wi-Fi; turn on "Sync via cloud drive" below for cross-network sync.
+不在同一网段或电脑已换地址	Different subnet or computer IP changed
+手机与已保存的电脑地址不在同一网段（可能换了 Wi-Fi，且校园/研究室网络屏蔽了自动发现）。请确认在同一 Wi-Fi 后重新扫码，或开启下方「通过网盘同步」跨网络同步。	Your phone and the saved computer address are on different subnets (you may have switched Wi-Fi while campus/lab Wi-Fi blocks auto-discovery). Check that both are on the same Wi-Fi and scan the QR code again, or turn on "Sync via cloud drive" below.
+电脑未响应同步端口	Computer didn't respond on the sync port
+电脑端 CyIME 可能未启动、未开启互联，或端口与地址已变化。请确认电脑端已开启互联，必要时重新扫码连接。	CyIME on the computer may not be running, Device Link may be off, or its IP/port changed. Check Device Link on the computer and scan the QR code again if needed.
+连接超时或被网络拦截	Connection timed out or blocked
+可能原因：1) 校园/研究室或公共 Wi-Fi 开启了设备隔离，禁止局域网设备互连；2) 电脑当前网络设为「公用网络」，被 Windows 防火墙拦截；3) 电脑已休眠或关机。若无法直连，建议开启下方「通过网盘同步」。	Possible causes: 1) Campus/lab or public Wi-Fi has client isolation blocking LAN peer connections; 2) Windows is set to a "Public" network and blocked by the firewall; 3) The computer is asleep or off. If direct sync isn't possible, turn on "Sync via cloud drive" below.
+安全证书校验失败，请重新扫码配对	Certificate verification failed; scan QR code again
+电脑证书可能已变化，请在电脑上刷新二维码重新扫码配对。	The computer's certificate may have changed. Refresh the QR code on the computer and scan it again.
+开启后还没有发送过验证码（仅通过局域网直连发送，不经网盘）。	No verification codes sent yet since enabling (sent over direct LAN only, never via cloud drive).
+最近发送验证码：{0}，已发到其他设备	Last verification code sent: {0}, delivered to other devices
+最近发送验证码失败（{0}）：{1}	Last verification code failed ({0}): {1}
+尚未配对电脑或其他设备	No computer or other device paired yet
+对端 CyIME 版本较旧，不支持接收验证码	The other device's CyIME version is too old to receive verification codes
+对端已撤销配对，请重新连接	Pairing was revoked on the other device; reconnect
+对端已暂停同步	Sync is paused on the other device
+对端暂时无法接收（{0}）	The other device can't receive right now ({0})
+未能连上对端设备	Could not reach the other device
+验证码已过期，未能连上对端设备	Verification code expired before reaching the other device
+{0}（验证码仅走局域网直连，不经网盘）	{0} (verification codes use direct LAN only, never cloud drive)
