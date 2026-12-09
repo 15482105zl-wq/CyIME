@@ -40,6 +40,8 @@ object WindowsDevices {
     val nearby = _nearby.asStateFlow()
     private val _status = MutableStateFlow("正在寻找附近电脑")
     val status = _status.asStateFlow()
+    private val _failureHint = MutableStateFlow<String?>(null)
+    val failureHint = _failureHint.asStateFlow()
     /** The saved device the transport currently talks to. Non-null whenever anything is saved. */
     private val _paired = MutableStateFlow<WindowsPeer?>(null)
     val paired = _paired.asStateFlow()
@@ -228,7 +230,12 @@ object WindowsDevices {
                         failures = if (failure == null) 0 else failures + 1
                         activeFailures = failures
                         _reachable.value = _reachable.value + (peer.id to (failure == null))
-                        if (failure == null) discoveryFailures = 0
+                        if (failure == null) {
+                            discoveryFailures = 0
+                            _failureHint.value = null
+                        } else {
+                            _failureHint.value = transport.lastDiagnosis?.hint?.takeIf { it.isNotBlank() }
+                        }
                         _status.value = if (failure == null) "已连接 ${peer.name}" + when {
                             !transport.sendAllowed && !transport.receiveAllowed -> " · 电脑已暂停同步"
                             !transport.sendAllowed -> " · 电脑仅允许电脑 → 手机"
@@ -242,6 +249,7 @@ object WindowsDevices {
                         // On another network the active device is gone: try the other saved ones.
                         if (failure != null) switchToReachable(peer)?.let { other ->
                             failures = 0; activeFailures = 0
+                            _failureHint.value = null
                             _status.value = "${peer.name} 不在当前网络，已切换到 ${other.name}"
                             reconnect.trySend(Unit)
                         }
@@ -379,6 +387,8 @@ object WindowsDevices {
     }
     fun connectNow() { startMonitor(); reconnect.trySend(Unit) }
 
+    internal fun notifyPeerUnreachable() { if (::context.isInitialized) scope.launch { discoverBriefly() } }
+
     /**
      * The receiving socket died and was opened again: check in with the other devices (re-register
      * if the port changed, fetch what they failed to push meanwhile). Waits for the keyboard if hidden.
@@ -430,6 +440,7 @@ object WindowsDevices {
     fun pairQr(text: String) {
         cancelPairing()
         pairing = scope.launch {
+            var lastOrigin: String? = null
             try {
                 val data = WindowsPairingProtocol.offer(text)
                 require(data.optLong("expires_at", Long.MAX_VALUE) >= System.currentTimeMillis() / 1000 - 10) { "二维码已过期，请刷新电脑二维码" }
@@ -437,11 +448,13 @@ object WindowsDevices {
                 check(_saved.value.any { it.id == data.getString("server_id") } || _saved.value.size < MAX_SAVED) {
                     "最多保存 $MAX_SAVED 台设备，请先取消一台再添加"
                 }
+                _failureHint.value = null
                 _status.value = "正在连接二维码中的电脑…"
                 val endpoints = data.getJSONArray("endpoints")
                 var failure: Exception? = null
                 for (i in 0 until endpoints.length()) {
                     val peer = WindowsPeer(data.getString("server_id"), data.getString("name").take(64), endpoints.getString(i), data.getString("certificate_sha256"))
+                    lastOrigin = peer.origin
                     try {
                         val response = withContext(Dispatchers.IO) { WindowsSecureTransport.request(peer, "/api/pair", request(data.getString("pairing_id"), data.getString("secret"))) }
                         check(response.first == 201) { "二维码过期或配对失败（${response.first}），请刷新电脑二维码" }
@@ -453,7 +466,13 @@ object WindowsDevices {
                 throw requireNotNull(failure)
             } catch (e: CancellationException) { throw e }
             // 扫码同样要手机连进电脑，被防火墙挡住时说一样的原因（#500）。
-            catch (e: Exception) { _status.value = WindowsNearbyPairing.failureMessage(e, "二维码无效") }
+            catch (e: Exception) {
+                _status.value = WindowsNearbyPairing.failureMessage(e, "二维码无效")
+                val diagOrigin = lastOrigin ?: runCatching {
+                    WindowsPairingProtocol.offer(text).getJSONArray("endpoints").optString(0).ifBlank { null }
+                }.getOrNull()
+                _failureHint.value = LanSyncDiagnostics.diagnose(e, diagOrigin).hint.takeIf { it.isNotBlank() }
+            }
         }
     }
     fun confirmConnection(requestId: Long) = nearbyPairing.confirm(requestId)
@@ -465,6 +484,7 @@ object WindowsDevices {
         _saved.value = listOf(peer) + others
         _paired.value = peer
         activeFailures = 0
+        _failureHint.value = null
         SettingsPreferences.setClipboardSyncPluginId(context, ID)
         SettingsPreferences.setClipboardSyncEnabled(context, true)
         _status.value = "已配对 ${peer.name}，正在检查连接…"
@@ -529,6 +549,7 @@ object WindowsDevices {
         _saved.value.forEach(::revokeGrants)
         SettingsPreferences.setClipboardSyncEnabled(context, false)
         stop(); _paired.value = null; _saved.value = emptyList(); _reachable.value = emptyMap(); persisted = null
+        _failureHint.value = null
         pushReady.clear(); updatePolling()
         prefs.edit().remove("peer").remove("peers").apply()
         _status.value = "已断开，请在对方设备列表移除此手机以撤销授权"

@@ -29,6 +29,8 @@ internal fun VerificationCodeSettings(inSection: Boolean = true) {
     var enabled by remember { mutableStateOf(SettingsPreferences.isSmsCodeEnabled(context) && hasPermission()) }
     var denied by rememberSaveable { mutableStateOf(false) }
     var status by remember { mutableStateOf(com.kingzcheung.xime.clipboard.SmsCodeInbox.status(context)) }
+    val deliveryStatus by com.kingzcheung.xime.clipboard.sync.VerificationCodeRelay.lastStatus.collectAsState()
+    LaunchedEffect(context) { com.kingzcheung.xime.clipboard.sync.VerificationCodeRelay.status(context) }
     fun setEnabled(value: Boolean) {
         SettingsPreferences.setSmsCodeEnabled(context, value)
         enabled = value
@@ -39,6 +41,7 @@ internal fun VerificationCodeSettings(inSection: Boolean = true) {
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         status = com.kingzcheung.xime.clipboard.SmsCodeInbox.status(context)
+        com.kingzcheung.xime.clipboard.sync.VerificationCodeRelay.status(context)
         val granted = hasPermission()
         if (denied && granted) {
             // The user requested this feature, then granted access in system settings.
@@ -63,10 +66,12 @@ internal fun VerificationCodeSettings(inSection: Boolean = true) {
         denied = false
         if (checked && !hasPermission()) launcher.launch(Manifest.permission.RECEIVE_SMS)
         else setEnabled(checked)
-    }, sendToDevices = sendToDevices, sendLock = verificationCodeSendLock(enabled, syncEnabled), onSendToDevices = {
-        SettingsPreferences.setSmsCodeSyncEnabled(context, it)
-        sendToDevices = it
-    })
+    }, sendToDevices = sendToDevices, sendLock = verificationCodeSendLock(enabled, syncEnabled),
+        sendStatus = verificationCodeSendStatus(enabled, sendToDevices, syncEnabled, deliveryStatus),
+        onSendToDevices = {
+            SettingsPreferences.setSmsCodeSyncEnabled(context, it)
+            sendToDevices = it
+        })
 }
 
 /**
@@ -94,19 +99,33 @@ internal fun verificationCodeSendLock(smsCodeOn: Boolean, syncOn: Boolean): Stri
     else -> null
 }
 
+internal fun verificationCodeSendStatus(
+    smsCodeOn: Boolean,
+    sendOn: Boolean,
+    syncOn: Boolean,
+    delivery: com.kingzcheung.xime.clipboard.sync.VerificationCodeRelay.DeliveryStatus,
+    format: (Long) -> String = { java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it)) },
+): List<String> {
+    if (!smsCodeOn || !sendOn || !syncOn) return emptyList()
+    if (delivery.at <= 0L) return listOf("开启后还没有发送过验证码（仅通过局域网直连发送，不经网盘）。")
+    return if (delivery.delivered) listOf("最近发送验证码：${format(delivery.at)}，已发到其他设备")
+    else listOf("最近发送验证码失败（${format(delivery.at)}）：${delivery.reason.ifBlank { "未能连上对端设备" }}")
+}
+
 @Composable
 internal fun VerificationCodeSettingsCard(enabled: Boolean, denied: Boolean, receiveStatus: List<String> = emptyList(),
-    sendToDevices: Boolean = false, sendLock: String? = null, onSendToDevices: (Boolean) -> Unit = {},
+    sendToDevices: Boolean = false, sendLock: String? = null, sendStatus: List<String> = emptyList(),
+    onSendToDevices: (Boolean) -> Unit = {},
     inSection: Boolean = true,
     onToggle: (Boolean) -> Unit) {
     if (inSection) SettingsSection(title = "验证码", content = {
-        VerificationCodeRows(enabled, denied, receiveStatus, sendToDevices, sendLock, onSendToDevices, onToggle)
-    }) else VerificationCodeRows(enabled, denied, receiveStatus, sendToDevices, sendLock, onSendToDevices, onToggle)
+        VerificationCodeRows(enabled, denied, receiveStatus, sendToDevices, sendLock, sendStatus, onSendToDevices, onToggle)
+    }) else VerificationCodeRows(enabled, denied, receiveStatus, sendToDevices, sendLock, sendStatus, onSendToDevices, onToggle)
 }
 
 @Composable
 private fun VerificationCodeRows(enabled: Boolean, denied: Boolean, receiveStatus: List<String>, sendToDevices: Boolean, sendLock: String?,
-    onSendToDevices: (Boolean) -> Unit, onToggle: (Boolean) -> Unit) {
+    sendStatus: List<String>, onSendToDevices: (Boolean) -> Unit, onToggle: (Boolean) -> Unit) {
         Column {
             SettingsToggleItem(Icons.TwoTone.Sms, "新短信验证码自动复制",
                 "只复制新短信里的验证码，不读历史短信、不进剪贴板历史，10 分钟后删除",
@@ -118,5 +137,8 @@ private fun VerificationCodeRows(enabled: Boolean, denied: Boolean, receiveStatu
             SettingsToggleItem(Icons.TwoTone.Devices, "验证码发到其他设备",
                 "只发给已配对的设备，不进历史，3 分钟后清除",
                 sendToDevices && sendLock == null, onSendToDevices, lockMessage = sendLock)
+            for (line in sendStatus) Text(line, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (line.contains("失败")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
 }

@@ -114,7 +114,8 @@ class ClipboardSyncBridge(
             val transfer = error as? WindowsSecureTransport.TransferFailure
             Log.w("ClipboardSync", "[$pluginId] sync attempt failed (${error.javaClass.simpleName}${transfer?.let { "/HTTP-${it.status}" }.orEmpty()})")
             if (pluginId == WindowsDevices.ID && !failing) {
-                Toast.makeText(appContext, transfer?.message ?: "手机与电脑剪贴板同步失败，之后会逐渐拉长间隔自动重试。", Toast.LENGTH_LONG).show()
+                val msg = transfer?.message ?: LanSyncDiagnostics.toastMessage(error, WindowsDevices.paired.value?.origin)
+                Toast.makeText(appContext, msg, Toast.LENGTH_LONG).show()
             }
             failing = true
         }, maxTextBytes = maxTextBytes.takeIf { it > 0 } ?: Int.MAX_VALUE,
