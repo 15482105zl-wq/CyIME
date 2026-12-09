@@ -263,7 +263,9 @@ fun KeyButton(
                 )
             }
 
-            if (badgeText != null && !(flickPreview?.fromTop == true && flickPreview?.text == badgeText)) {
+            // 「上方角标提示」关闭时不绘制九键 1～9 的数字角标，上滑输入数字照常保留（#830）。
+            if (badgeText != null && LocalKeyboardInputPreferences.current.swipeUpHints &&
+                !(flickPreview?.fromTop == true && flickPreview?.text == badgeText)) {
                 Text(
                     text = badgeText,
                     color = keyHintColor(textColor, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),
@@ -937,7 +939,9 @@ fun SwipeableKeyButton(
                     )
                 }
 
-                if (badgeText != null && !(flickPreview?.fromTop == true && flickPreview?.text == badgeText)) {
+                // 「上方角标提示」关闭时不绘制九键 1～9 的数字角标，上滑输入数字照常保留（#830）。
+                if (badgeText != null && LocalKeyboardInputPreferences.current.swipeUpHints &&
+                    !(flickPreview?.fromTop == true && flickPreview?.text == badgeText)) {
                     Text(
                         text = badgeText,
                         color = keyHintColor(resolvedText, frostedGlass, 0.5f, LocalKeyboardInputPreferences.current.cornerHintOpacity),

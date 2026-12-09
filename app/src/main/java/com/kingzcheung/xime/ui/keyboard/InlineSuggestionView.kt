@@ -57,7 +57,7 @@ fun InlineSuggestionView(
             )
         }
 
-        val view = InlineSuggestionViews.views[realSuggestion]
+        val view = InlineSuggestionViews[realSuggestion]
         if (view != null) {
             val widthLimit = if (maxWidthPx > 0) Modifier.widthIn(max = with(density) { maxWidthPx.toDp() }) else Modifier
             key(System.identityHashCode(realSuggestion)) {

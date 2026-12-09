@@ -73,4 +73,10 @@
 # ResizeOpacityRow，钉住它不让 R8 内联回去。
 -keepclassmembers,allowobfuscation,allowshrinking class com.kingzcheung.xime.ui.keyboard.KeyboardResizeOverlayKt {
     *** ResizeOpacityRow*(...);
+    *** ResizeActionButtonsRow*(...);
+}
+
+# 自定义按键页（#873/#876/#921）：键盘预览拆成单独函数并钉住，避免 R8 内联进外层可组合 lambda 产生大寄存器帧及双精度权重混用。
+-keepclassmembers,allowobfuscation,allowshrinking class com.kingzcheung.xime.ui.settings.QwertySymbolEditorKt {
+    *** LetterSymbolBoardPreview*(...);
 }

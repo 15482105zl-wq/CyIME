@@ -1783,7 +1783,7 @@ class RimeEngine {
         if (!isInitialized) return false
         return tryMutating(false) {
             if (!nativeHasSession() && !createSession()) return@tryMutating false
-            nativeT9SelectCandidate(pinyin, text, textLength)
+            nativeT9SelectCandidate(pinyin, text?.let(::learnedText), textLength)
         }
     }
 
@@ -1792,7 +1792,8 @@ class RimeEngine {
         if (!isInitialized || text.isEmpty() || pinyin.isEmpty()) return false
         return tryMutating(false) {
             if (!nativeHasSession() && !createSession()) return@tryMutating false
-            if (memorize) nativeT9Memorize(text, pinyin) else nativeT9Forget(text, pinyin)
+            val learned = learnedText(text)
+            if (memorize) nativeT9Memorize(learned, pinyin) else nativeT9Forget(learned, pinyin)
         }
     }
 
@@ -1809,9 +1810,20 @@ class RimeEngine {
         // 以免锁忙或写入失败后误撤销同名旧词。
         rejectedCommit.clear()
         return tryMutating(false) {
-            nativeT9Memorize(text, "").also { if (it) noteCommit(text) }
+            // 繁体输出时按简体写进词库（#698）；记下的上屏仍是显示的字，退格时才对得上输入框。
+            nativeT9Memorize(learnedText(text), "").also { if (it) noteCommit(text) }
         }
     }
+
+    /**
+     * 开着「繁体输出」时为 true（#698）。方案词库是简体，繁体是 traditionalization 在显示时转的；
+     * 九键选词、学词若拿显示的繁体去对 Rime 的简体词条，对不上就会把繁体原样记进用户词库，切回简体后「這裡」照样冒出来。
+     * 先转回简体再交给九键：对得上词条（连读音一起记），简繁共用一条学习记录，繁体时照样经 traditionalization 显示成繁体。
+     */
+    @Volatile var learnAsSimplified: Boolean = false
+
+    /** 写进、减去用户词库的字：繁体输出时转回简体（见 [learnAsSimplified]），其他时候原样。 */
+    internal fun learnedText(text: String): String = resolveLearnedText(text, learnAsSimplified, ::toSimplified)
 
     /** 用户词典调频回滚（undo 联动）：撤销 right commit 段时调用，commits=-1。 */
     fun t9Forget(text: String, pinyin: String): Boolean = t9DictOp(text, pinyin, false)
@@ -2102,7 +2114,8 @@ class RimeEngine {
         val before = nativeGetInput().orEmpty()
         val caretKeys = nativePinyinEditSnapshot().getOrNull(1)?.toIntOrNull()
             ?.takeIf { it < before.length }?.let { codeKeysBefore(before, it) }
-        val full = nativeT9SelectCandidate(pinyin, text, length)
+        // 繁体输出时按简体对 Rime 的词条（见 learnAsSimplified），抓到的码和上屏后学词用的字对得上。
+        val full = nativeT9SelectCandidate(pinyin, text?.let(::learnedText), length)
         // A caret inside the code still bounds what is left of it, as in full pinyin.
         val remaining = nativeT9GetRemainingDigits().orEmpty()
         val consumed = codeKeysBefore(before, before.length) - codeKeysBefore(remaining, remaining.length)
@@ -2718,3 +2731,7 @@ private const val SENTENCE_ROW_SEARCH = 10
 
 /** 忘掉后能撤销的结果：1 已忘掉仍有候选、3 已忘掉未再看到、4 英文词后移（2 没有学习记录、0 失败什么都没改）。 */
 internal val UNDOABLE_FORGET_RESULTS = setOf(1, 3, 4)
+
+/** 繁体输出时将九键学习/退格减学习的词条转回简体对齐底表词库（#698）；独立纯函数便于无 JNI 单元测试覆盖。 */
+internal inline fun resolveLearnedText(text: String, learnAsSimplified: Boolean, simplify: (String) -> String): String =
+    if (learnAsSimplified) simplify(text) else text

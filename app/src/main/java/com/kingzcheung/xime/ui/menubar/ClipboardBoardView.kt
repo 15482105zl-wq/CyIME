@@ -78,6 +78,8 @@ internal fun ConnectedClipboardBoard(
     liveQuery: ClipboardLiveQuery? = null,
     /** False in a short search results area (phone landscape): no category row, records only. */
     showControls: Boolean = true,
+    /** True when opened from the toolbar 常用语 button (#874): opens on the first group without polluting ordinary clipboard position. */
+    phrases: Boolean = false,
 ) {
     val context = LocalContext.current
     val store = remember(context) { ClipboardImages.getInstance(context) }
@@ -115,11 +117,15 @@ internal fun ConnectedClipboardBoard(
     var closeAfterPaste by remember(prefs) { mutableStateOf(clipboardClosesAfterPaste(prefs)) }
     // A search submitted from the keyboard search bar shows only its matches (fixed records too).
     val boardQuery by manager.boardQuery.collectAsState()
-    // 常用语、图片、表单返回和搜索都有明确的打开位置，不能被上次普通浏览覆盖。
-    val normalBoard = liveQuery == null && boardQuery.isBlank() && !initialImages && !incognito
+    // 常用语、图片、表单返回和搜索都有明确的打开位置，不能被上次普通浏览覆盖，也不能反过来把常用语位置写成普通浏览记忆（#874）。
+    val phrasesTab = remember(phrases, groups) {
+        if (phrases && showControls) clipboardTabs(groups).firstOrNull { it is ClipboardTab.Group }?.key else null
+    }
+    val targetTab = returnTab ?: phrasesTab
+    val normalBoard = liveQuery == null && boardQuery.isBlank() && !initialImages && !incognito && !phrases
     val pendingCopy by manager.pendingBoardCopy.collectAsState()
-    val resume = remember(manager) {
-        manager.boardPosition?.takeIf { normalBoard && returnTab == null && clipboardTabs(groups).any { tab -> tab.key == it.tabKey } }
+    val resume = remember(manager, phrases) {
+        manager.boardPosition?.takeIf { normalBoard && targetTab == null && clipboardTabs(groups).any { tab -> tab.key == it.tabKey } }
     }
     DisposableEffect(manager) {
         if (resume != null) manager.restoreHistoryWindow(resume.historySize)
@@ -212,9 +218,9 @@ internal fun ConnectedClipboardBoard(
             closeAfterPaste = value
             prefs.edit().putBoolean(CLIPBOARD_CLOSE_AFTER_PASTE_KEY, value).apply()
         },
-        groups = groups, initialTabKey = returnTab,
+        groups = groups, initialTabKey = targetTab,
         initialPosition = resume,
-        newCopyAt = pendingCopy.takeIf { normalBoard && returnTab == null },
+        newCopyAt = pendingCopy.takeIf { normalBoard && targetTab == null },
         onCopyLocated = manager::acknowledgeBoardCopy,
         onRememberPosition = if (normalBoard) manager::rememberBoardPosition else null,
         // Source changes must not reuse grid animation state from the text-only board.
