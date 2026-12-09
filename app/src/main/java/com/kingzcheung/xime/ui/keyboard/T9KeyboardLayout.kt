@@ -286,53 +286,96 @@ private fun T9KeyboardSwipeOverlay(
     KeyGapLightMode(gapLight, uiState.isAsciiMode to uiState.inputProfile)
     KeyGapLightUncover(gapLight)
 
+    val glidePreviewOn = glide && input.glidePreview && glideDictionary
+    val glidePreview = remember { GlidePreviewJob() }
+    val onT9GlideProgress: ((() -> GlideTrace) -> Unit)? = if (!glidePreviewOn) null else progress@{ points ->
+        val gesture = trail.gesture
+        if (glidePreview.gesture != gesture) {
+            glidePreview.start(gesture)
+            glidePreview.left = runCatching { callbacks.glideLeftContext() }.getOrNull()
+        }
+        glidePreview.points = points
+        if (glidePreview.job?.isActive == true) { glidePreview.moved = true; return@progress }
+        val dictionary = glideDictionary
+        val doublePinyin = glideDoublePinyin
+        val left = glidePreview.left
+        val before = runCatching { callbacks.t9GlideComposition() }.getOrNull().orEmpty()
+        glidePreview.job = glideScope.launch {
+            do {
+                glidePreview.moved = false
+                val keys = glideKeys?.mapValues { (_, rect) ->
+                    com.kingzcheung.xime.keyboard.LetterKeyRect(rect.left, rect.top, rect.width, rect.height)
+                } ?: break
+                if (keys.isEmpty()) break
+                val (xs, ys, _) = glidePreview.points?.invoke() ?: break
+                val word = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    runCatching {
+                        com.kingzcheung.xime.glide.GlideLexicon.t9PreviewWord(
+                            glideContext, keys, xs, ys, dictionary, doublePinyin, before = before, left = left
+                        )
+                    }.getOrNull()
+                }
+                if (trail.gesture != gesture || trail.points.isEmpty()) break
+                callbacks.onGlidePreviewText?.invoke(word.orEmpty(), uiState.inputSessionId)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { kotlinx.coroutines.delay(GLIDE_PREVIEW_INTERVAL_MS) }
+            } while (glidePreview.moved)
+        }
+    }
+
     CompositionLocalProvider(LocalKeyCornerRadius provides keyCornerRadius, LocalLongPressMenuKeyboard provides longPressMenuKeyboard,
         LocalT9GlideKeys provides glideKeys,
         LocalKeyGapLight provides gapLight) {
     Box(
         modifier = modifier
             // 键位与轨迹原点同用键盘卡片坐标：旋转的悬浮键盘滑行落在手指下的键（未旋转时与 boundsInRoot 相同）。
-            .t9GlideTyping(glideKeys, trail, { dragArea.topLeft }, callbacks.inputAdmissionTicket) { xs, ys ->
-                val keys = glideKeys?.mapValues { (_, rect) ->
-                    com.kingzcheung.xime.keyboard.LetterKeyRect(rect.left, rect.top, rect.width, rect.height)
-                } ?: return@t9GlideTyping
-                if (keys.isEmpty()) return@t9GlideTyping
-                // 输入框归属在抬手时确定；识别完成前换了输入框则作废（与 26 键滑行相同）。
-                val inputContext = runCatching { callbacks.captureInputContext() }.getOrNull() ?: return@t9GlideTyping
-                val dictionary = glideDictionary
-                val doublePinyin = glideDoublePinyin
-                // 这一笔之前组合里已有的数字，同一条线按它挑（他 11-23：先打 hua 再划 xing 永远出 zhong）。在主线程读。
-                val before = runCatching { callbacks.t9GlideComposition() }.getOrNull().orEmpty()
-                // 前文在主线程读（[KeyboardCallbacks.glideLeftContext]），识别和按前文排序在后台。
-                val left = if (dictionary) runCatching { callbacks.glideLeftContext() }.getOrNull() else null
-                glideScope.launch {
-                    // 很短又认不出：快打时手指一抖被当成了滑行，按点了起点那个键算，不吞这一下（用户 11-11）。
-                    val glide = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                        runCatching {
-                            com.kingzcheung.xime.glide.GlideLexicon.t9Glide(glideContext, keys, xs, ys, dictionary, doublePinyin,
-                                before = before, left = left)
-                        }.getOrNull()
-                    }
-                    val digits = glide?.digits.orEmpty()
-                        .ifEmpty { com.kingzcheung.xime.glide.shortGlideTapKey(keys, xs, ys)?.toString().orEmpty() }
-                    if (digits.isEmpty()) return@launch
-                    kotlinx.coroutines.withContext(inputContext) {
-                        // 同一笔的其他词（#214）：先登记，打入后整个组合（前面已有的 + 这一笔）出现时候选栏在首选之后给出。
-                        callbacks.onT9GlideAlternatives?.invoke(before + digits,
-                            glide?.alternatives.orEmpty().takeIf { glide?.digits == digits }.orEmpty())
-                        var typedIntoEngine = true
-                        for (digit in digits) {
-                            val key = digit.toString()
-                            if (callbacks.onPreeditKeyInput?.invoke(key) == true) typedIntoEngine = false
-                            else controller.onDigitPressed(key)
+            .t9GlideTyping(
+                glideKeys, trail, { dragArea.topLeft }, callbacks.inputAdmissionTicket,
+                onStroke = { xs, ys ->
+                    glidePreview.stop()
+                    callbacks.onGlidePreviewEnd?.invoke()
+                    val keys = glideKeys?.mapValues { (_, rect) ->
+                        com.kingzcheung.xime.keyboard.LetterKeyRect(rect.left, rect.top, rect.width, rect.height)
+                    } ?: return@t9GlideTyping
+                    if (keys.isEmpty()) return@t9GlideTyping
+                    // 输入框归属在抬手时确定；识别完成前换了输入框则作废（与 26 键滑行相同）。
+                    val inputContext = runCatching { callbacks.captureInputContext() }.getOrNull() ?: return@t9GlideTyping
+                    val dictionary = glideDictionary
+                    val doublePinyin = glideDoublePinyin
+                    // 这一笔之前组合里已有的数字，同一条线按它挑（他 11-23：先打 hua 再划 xing 永远出 zhong）。在主线程读。
+                    val before = runCatching { callbacks.t9GlideComposition() }.getOrNull().orEmpty()
+                    // 前文在主线程读（[KeyboardCallbacks.glideLeftContext]），识别和按前文排序在后台。
+                    val left = if (dictionary) runCatching { callbacks.glideLeftContext() }.getOrNull() else null
+                    glideScope.launch {
+                        // 很短又认不出：快打时手指一抖被当成了滑行，按点了起点那个键算，不吞这一下（用户 11-11）。
+                        val glide = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                            runCatching {
+                                com.kingzcheung.xime.glide.GlideLexicon.t9Glide(glideContext, keys, xs, ys, dictionary, doublePinyin,
+                                    before = before, left = left)
+                            }.getOrNull()
                         }
-                        // 同一笔的其他读音进左栏（#582）；改的是编码中间时不给。
-                        if (typedIntoEngine && glide != null && glide.digits == digits) {
-                            controller.offerGlideLine(digits, glide.codes, doublePinyin)
+                        val digits = glide?.digits.orEmpty()
+                            .ifEmpty { com.kingzcheung.xime.glide.shortGlideTapKey(keys, xs, ys)?.toString().orEmpty() }
+                        if (digits.isEmpty()) return@launch
+                        kotlinx.coroutines.withContext(inputContext) {
+                            // 同一笔的其他词（#214）：先登记，打入后整个组合（前面已有的 + 这一笔）出现时候选栏在首选之后给出。
+                            callbacks.onT9GlideAlternatives?.invoke(before + digits,
+                                glide?.alternatives.orEmpty().takeIf { glide?.digits == digits }.orEmpty())
+                            var typedIntoEngine = true
+                            for (digit in digits) {
+                                val key = digit.toString()
+                                if (callbacks.onPreeditKeyInput?.invoke(key) == true) typedIntoEngine = false
+                                else controller.onDigitPressed(key)
+                            }
+                            // 同一笔的其他读音进左栏（#582）；改的是编码中间时不给。
+                            if (typedIntoEngine && glide != null && glide.digits == digits) {
+                                controller.offerGlideLine(digits, glide.codes, doublePinyin)
+                            }
                         }
                     }
-                }
-            }
+                },
+                onProgress = onT9GlideProgress,
+                onEnd = if (!glidePreviewOn) null else { { glidePreview.stop(); callbacks.onGlidePreviewEnd?.invoke() } },
+            )
             .onGloballyPositioned { coordinates ->
                 keyboardBounds = coordinates.boundsInRoot()
                 liveKeyboardBounds.coordinates = coordinates
