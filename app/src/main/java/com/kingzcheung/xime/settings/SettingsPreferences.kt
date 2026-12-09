@@ -155,6 +155,8 @@ object SettingsPreferences {
     const val KEY_STT_ENABLED = "stt_enabled"
     const val KEY_STT_ONLINE_PLUGIN_ID = "stt_online_plugin_id"
     const val KEY_STT_USE_LOCAL = "stt_use_local"
+    const val KEY_STT_ONLINE_CORRECTION = "stt_online_correction"
+    const val KEY_STT_ONLINE_CORRECTION_TIMEOUT_MS = "stt_online_correction_timeout_ms"
     const val KEY_STT_KEEP_ENGINE_ALIVE = "stt_keep_engine_alive"
     const val KEY_STT_REFINER_IDLE_MINUTES = "stt_refiner_idle_minutes"
     const val KEY_STT_ENGINE_IDLE_MINUTES = "stt_engine_idle_minutes"
@@ -383,6 +385,8 @@ object SettingsPreferences {
         // 深色模式（12-08）：已保存过的菜单也放进去一次，紧跟玻璃；之后拿掉就不再放回。
         insertMenuItemOnce(context, toolbar, com.kingzcheung.xime.keyboard.ToolbarButton.DAY_NIGHT.id,
             "quick_actions_day_night_inserted", com.kingzcheung.xime.keyboard.ToolbarButton.GLASS.id)
+        insertMenuItemOnce(context, toolbar, com.kingzcheung.xime.keyboard.ToolbarButton.ONE_HANDED.id,
+            "quick_actions_one_handed_inserted", com.kingzcheung.xime.keyboard.ToolbarButton.FLOATING.id)
         val raw = getPrefs(context).getString(KEY_MENU_BUTTONS, null)
         val menu = raw?.split(",")?.filter { it.isNotEmpty() }
             ?: com.kingzcheung.xime.keyboard.QuickActionLayout.defaultMenu(toolbar)
@@ -412,22 +416,27 @@ object SettingsPreferences {
     }
 
     /**
-     * 打开：底部还是空的就先放几个（[QuickActionLayout.seedBottom]，已在工具栏上的不抢）。
-     * 关掉：那几个按钮放回菜单「排列」前面，底部清空，不会有按钮从此找不到。
+     * 打开：先恢复上次记住的底部按钮（自动与当前工具栏/菜单去重）；从未排过且为空时再放默认几个（[QuickActionLayout.seedBottom]，
+     * 已在工具栏上的不抢）。
+     * 关掉：那几个按钮放回菜单「排列」前面，同时原样保留 [KEY_BOTTOM_ROW_BUTTONS]，再次打开时可还原。
      */
     fun setBottomRowEnabled(context: Context, enabled: Boolean) {
-        val layout = com.kingzcheung.xime.keyboard.QuickActionLayout(getToolbarButtons(context), getMenuButtons(context),
-            savedBottomButtons(context))
-        val next = if (enabled) {
-            if (layout.bottom.isNotEmpty()) layout
-            else com.kingzcheung.xime.keyboard.QuickActionLayout.normalize(layout.toolbar, layout.menu,
-                com.kingzcheung.xime.keyboard.QuickActionLayout.seedBottom(layout.toolbar))
-        } else com.kingzcheung.xime.keyboard.QuickActionLayout.withoutBottom(layout)
-        getPrefs(context).edit()
-            .putString(KEY_MENU_BUTTONS, next.menu.joinToString(","))
-            .putString(KEY_BOTTOM_ROW_BUTTONS, next.bottom.joinToString(","))
-            .putBoolean(KEY_BOTTOM_ROW_ENABLED, enabled)
-            .apply()
+        val toolbar = getToolbarButtons(context)
+        val menu = getMenuButtons(context)
+        val savedBottom = savedBottomButtons(context)
+        val layout = com.kingzcheung.xime.keyboard.QuickActionLayout(toolbar, menu, savedBottom)
+        val editor = getPrefs(context).edit().putBoolean(KEY_BOTTOM_ROW_ENABLED, enabled)
+        if (enabled) {
+            val targetBottom = if (savedBottom.isNotEmpty()) savedBottom
+                else com.kingzcheung.xime.keyboard.QuickActionLayout.seedBottom(toolbar)
+            val next = com.kingzcheung.xime.keyboard.QuickActionLayout.normalize(toolbar, menu, targetBottom)
+            editor.putString(KEY_MENU_BUTTONS, next.menu.joinToString(","))
+            editor.putString(KEY_BOTTOM_ROW_BUTTONS, next.bottom.joinToString(","))
+        } else {
+            val next = com.kingzcheung.xime.keyboard.QuickActionLayout.withoutBottom(layout)
+            editor.putString(KEY_MENU_BUTTONS, next.menu.joinToString(","))
+        }
+        editor.apply()
     }
 
     /**
@@ -526,11 +535,13 @@ object SettingsPreferences {
     }
 
     fun setQuickActions(context: Context, layout: com.kingzcheung.xime.keyboard.QuickActionLayout) {
-        getPrefs(context).edit()
+        val editor = getPrefs(context).edit()
             .putString(KEY_TOOLBAR_BUTTONS, com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(layout.toolbar).joinToString(","))
             .putString(KEY_MENU_BUTTONS, layout.menu.joinToString(","))
-            .putString(KEY_BOTTOM_ROW_BUTTONS, layout.bottom.joinToString(","))
-            .apply()
+        if (isBottomRowEnabled(context)) {
+            editor.putString(KEY_BOTTOM_ROW_BUTTONS, layout.bottom.joinToString(","))
+        }
+        editor.apply()
     }
 
     const val KEY_INCOGNITO = "incognito_mode"
@@ -1340,6 +1351,29 @@ object SettingsPreferences {
         getPrefs(context).edit().putBoolean(KEY_STT_USE_LOCAL, useLocal).apply()
     }
 
+    /** 混合语音（#919）：本地识别定稿后是否调用在线模型做受限文本校正。默认关闭。 */
+    fun isSttOnlineCorrection(context: Context): Boolean =
+        getPrefs(context).getBoolean(KEY_STT_ONLINE_CORRECTION, false)
+
+    fun setSttOnlineCorrection(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean(KEY_STT_ONLINE_CORRECTION, enabled).apply()
+    }
+
+    /** 在线文本校正等待预算（毫秒）：默认 600ms，可选 200 / 600 / 1000ms。 */
+    fun getSttOnlineCorrectionTimeoutMs(context: Context): Int {
+        val raw = getPrefs(context).getInt(
+            KEY_STT_ONLINE_CORRECTION_TIMEOUT_MS,
+            com.kingzcheung.xime.speech.VoiceTextCorrectionApi.DEFAULT_TIMEOUT_MS,
+        )
+        return if (raw <= 0) com.kingzcheung.xime.speech.VoiceTextCorrectionApi.DEFAULT_TIMEOUT_MS
+        else com.kingzcheung.xime.speech.VoiceTextCorrectionApi.clampTimeoutMs(raw)
+    }
+
+    fun setSttOnlineCorrectionTimeoutMs(context: Context, timeoutMs: Int) {
+        val clamped = com.kingzcheung.xime.speech.VoiceTextCorrectionApi.clampTimeoutMs(timeoutMs)
+        getPrefs(context).edit().putInt(KEY_STT_ONLINE_CORRECTION_TIMEOUT_MS, clamped).apply()
+    }
+
     /**
      * 语音结束后是否保持识别引擎常驻（不随会话结束销毁）。
      * 开启后闲置一段时间再使用无需重新加载引擎，"开始聆听"响应快。
@@ -1955,6 +1989,51 @@ object SettingsPreferences {
         if (sharedScreen <= 0 || screen <= 0) return sharedValue
         val sameScreen = kotlin.math.abs(sharedScreen - screen) * 100 <= maxOf(sharedScreen, screen) * 15
         return if (sameScreen) sharedValue else ownValue ?: 0
+    }
+
+    private const val KEY_ONE_HANDED_SIDE = "one_handed_side"
+
+    fun getOneHandedSide(context: Context): com.kingzcheung.xime.ui.keyboard.OneHandedSide {
+        return if (getPrefs(context).getString(KEY_ONE_HANDED_SIDE, "right") == "left") {
+            com.kingzcheung.xime.ui.keyboard.OneHandedSide.LEFT
+        } else {
+            com.kingzcheung.xime.ui.keyboard.OneHandedSide.RIGHT
+        }
+    }
+
+    fun setOneHandedSide(context: Context, side: com.kingzcheung.xime.ui.keyboard.OneHandedSide) {
+        getPrefs(context).edit().putString(
+            KEY_ONE_HANDED_SIDE,
+            if (side == com.kingzcheung.xime.ui.keyboard.OneHandedSide.LEFT) "left" else "right",
+        ).apply()
+    }
+
+    fun savePreOneHandedGeometry(context: Context, landscape: Boolean, widthDp: Int, offsetX: Int) {
+        val suffix = if (landscape) "_landscape" else ""
+        getPrefs(context).edit()
+            .putBoolean("pre_one_handed_saved$suffix", true)
+            .putInt("pre_one_handed_width_dp$suffix", widthDp)
+            .putInt("pre_one_handed_offset_x$suffix", offsetX)
+            .apply()
+    }
+
+    fun consumePreOneHandedGeometry(context: Context, landscape: Boolean): Pair<Int, Int>? {
+        val suffix = if (landscape) "_landscape" else ""
+        val prefs = getPrefs(context)
+        if (!prefs.getBoolean("pre_one_handed_saved$suffix", false)) return null
+        val width = prefs.getInt("pre_one_handed_width_dp$suffix", 0)
+        val offset = prefs.getInt("pre_one_handed_offset_x$suffix", 0)
+        clearPreOneHandedGeometry(context, landscape)
+        return width to offset
+    }
+
+    fun clearPreOneHandedGeometry(context: Context, landscape: Boolean) {
+        val suffix = if (landscape) "_landscape" else ""
+        getPrefs(context).edit()
+            .remove("pre_one_handed_saved$suffix")
+            .remove("pre_one_handed_width_dp$suffix")
+            .remove("pre_one_handed_offset_x$suffix")
+            .apply()
     }
 
     fun getPageSize(context: Context): Int {

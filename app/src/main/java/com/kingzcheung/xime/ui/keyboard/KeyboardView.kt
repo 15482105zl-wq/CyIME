@@ -234,6 +234,7 @@ fun KeyboardView(
     onCardPositioned: (left: Int, top: Int, right: Int, bottom: Int) -> Unit = { _: Int, _: Int, _: Int, _: Int -> },
     /** 悬浮卡片外四角角标把手的热区（窗口坐标），宿主并进触摸区；角标没亮时为空表。 */
     onCornerHandlesPositioned: (List<android.graphics.Rect>) -> Unit = {},
+    onSideControlsPositioned: (List<android.graphics.Rect>) -> Unit = {},
     candidateState: State<CandidateState> = remember { mutableStateOf(CandidateState()) },
     predictionTransition: kotlinx.coroutines.flow.StateFlow<Boolean>? = null,
     glideCandidatePreview: State<String> = remember { mutableStateOf("") },
@@ -708,6 +709,13 @@ fun KeyboardView(
             supportsSplitKeyboard(state.currentSchemaId, state.isAsciiMode),
         onCornerTap = callbacks.onKeyboardResize,
         onCornerHandlesPositioned = onCornerHandlesPositioned,
+        onOneHandedSwitchSide = callbacks.onOneHandedSwitchSide,
+        onOneHandedExpand = callbacks.onOneHandedExpand,
+        onOneHandedResize = callbacks.onKeyboardResize,
+        onOneHandedHaptic = onHapticFeedback,
+        onSideControlsPositioned = onSideControlsPositioned,
+        oneHandedAllowed = !state.handwritingExpanded &&
+            !(inputPreferences.splitKeyboardEnabled && splitsFullWidth(state.currentSchemaId, state.isAsciiMode, state.isFloatingMode)),
         sidesFilled = inputPreferences.fillBlankAreas && !state.handwritingExpanded,
         // 分体两半按屏幕对称：挖孔或横屏导航栏只在一边时，另一边也往里让同样多。
         symmetricSides = inputPreferences.splitKeyboardEnabled && !state.handwritingExpanded &&
@@ -1231,12 +1239,16 @@ fun KeyboardView(
             val onClick: () -> Unit = when (item) {
                 is ToolbarButtonItem.Builtin -> when (item.button) {
                     ToolbarButton.EMOJI -> ({ viewModel.toggleOverlay(OverlayRoute.Emoji) })
-                    ToolbarButton.CLIPBOARD -> ({ viewModel.toggleOverlay(OverlayRoute.Clipboard(0)) })
-                    ToolbarButton.PHRASES -> ({
-                        // 打开时落在排在最前的分组（没有分组就是「全部」）；剪贴板开着时点它就收起。
-                        if ((page as? KeyboardPage.Overlay)?.route !is OverlayRoute.Clipboard)
-                            com.kingzcheung.xime.clipboard.ClipboardGroupStore.getInstance(quickContext).openFirstGroup()
+                    ToolbarButton.CLIPBOARD -> ({
+                        // 从「常用语」直接切到「剪贴板」时，定位到「全部」（#874）。
+                        if (((page as? KeyboardPage.Overlay)?.route as? OverlayRoute.Clipboard)?.phrases == true) {
+                            com.kingzcheung.xime.clipboard.ClipboardManager.getInstance(quickContext).clearBoardPosition()
+                        }
                         viewModel.toggleOverlay(OverlayRoute.Clipboard(0))
+                    })
+                    ToolbarButton.PHRASES -> ({
+                        // 打开时落在排在最前的分组（没有分组就是「全部」）；常用语开着时点它收起，剪贴板开着时点它切到常用语（#874）。
+                        viewModel.toggleOverlay(OverlayRoute.Clipboard(0, phrases = true))
                     })
                     ToolbarButton.OCR -> ({
                         com.kingzcheung.xime.ocr.OcrGallerySelection.uri.value = null
@@ -1275,6 +1287,10 @@ fun KeyboardView(
                     ToolbarButton.FLOATING -> ({
                         viewModel.closeOverlay()
                         callbacks.onFloatingModeChange?.invoke(!state.isFloatingMode)
+                    })
+                    ToolbarButton.ONE_HANDED -> ({
+                        viewModel.closeOverlay()
+                        callbacks.onOneHandedToggle?.invoke()
                     })
                     ToolbarButton.GLASS -> ({
                         val glass = com.kingzcheung.xime.settings.FrostedGlassPreferences.read(quickContext)
@@ -1362,7 +1378,8 @@ fun KeyboardView(
                 else item is ToolbarButtonItem.Builtin && when (item.button) {
                 ToolbarButton.EDIT -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Edit
                 ToolbarButton.EMOJI -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Emoji
-                ToolbarButton.CLIPBOARD, ToolbarButton.PHRASES -> (page as? KeyboardPage.Overlay)?.route is OverlayRoute.Clipboard
+                ToolbarButton.CLIPBOARD -> ((page as? KeyboardPage.Overlay)?.route as? OverlayRoute.Clipboard)?.phrases == false
+                ToolbarButton.PHRASES -> ((page as? KeyboardPage.Overlay)?.route as? OverlayRoute.Clipboard)?.phrases == true
                 ToolbarButton.OCR -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Ocr
                 ToolbarButton.SYMBOL -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Symbol
                 ToolbarButton.SCHEMA -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.SchemaList
@@ -1372,6 +1389,24 @@ fun KeyboardView(
                 ToolbarButton.VOICE -> state.voiceSticky
                 ToolbarButton.SOUND -> quickToggles.sound || quickToggles.vibration
                 ToolbarButton.FLOATING -> state.isFloatingMode
+                ToolbarButton.ONE_HANDED -> {
+                    val splitActive = inputPreferences.splitKeyboardEnabled &&
+                        splitsFullWidth(state.currentSchemaId, state.isAsciiMode, state.isFloatingMode)
+                    if (state.isFloatingMode || splitActive || state.handwritingExpanded) false
+                    else {
+                        val w = state.keyboardWidthDp.takeIf { it > 0 }
+                            ?: resolvedFixedKeyboardWidth(screenW, state.fixedWidthDp)
+                        val travel = ((screenW - w) / 2f).coerceAtLeast(0f)
+                        val shift = state.fixedOffsetX.toFloat().coerceIn(-travel, travel)
+                        val cardLeft = travel + shift
+                        resolveOneHandedSideState(
+                            hostWidthDp = screenW.toFloat(),
+                            cardLeftDp = cardLeft,
+                            cardRightDp = cardLeft + w,
+                            fold = KeyboardFoldState.fold,
+                        ).mode != OneHandedEmptySideMode.NONE
+                    }
+                }
                 ToolbarButton.GLASS -> inputPreferences.frostedGlass.enabled
                 ToolbarButton.DAY_NIGHT -> state.isDarkTheme
                 ToolbarButton.INCOGNITO -> quickToggles.incognito
@@ -3156,6 +3191,7 @@ fun KeyboardView(
                         onRecognizeDocument = { viewModel.showOverlay(OverlayRoute.Ocr) },
                         onOpenSearch = callbacks.onClipboardSearchOpen,
                         onTranslateText = callbacks.onClipboardTranslate?.takeIf { callbacks.clipboardTranslateAvailable() },
+                        phrases = p.route.phrases,
                     )
                     is OverlayRoute.ToolbarCustomize -> ToolbarCustomizeView(
                         toolbarButtons = state.toolbarButtons,

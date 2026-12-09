@@ -397,6 +397,7 @@ internal fun rememberImeKeyboardCallbacks(
                 glidePreviewer = service.keyRouter::glidePreviewer,
                 onGlideEnglishPreview = service::showGlideEnglishPreview,
                 onGlidePreviewCode = service::showGlidePreviewCode,
+            onGlidePreviewText = service::showGlidePreviewText,
                 onGlidePreviewEnd = service::endGlidePreview,
                 onGlidePreviewHold = service::holdGlidePreview,
                 onEnglishGlidePreviewHold = service::holdEnglishGlidePreview,
@@ -665,6 +666,9 @@ internal fun rememberImeKeyboardCallbacks(
             ),
             floating = FloatingCallbacks(
                 onFloatingModeChange = { enabled -> service.schemaController.toggleFloatingMode(enabled, floatingMinY, persist = !service.uiState.value.showKeyboardResize) },
+                onOneHandedToggle = { service.toggleOneHandedMode() },
+                onOneHandedSwitchSide = { service.switchOneHandedSide() },
+                onOneHandedExpand = { service.expandOneHandedToFullWidth() },
                 onFloatingKeyboardDrag = { dx, dy ->
                     val s = service.uiState.value
                     val density = service.resources.displayMetrics.density

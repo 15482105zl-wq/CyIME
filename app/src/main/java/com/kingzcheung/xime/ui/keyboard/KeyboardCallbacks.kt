@@ -103,6 +103,7 @@ data class KeyboardCallbacks(
     val glidePreviewer: (() -> ((List<com.kingzcheung.xime.glide.GlideCandidate>, (String) -> String) -> GlideEnglishPreview)?)? get() = glide.glidePreviewer
     val onGlideEnglishPreview: ((GlideEnglishPreview, Long) -> Unit)? get() = glide.onGlideEnglishPreview
     val onGlidePreviewCode: ((String, Long, Int) -> Unit)? get() = glide.onGlidePreviewCode
+    val onGlidePreviewText: ((String, Long) -> Unit)? get() = glide.onGlidePreviewText
     val onGlidePreviewEnd: (() -> Unit)? get() = glide.onGlidePreviewEnd
     val onGlidePreviewHold: (() -> Long?)? get() = glide.onGlidePreviewHold
     val onEnglishGlidePreviewHold: (() -> Long?)? get() = glide.onEnglishGlidePreviewHold
@@ -223,6 +224,9 @@ data class KeyboardCallbacks(
     val onFloatingKeyboardDragEnd: (() -> Unit)? get() = floating.onFloatingKeyboardDragEnd
     val onFloatingKeyboardRotate: ((degrees: Float) -> Unit)? get() = floating.onFloatingKeyboardRotate
     val onFloatingKeyboardResize: ((widthDp: Int, heightDp: Int, offsetXDp: Int, bottomOffsetDp: Int) -> Unit)? get() = floating.onFloatingKeyboardResize
+    val onOneHandedToggle: (() -> Unit)? get() = floating.onOneHandedToggle
+    val onOneHandedSwitchSide: (() -> Unit)? get() = floating.onOneHandedSwitchSide
+    val onOneHandedExpand: (() -> Unit)? get() = floating.onOneHandedExpand
 }
 
 /** 滑行（英文、中文、九键）：识别结果、实时预览和排序用的上文。见 [KeyboardCallbacks]。 */
@@ -240,6 +244,7 @@ data class GlideCallbacks(
     val glidePreviewer: (() -> ((List<com.kingzcheung.xime.glide.GlideCandidate>, (String) -> String) -> GlideEnglishPreview)?)? = null,
     val onGlideEnglishPreview: ((GlideEnglishPreview, Long) -> Unit)? = null,
     val onGlidePreviewCode: ((String, Long, Int) -> Unit)? = null,
+    val onGlidePreviewText: ((String, Long) -> Unit)? = null,
     val onGlidePreviewEnd: (() -> Unit)? = null,
     val onGlidePreviewHold: (() -> Long?)? = null,
     val onEnglishGlidePreviewHold: (() -> Long?)? = null,
@@ -471,4 +476,7 @@ data class FloatingCallbacks(
     val onFloatingKeyboardRotate: ((degrees: Float) -> Unit)? = null,
     /** 普通悬浮态拖四角角标松手：保存新的悬浮宽高与位置（不经过调节界面）。 */
     val onFloatingKeyboardResize: ((widthDp: Int, heightDp: Int, offsetXDp: Int, bottomOffsetDp: Int) -> Unit)? = null,
+    val onOneHandedToggle: (() -> Unit)? = null,
+    val onOneHandedSwitchSide: (() -> Unit)? = null,
+    val onOneHandedExpand: (() -> Unit)? = null,
 )

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.twotone.Smartphone
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -942,6 +943,42 @@ internal fun KeyboardResizeOverlay(
         val panelRadius = if (keyRadius > 0.dp) keyRadius + panelInset else 0.dp
         val toolShape = RoundedCornerShape(panelRadius)
         val actionShape = RoundedCornerShape(keyRadius)
+        val oneHandedState = if (!floatingMode && !splitMode) {
+            resolveOneHandedSideState(
+                hostWidthDp = viewRect.width / density.density,
+                cardLeftDp = frame.left / density.density,
+                cardRightDp = frame.right / density.density,
+                fold = KeyboardFoldState.fold,
+            )
+        } else {
+            OneHandedSideState(OneHandedEmptySideMode.NONE, null, 0f, 0f)
+        }
+        val oneHandedSelected = oneHandedState.mode != OneHandedEmptySideMode.NONE
+        val oneHandedTarget = computeOneHandedTarget(
+            availableWidthDp = (viewRect.width / density.density).roundToInt(),
+            preferredSide = com.kingzcheung.xime.settings.SettingsPreferences.getOneHandedSide(hostView.context),
+            fold = KeyboardFoldState.fold,
+        )
+        var rectBeforeOneHanded by remember(floatingMode) { mutableStateOf<ResizeRect?>(null) }
+        var pendingOneHandedDock by remember { mutableStateOf(false) }
+        LaunchedEffect(floatingMode, pendingOneHandedDock) {
+            if (!floatingMode && pendingOneHandedDock) {
+                pendingOneHandedDock = false
+                val target = oneHandedTarget ?: return@LaunchedEffect
+                val current = currentPreviewRect ?: frame
+                val docked = fixedKeyboardRect(
+                    viewRect.width, viewRect.height,
+                    (current.height - currentBottomPaddingDpState * density.density).coerceAtLeast(1f),
+                    currentBottomPaddingDpState * density.density,
+                    previewState.fixedBottomInsetDp * density.density,
+                    widthPx = target.widthDp * density.density,
+                    horizontalOffsetPx = target.offsetXDp * density.density,
+                    density = density.density,
+                )
+                currentOnPreviewRectChange(docked)
+                currentPreviewState.onDragEnd()
+            }
+        }
         Box(
             modifier = Modifier
                 .absoluteOffset { IntOffset(controls.left.roundToInt(), controls.top.roundToInt()) }
@@ -969,77 +1006,31 @@ internal fun KeyboardResizeOverlay(
                     panelInset, sliderBandTop, panelRadius, panelColor, accentColor, inactiveTrackColor, thumbSize, trackHeight,
                     controlScale, panelText, opacityInteraction)
 
-                @Composable
-                fun EqualActionButton(
-                    modifier: Modifier,
-                    enabled: Boolean = true,
-                    text: String? = null,
-                    description: String,
-                    // 非空即开关：文字始终是功能名，开启时用强调色实心填充，任何配色下都能一眼分辨。
-                    selected: Boolean? = null,
-                    emphasized: Boolean = false,
-                    icon: @Composable () -> Unit,
-                    onClick: () -> Unit,
-                ) {
-                    // 和键盘上的键一个样：平时是功能键，开着的开关像亮起的 Shift，「确认」像回车键。
-                    val container = when {
-                        selected == true -> toggleOnColor
-                        emphasized -> enterColor
-                        else -> functionColor
-                    }
-                    val preferredContent = if (selected == true) readableOn(container) else functionTextColor
-                    val content = if (contrastRatio(container, preferredContent) >= 4.5f) preferredContent else readableOn(container)
-                    androidx.compose.material3.Button(
-                        onClick = onClick,
-                        enabled = enabled,
-                        modifier = modifier.height(buttonHeight).semantics {
-                            contentDescription = description
-                            if (selected != null) this.selected = selected
-                        },
-                        shape = actionShape,
-                        border = null,
-                        elevation = null,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = container,
-                            contentColor = content,
-                            disabledContainerColor = lerp(panelColor, functionColor, 0.5f),
-                            disabledContentColor = functionTextColor.copy(alpha = 0.45f),
-                        ),
-                        contentPadding = PaddingValues(horizontal = 4.dp * controlScale, vertical = 0.dp),
-                    ) {
-                        icon()
-                        if (text != null && showButtonLabels) {
-                            Spacer(Modifier.width(3.dp * controlScale))
-                            // 文字只占剩余宽度：放不下时被裁掉，而不是把整组图标和文字挤出中心。
-                            Text(text, modifier = Modifier.weight(1f, fill = false), fontSize = 13.sp * controlScale,
-                                fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
-                        }
-                    }
-                }
-
-                if (editingOpacity) Row(
-                    modifier = Modifier.fillMaxWidth().alpha(if (adjustingOpacity) 0f else 1f)
-                        .testTag("keyboard-opacity-actions"),
-                    horizontalArrangement = Arrangement.spacedBy(rowGap),
-                ) {
-                    EqualActionButton(modifier = Modifier.weight(1f), description = "返回",
-                        icon = { Text("返回") }, onClick = { editingOpacity = false })
-                    EqualActionButton(modifier = Modifier.weight(1f), description = "完成",
-                        icon = { Text("完成") }, onClick = ::confirmResize)
-                } else Row(
-                    modifier = Modifier.fillMaxWidth().alpha(if (adjustingOpacity) 0f else 1f)
-                        .testTag("keyboard-resize-actions"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(rowGap),
-                ) {
-                    EqualActionButton(
-                        modifier = Modifier.weight(1f),
-                        text = "重置",
-                        description = "重置",
-                        icon = { Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
-                    ) {
+                ResizeActionButtonsRow(
+                    editingOpacity = editingOpacity,
+                    adjustingOpacity = adjustingOpacity,
+                    rowGap = rowGap,
+                    buttonHeight = buttonHeight,
+                    actionShape = actionShape,
+                    controlScale = controlScale,
+                    controlIconSize = controlIconSize,
+                    showButtonLabels = showButtonLabels,
+                    toggleOnColor = toggleOnColor,
+                    enterColor = enterColor,
+                    functionColor = functionColor,
+                    functionTextColor = functionTextColor,
+                    panelColor = panelColor,
+                    floatingMode = floatingMode,
+                    floatingEnabled = onFloatingModeChange != null,
+                    splitMode = splitMode,
+                    splitSupported = onSplitKeyboardChange != null && splitKeyboardSupported,
+                    oneHandedSelected = oneHandedSelected,
+                    oneHandedEnabled = oneHandedSelected || oneHandedTarget != null,
+                    onExitOpacityEdit = { editingOpacity = false },
+                    onConfirm = ::confirmResize,
+                    onReset = {
                         joinMotion.active = null
+                        rectBeforeOneHanded = null
                         opacity = 1f
                         currentOnPreviewOpacity(opacity)
                         if (splitActive) {
@@ -1078,37 +1069,9 @@ internal fun KeyboardResizeOverlay(
                             currentHeightDp = height.toFloat()
                         }
                         currentPreviewState.onDragEnd()
-                    }
-
-                    EqualActionButton(
-                        modifier = Modifier.weight(1f).testTag("keyboard-resize-floating-button"),
-                        enabled = onFloatingModeChange != null,
-                        text = "悬浮",
-                        description = "悬浮键盘",
-                        selected = floatingMode,
-                        icon = {
-                            Icon(
-                                Icons.Default.OpenInNew,
-                                contentDescription = null,
-                                modifier = Modifier.size(controlIconSize),
-                            )
-                        },
-                    ) { switchFloating(!floatingMode) }
-
-                    EqualActionButton(
-                        modifier = Modifier.weight(1f).testTag("keyboard-resize-split-button"),
-                        enabled = onSplitKeyboardChange != null && splitKeyboardSupported,
-                        text = "分体",
-                        description = "分体键盘",
-                        selected = splitMode,
-                        icon = {
-                            Icon(
-                                Icons.Default.VerticalSplit,
-                                contentDescription = null,
-                                modifier = Modifier.size(controlIconSize),
-                            )
-                        },
-                    ) {
+                    },
+                    onToggleFloating = { switchFloating(!floatingMode) },
+                    onToggleSplit = {
                         val pending = joinMotion.active
                         joinMotion.active = null
                         val current = currentPreviewRect ?: frame
@@ -1123,17 +1086,48 @@ internal fun KeyboardResizeOverlay(
                         } else {
                             closeSplit(joinedRect(current))
                         }
-                    }
-
-                    EqualActionButton(
-                        modifier = Modifier.weight(1f),
-                        text = "确认",
-                        description = "确认",
-                        emphasized = true,
-                        icon = { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
-                        onClick = ::confirmResize,
-                    )
-                }
+                    },
+                    onToggleOneHanded = {
+                        val current = currentPreviewRect ?: frame
+                        if (oneHandedSelected) {
+                            val restored = rectBeforeOneHanded ?: fixedKeyboardRect(
+                                viewRect.width, viewRect.height,
+                                (current.height - currentBottomPaddingDpState * density.density).coerceAtLeast(1f),
+                                currentBottomPaddingDpState * density.density,
+                                previewState.fixedBottomInsetDp * density.density,
+                                widthPx = viewRect.width,
+                                density = density.density,
+                            )
+                            rectBeforeOneHanded = null
+                            currentOnPreviewRectChange(restored)
+                            currentPreviewState.onDragEnd()
+                        } else if (oneHandedTarget != null) {
+                            if (splitMode) {
+                                joinMotion.active = null
+                                splitMode = false
+                                onSplitKeyboardChange?.invoke(false)
+                            }
+                            if (floatingMode) {
+                                pendingOneHandedDock = true
+                                switchFloating(false)
+                            } else {
+                                rectBeforeOneHanded = current
+                                val bodyH = (current.height - currentBottomPaddingDpState * density.density).coerceAtLeast(1f)
+                                val docked = fixedKeyboardRect(
+                                    viewRect.width, viewRect.height,
+                                    bodyH,
+                                    currentBottomPaddingDpState * density.density,
+                                    previewState.fixedBottomInsetDp * density.density,
+                                    widthPx = oneHandedTarget.widthDp * density.density,
+                                    horizontalOffsetPx = oneHandedTarget.offsetXDp * density.density,
+                                    density = density.density,
+                                )
+                                currentOnPreviewRectChange(docked)
+                                currentPreviewState.onDragEnd()
+                            }
+                        }
+                    },
+                )
             }
         }
 
@@ -1339,6 +1333,156 @@ internal fun KeyboardResizeOverlay(
                     accentColor, currentPreviewRectSink, onEnd = { currentPreviewState.onDragEnd() })
             }
         }
+    }
+}
+
+/** 调节框里的透明度一行（12-08 从 KeyboardResizeOverlay 的内容 lambda 拆出来）：那段 lambda 在正式包里到了 249 个寄存器，
+ *  R8 在里面把一个对象用 move/from16 搬，ART 校验拒绝整个类，一弹键盘就闪退。拆出来并在 proguard 里钉住，不让 R8 再内联回去。 */
+@Composable
+private fun ResizeActionButtonsRow(
+    editingOpacity: Boolean,
+    adjustingOpacity: Boolean,
+    rowGap: Dp,
+    buttonHeight: Dp,
+    actionShape: RoundedCornerShape,
+    controlScale: Float,
+    controlIconSize: Dp,
+    showButtonLabels: Boolean,
+    toggleOnColor: Color,
+    enterColor: Color,
+    functionColor: Color,
+    functionTextColor: Color,
+    panelColor: Color,
+    floatingMode: Boolean,
+    floatingEnabled: Boolean,
+    splitMode: Boolean,
+    splitSupported: Boolean,
+    oneHandedSelected: Boolean,
+    oneHandedEnabled: Boolean,
+    onExitOpacityEdit: () -> Unit,
+    onConfirm: () -> Unit,
+    onReset: () -> Unit,
+    onToggleFloating: () -> Unit,
+    onToggleSplit: () -> Unit,
+    onToggleOneHanded: () -> Unit,
+) {
+    @Composable
+    fun EqualActionButton(
+        modifier: Modifier,
+        enabled: Boolean = true,
+        text: String? = null,
+        description: String,
+        selected: Boolean? = null,
+        emphasized: Boolean = false,
+        icon: @Composable () -> Unit,
+        onClick: () -> Unit,
+    ) {
+        val container = when {
+            selected == true -> toggleOnColor
+            emphasized -> enterColor
+            else -> functionColor
+        }
+        val preferredContent = if (selected == true) readableOn(container) else functionTextColor
+        val content = if (contrastRatio(container, preferredContent) >= 4.5f) preferredContent else readableOn(container)
+        androidx.compose.material3.Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.height(buttonHeight).semantics {
+                contentDescription = description
+                if (selected != null) this.selected = selected
+            },
+            shape = actionShape,
+            border = null,
+            elevation = null,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = container,
+                contentColor = content,
+                disabledContainerColor = lerp(panelColor, functionColor, 0.5f),
+                disabledContentColor = functionTextColor.copy(alpha = 0.45f),
+            ),
+            contentPadding = PaddingValues(horizontal = 3.dp * controlScale, vertical = 0.dp),
+        ) {
+            icon()
+            if (text != null && showButtonLabels) {
+                Spacer(Modifier.width(2.dp * controlScale))
+                Text(
+                    text,
+                    modifier = Modifier.weight(1f, fill = false),
+                    fontSize = 12.sp * controlScale,
+                    fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                )
+            }
+        }
+    }
+
+    if (editingOpacity) Row(
+        modifier = Modifier.fillMaxWidth().alpha(if (adjustingOpacity) 0f else 1f)
+            .testTag("keyboard-opacity-actions"),
+        horizontalArrangement = Arrangement.spacedBy(rowGap),
+    ) {
+        EqualActionButton(
+            modifier = Modifier.weight(1f),
+            description = "返回",
+            icon = { Text("返回") },
+            onClick = onExitOpacityEdit,
+        )
+        EqualActionButton(
+            modifier = Modifier.weight(1f),
+            description = "完成",
+            icon = { Text("完成") },
+            onClick = onConfirm,
+        )
+    } else Row(
+        modifier = Modifier.fillMaxWidth().alpha(if (adjustingOpacity) 0f else 1f)
+            .testTag("keyboard-resize-actions"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(rowGap),
+    ) {
+        EqualActionButton(
+            modifier = Modifier.weight(1f),
+            text = "重置",
+            description = "重置",
+            icon = { Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
+            onClick = onReset,
+        )
+        EqualActionButton(
+            modifier = Modifier.weight(1f).testTag("keyboard-resize-floating-button"),
+            enabled = floatingEnabled,
+            text = "悬浮",
+            description = "悬浮键盘",
+            selected = floatingMode,
+            icon = { Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
+            onClick = onToggleFloating,
+        )
+        EqualActionButton(
+            modifier = Modifier.weight(1f).testTag("keyboard-resize-split-button"),
+            enabled = splitSupported,
+            text = "分体",
+            description = "分体键盘",
+            selected = splitMode,
+            icon = { Icon(Icons.Default.VerticalSplit, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
+            onClick = onToggleSplit,
+        )
+        EqualActionButton(
+            modifier = Modifier.weight(1f).testTag("keyboard-resize-one-handed-button"),
+            enabled = oneHandedEnabled,
+            text = "单手",
+            description = "单手模式",
+            selected = oneHandedSelected,
+            icon = { Icon(Icons.TwoTone.Smartphone, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
+            onClick = onToggleOneHanded,
+        )
+        EqualActionButton(
+            modifier = Modifier.weight(1f),
+            text = "确认",
+            description = "确认",
+            emphasized = true,
+            icon = { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(controlIconSize)) },
+            onClick = onConfirm,
+        )
     }
 }
 

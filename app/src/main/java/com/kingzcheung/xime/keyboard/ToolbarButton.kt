@@ -18,6 +18,7 @@ import androidx.compose.material.icons.twotone.Settings
 import androidx.compose.material.icons.twotone.Subtitles
 import androidx.compose.material.icons.twotone.VolumeUp
 import androidx.compose.material.icons.twotone.PictureInPictureAlt
+import androidx.compose.material.icons.twotone.Smartphone
 import androidx.compose.material.icons.twotone.BlurOn
 import androidx.compose.material.icons.twotone.DarkMode
 import androidx.compose.material.icons.twotone.VisibilityOff
@@ -52,6 +53,7 @@ enum class ToolbarButton(
     CAPTION("caption", "字幕", Icons.TwoTone.Subtitles),
     SOUND("sound", "声音振动", Icons.TwoTone.VolumeUp),
     FLOATING("floating", "悬浮", Icons.TwoTone.PictureInPictureAlt),
+    ONE_HANDED("one_handed", "单手模式", Icons.TwoTone.Smartphone),
     GLASS("glass", "玻璃", Icons.TwoTone.BlurOn),
     INCOGNITO("incognito", "无痕", Icons.TwoTone.VisibilityOff),
     // 图标随状态切换（半角月牙 / 全角满圆），见 WidthShapeIcons.kt。
@@ -92,7 +94,7 @@ enum class ToolbarButton(
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
         val LAYOUT_GESTURES = listOf(GLIDE, T9_FLICK, FOURTEEN_SWIPE, KANA_HINTS, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
-        val TOGGLES = setOf(SOUND, FLOATING, GLASS, DAY_NIGHT, INCOGNITO, FULL_SHAPE, TRADITIONAL) + LAYOUT_GESTURES
+        val TOGGLES = setOf(SOUND, FLOATING, ONE_HANDED, GLASS, DAY_NIGHT, INCOGNITO, FULL_SHAPE, TRADITIONAL) + LAYOUT_GESTURES
 
         val CUSTOMIZABLE = entries.toList()
 
