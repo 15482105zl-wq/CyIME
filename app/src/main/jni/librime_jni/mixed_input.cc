@@ -383,20 +383,25 @@ struct KeyMap {
 
 class MixedCandidate : public SimpleCandidate {
  public:
-  MixedCandidate(size_t start, size_t end, const std::string& text, double score, bool typed_full, bool scored, bool completion = false, bool explicit_word = false)
-      : SimpleCandidate(kType, start, end, text), score_(score), typed_full_(typed_full), scored_(scored),
-        completion_(completion), explicit_word_(explicit_word) {}
+  MixedCandidate(size_t start, size_t end, const std::string& text, double score, int typed_tail, bool scored,
+                 bool completion = false, bool explicit_word = false, bool partial_tail = false)
+      : SimpleCandidate(kType, start, end, text), score_(score), typed_tail_(typed_tail), scored_(scored),
+        completion_(completion), explicit_word_(explicit_word), partial_tail_(partial_tail) {}
   bool completion() const { return completion_; }
   bool explicit_word() const { return explicit_word_; }
   // Whether the typed letters read as whole syllables, the last one perhaps typed in part.
-  bool typed_full() const { return typed_full_; }
+  bool typed_full() const { return typed_tail_ >= 0; }
+  // -1 no, 0 whole syllables to the end, 1 last syllable typed in part.
+  int typed_tail() const { return typed_tail_; }
+  // Whether the mixed candidate itself ends with an incomplete Chinese syllable.
+  bool partial_tail() const { return partial_tail_; }
   double score() const { return score_; }
   bool scored() const { return scored_; }
 
  private:
   double score_;
-  bool typed_full_;
-  bool scored_, completion_, explicit_word_;
+  int typed_tail_;
+  bool scored_, completion_, explicit_word_, partial_tail_;
 };
 
 // The main translator's settings and dictionary, without the user dictionary: what is picked is learned once, by the
@@ -567,11 +572,17 @@ class MixedTranslator : public Translator {
     }
     if (!live[state_of(0, false, false)]) return nullptr;
 
-    struct Entry { std::string text; std::string preedit; ChainState chain; double extra; };
-    struct Option { std::string text; double cost; std::string preedit; const std::vector<WholeSpan>* wholes = nullptr; };
+    struct Entry { std::string text; std::string preedit; ChainState chain; double extra; bool partial_tail = false; };
+    struct Option {
+      std::string text;
+      double cost;
+      std::string preedit;
+      const std::vector<WholeSpan>* wholes = nullptr;
+      bool partial_tail = false;
+    };
     auto rank = [](const Entry& e) { return e.chain.score - e.extra; };
     std::vector<std::vector<Entry>> beams((n + 1) * 4);
-    beams[state_of(0, false, false)].push_back({std::string(), std::string(), ChainState(), 0.0});
+    beams[state_of(0, false, false)].push_back({std::string(), std::string(), ChainState(), 0.0, false});
     size_t converted = 0;
     auto join_preedit = [](const std::string& a, const std::string& b) {
       if (a.empty()) return b;
@@ -582,7 +593,8 @@ class MixedTranslator : public Translator {
                    std::vector<Entry>* to) {
       for (const auto& e : from) {
         for (const auto& option : options) {
-          Entry x{e.text + option.text, join_preedit(e.preedit, option.preedit), e.chain, e.extra + option.cost};
+          Entry x{e.text + option.text, join_preedit(e.preedit, option.preedit), e.chain, e.extra + option.cost,
+                  option.partial_tail};
           if (model) {
             std::vector<Token> tokens;
             Tokenize(model, option.text, &tokens, option.wholes);
@@ -632,7 +644,7 @@ class MixedTranslator : public Translator {
           for (size_t i = 0; i < readings->size(); ++i) {
             const auto& r = (*readings)[i];
             options.push_back({r.text, kReadingRank * i + (end.second ? kPartialTail : r.spelt_in_full ? 0.0 : kInexact),
-                               r.preedit, &r.wholes});
+                               r.preedit, &r.wholes, end.second});
           }
           add(from, options, &beams[to]);
         }
@@ -646,8 +658,8 @@ class MixedTranslator : public Translator {
     }
     if (!top) return nullptr;
     const double top_score = model ? rank(*top) : 0.0;
-    auto candidate = New<MixedCandidate>(segment.start, segment.start + n, top->text, top_score, tail[0] >= 0,
-                                         model != nullptr);
+    auto candidate = New<MixedCandidate>(segment.start, segment.start + n, top->text, top_score, tail[0],
+                                         model != nullptr, false, false, top->partial_tail);
     if (!keys_.merged && !top->preedit.empty()) candidate->set_preedit(top->preedit);
     return candidate;
   }
@@ -760,7 +772,7 @@ class MixedTranslator : public Translator {
     }
     if (!english || !chinese) return nullptr;
     auto candidate = New<MixedCandidate>(segment.start, segment.start + (raw_size ? raw_size : input.size()),
-                                         text, 0.0, true, false, completion, explicit_word);
+                                         text, 0.0, 0, false, completion, explicit_word, false);
     if (!keys_.merged && !formatted_preedit.empty()) candidate->set_preedit(formatted_preedit);
     return candidate;
   }
@@ -1055,6 +1067,12 @@ constexpr double kOtherKeep = 12.0;
 // the same keys (17 keys, a sentence typed with a slip: 会sir啊 took the place of the corrected reading).
 constexpr double kOtherKeepMerged = 8.0;
 constexpr double kOtherDrop = 20.0;
+// When the pure-Chinese parse only reaches the end with an abbreviated final syllable (bu'g -> 不过), compare a
+// trailing-word mixed candidate using partial_gap = gap + kPartialTail rather than treating it like whole syllables.
+constexpr double kPartialTailLead = 0.0;
+constexpr double kPartialTailKeep = 6.0;
+constexpr double kPartialTailLeadMerged = 3.0;
+constexpr double kPartialTailKeepMerged = 3.0;
 
 // An ordinary keyboard's Shift can explicitly spell an English word in the middle of Chinese.
 // Only promote a mixed candidate over an engine-built sentence that lost the typed word.
@@ -1110,7 +1128,9 @@ class MixedOrder : public Filter {
     const bool corrected = genuine && (genuine->type() == "cyime_omission" || genuine->type() == "cyime_spelling_edit" ||
                                        (phrase && (phrase->correction_marks().find('=') != std::string::npos ||
                                                    phrase->fuzzy_spelling())));
-    const bool spelt = mixed->typed_full() && !corrected;
+    const bool spelt_whole = mixed->typed_tail() == 0 && !corrected;
+    const bool spelt_partial = mixed->typed_tail() == 1 && !corrected;
+    const bool partial_win = spelt_partial && !mixed->partial_tail();
     double gap = 0;
     int place;  // 0 first, 1 second, -1 left out
     if (!covers) {
@@ -1134,7 +1154,7 @@ class MixedOrder : public Filter {
         model_generation_ = generation;
       }
       if (!model_ || !mixed->scored()) {
-        place = spelt ? 1 : 0;
+        place = (spelt_whole || (spelt_partial && (mixed->partial_tail() || keys_merged_))) ? 1 : 0;
       } else {
         const auto first_wholes = ExtractWholeSpans(first);
         std::vector<Token> first_tokens;
@@ -1142,8 +1162,16 @@ class MixedOrder : public Filter {
         ChainState first_state;
         Extend(model_.get(), first_tokens, &first_state);
         gap = mixed->score() - first_state.score;
-        if (spelt) place = gap > kFullLead ? 0 : gap > -kFullKeep ? 1 : -1;
-        else place = gap > -(keys_merged_ ? kOtherKeepMerged : kOtherKeep) ? 0 : gap > -kOtherDrop ? 1 : -1;
+        if (spelt_whole || (spelt_partial && mixed->partial_tail())) {
+          place = gap > kFullLead ? 0 : gap > -kFullKeep ? 1 : -1;
+        } else if (partial_win) {
+          const double partial_gap = gap + kPartialTail;
+          const double lead = keys_merged_ ? kPartialTailLeadMerged : kPartialTailLead;
+          const double keep = keys_merged_ ? kPartialTailKeepMerged : kPartialTailKeep;
+          place = partial_gap > lead ? 0 : partial_gap > -keep ? 1 : -1;
+        } else {
+          place = gap > -(keys_merged_ ? kOtherKeepMerged : kOtherKeep) ? 0 : gap > -kOtherDrop ? 1 : -1;
+        }
       }
     }
     if (mixed->completion() && first && place == 0) place = 1;
