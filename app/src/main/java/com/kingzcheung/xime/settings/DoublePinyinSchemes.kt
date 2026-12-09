@@ -81,12 +81,24 @@ object DoublePinyinSchemes {
         else if (isOnLayout(id)) find(baseId(id))
         else DoublePinyinScheme.ALL_BUILTINS.firstOrNull { it.id == id } ?: cached.firstOrNull { it.id == id }
 
+    internal fun parseJson(text: String): List<DoublePinyinScheme> {
+        val array = JSONArray(text)
+        return (0 until array.length()).map { decode(array.getJSONObject(it)) }
+            .filter { it.valid() && isCustom(it.id) }.distinctBy { it.id }
+    }
+
+    internal fun validateArchiveJson(text: String) {
+        val array = JSONArray(text)
+        val decoded = (0 until array.length()).map { decode(array.getJSONObject(it)) }
+        require(decoded.all { it.valid() && isCustom(it.id) } && decoded.map { it.id }.distinct().size == decoded.size) {
+            "自定义双拼方案文件无效"
+        }
+    }
+
     @Synchronized fun load(context: Context): List<DoublePinyinScheme> {
         val file = File(context.filesDir, FILE)
         if (!file.isFile) return emptyList<DoublePinyinScheme>().also { cached = it }
-        val array = JSONArray(file.readText())
-        return (0 until array.length()).map { decode(array.getJSONObject(it)) }
-            .filter { it.valid() && isCustom(it.id) }.distinctBy { it.id }.also { cached = it }
+        return parseJson(file.readText()).also { cached = it }
     }
 
     /** 内置方案（小鹤、首道、自然码等，乱序十七排在内置最后）在前，可以复制成自己的方案（自带键盘的乱序十七除外）。 */
