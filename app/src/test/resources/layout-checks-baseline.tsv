@@ -11,7 +11,7 @@ rime/PinyinEditBuffer.kt	2	编码换算	九键编码显示；14 键代表字母�
 rime/RimeConfigHelper.kt	1	布局专属	手写方案不走引擎
 rime/RimeEngine.kt	4	编码换算	九键、14 键、合并键的编码条读音
 rime/T9DisplayHelper.kt	1	编码换算	九键双拼显示
-service/AuxCodeController.kt	7	编码换算	双拼尾码按合并键组换算（开不开在 LayoutFeatures.AUX_CODE）
+service/AuxCodeController.kt	8	编码换算	双拼尾码按合并键组换算与14键大写码区分（开不开在 LayoutFeatures.AUX_CODE）
 service/CustomMergedSwipe.kt	1	布局专属	自建合并键左右滑出第二个字母
 service/ImeDistanceBackspace.kt	1	编码换算	九键数字的拖删
 service/ImeKeyRouter.kt	6	编码换算+待迁移	九键数字是编码不是选词键；按下预计算区分九键与字母键盘（12-08）

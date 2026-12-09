@@ -3,6 +3,8 @@ package com.kingzcheung.xime.clipboard
 import com.kingzcheung.xime.clipboard.db.ClipboardDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 
 /**
  * ClipboardManager 和 ClipboardDatabase 都是进程单例。Robolectric 每个测试换一套 SQLite 连接，留下的单例会让
@@ -13,8 +15,10 @@ object ClipboardTestReset {
     fun reset() {
         val managerField = ClipboardManager::class.java.getDeclaredField("instance").apply { isAccessible = true }
         (managerField.get(null) as ClipboardManager?)?.let { manager ->
-            (ClipboardManager::class.java.getDeclaredField("scope").apply { isAccessible = true }.get(manager)
-                as CoroutineScope).coroutineContext[Job]?.cancel()
+            runBlocking {
+                (ClipboardManager::class.java.getDeclaredField("scope").apply { isAccessible = true }.get(manager)
+                    as CoroutineScope).coroutineContext[Job]?.cancelAndJoin()
+            }
         }
         managerField.set(null, null)
         val dbField = ClipboardDatabase::class.java.getDeclaredField("instance").apply { isAccessible = true }
