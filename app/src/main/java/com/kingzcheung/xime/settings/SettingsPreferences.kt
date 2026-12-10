@@ -1264,11 +1264,7 @@ object SettingsPreferences {
         if (pluginId == com.kingzcheung.xime.ui.caption.CaptionPlugin.ID) com.kingzcheung.xime.ui.caption.CaptionPlugin.sync(context)
         // 日语插件：开关一拨，日语跟着打开（缺的词库开始下载）或从语言切换里拿掉。
         if (pluginId == JapanesePlugin.ID) JapanesePlugin.sync(context)
-        // 通讯录插件：关掉立刻丢掉内存里的通讯录，打开（已授权）就后台读入。
-        if (com.kingzcheung.xime.contacts.ContactSuggestions.isContactsPlugin(pluginId)) {
-            val app = context.applicationContext
-            android.os.Handler(android.os.Looper.getMainLooper()).post { com.kingzcheung.xime.contacts.ContactSuggestions.sync(app) }
-        }
+        // 通讯录索引不再跟插件开关走（精简改版第三轮：只留给隐私过滤，已授权就读，键盘弹出时同步），这里不再同步。
     }
     
     fun isSmartPredictionEnabled(context: Context): Boolean {

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.kingzcheung.xime.contacts.ContactSuggestions
+import com.kingzcheung.xime.plugin.core.runtime.PluginManager
 
 /**
  * 通讯录插件的开关：打开时才要通讯录权限（不打开插件就不要）；不给权限就不打开。
@@ -27,12 +28,21 @@ internal fun rememberContactsPermissionGate(pluginId: String): (Boolean, () -> U
         else com.kingzcheung.xime.ui.i18n.UiToast.makeText(context, CONTACTS_DENIED, Toast.LENGTH_LONG).show()
     }
     return { turnOn, proceed ->
-        if (!turnOn || ContactSuggestions.hasPermission(context) || !ContactSuggestions.isContactsPlugin(pluginId)) proceed()
+        if (!turnOn || ContactSuggestions.hasPermission(context) || !isContactsPlugin(pluginId)) proceed()
         else {
             pending = proceed
             launcher.launch(Manifest.permission.READ_CONTACTS)
         }
     }
 }
+
+/**
+ * 是否是通讯录插件（manifest `capabilities.contacts: true`）。
+ * 精简改版第三轮后 [ContactSuggestions] 不再看插件开关（索引只留给隐私过滤），
+ * 但插件本身的通讯录能力还在：打开这类插件仍要先拿到通讯录权限，所以这里直接查插件自己的能力声明。
+ */
+private fun isContactsPlugin(pluginId: String): Boolean = runCatching {
+    PluginManager.isInitialized && PluginManager.getAllInstallPlugins().any { it.id == pluginId && it.capabilities?.contacts == true }
+}.getOrDefault(false)
 
 internal const val CONTACTS_DENIED = "需要通讯录权限，请在系统设置里允许"

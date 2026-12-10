@@ -44,12 +44,12 @@ fun WindowsDevicesPanel() {
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    if (scanning) WindowsPairingScanner(onDismiss = { scanning = false }) { code ->
+    if (scanning) WindowsPairingScanner(onDismiss = { scanning = false }, onCode = { code ->
         scanning = false; error = null
         // 扫到的是网盘同步的同步码：交给下面的「跨网络同步」填好，用户再填自己的网盘账号。
         if (code.startsWith("cyime://relay?")) com.kingzcheung.xime.clipboard.sync.ClipboardRelayChannel.scannedCode.value = code
         else WindowsDevices.pairQr(code)
-    }
+    })
     WindowsDevicesPanelContent(status, paired, devices, enabled, confirmation, error,
         onScan = { WindowsDevices.cancelPairing(); error = null; scanning = true },
         onRetry = { error = null; WindowsDevices.retryDiscovery() },

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.twotone.Download
 import androidx.compose.material.icons.twotone.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -315,6 +316,7 @@ private fun DownloadRegionSection(
             ModelRowDivider()
             // 测试下载渠道（2026-12-10 精简改版第三轮）：开着时模型先从测试地址下，sha256 校验照常。
             SettingsToggleItem(
+                icon = Icons.TwoTone.Download,
                 title = "测试下载渠道",
                 subtitle = "开着时模型先从测试地址下载，失败再走正常线路",
                 checked = testEnabled,

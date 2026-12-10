@@ -578,6 +578,8 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
             is KeyboardPage.Panel -> when (p.type) {
                 com.kingzcheung.xime.keyboard.PanelType.NUMBER -> KeyboardViewState.NumberPanel(p.returnTo)
                 com.kingzcheung.xime.keyboard.PanelType.COMMON_SYMBOL -> KeyboardViewState.CommonSymbolPanel(p.returnTo)
+                // 数字符号合并页（精简改版第三轮）：数字+常用符号同一页，就是 CommonSymbol 定义的“符号+数字混合键盘”，走同一视图状态。
+                com.kingzcheung.xime.keyboard.PanelType.NUMBER_SYMBOL -> KeyboardViewState.CommonSymbolPanel(p.returnTo)
             }
             is KeyboardPage.Main -> when (p.type) {
                 com.kingzcheung.xime.keyboard.MainType.FULL -> when (kb) {
@@ -644,6 +646,8 @@ class KeyboardViewModel(application: Application) : AndroidViewModel(application
         _keyboardState.value = when (type) {
             PanelType.NUMBER -> KeyboardLayoutState.Number
             PanelType.COMMON_SYMBOL -> KeyboardLayoutState.CommonSymbol
+            // 数字符号合并页（精简改版第三轮）：数字+常用符号同一页，就是 CommonSymbol 定义的“符号+数字混合键盘”。
+            PanelType.NUMBER_SYMBOL -> KeyboardLayoutState.CommonSymbol
         }
         _syncViewState()
     }
