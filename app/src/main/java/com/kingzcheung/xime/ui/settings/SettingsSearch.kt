@@ -152,6 +152,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("主题与外观", look, SettingsRoutes.Theme, "主题 皮肤 颜色 配色 深色 浅色 夜间 玻璃 背景 外观 视觉样式 定制"),
         page("候选词", look, candidatePage, "候选 候选栏 字号 候选注释 每页候选数"),
         page("按键效果", look, SettingsRoutes.KeyEffect, "按键音 声音 音效 振动 震动 反馈 发光 动画 炫光"),
+        page("输入模式", smart, SettingsRoutes.InputMode, "输入模式 本地模式 基础模式 智能模式 离线 不上传 隐私 不联网 在线功能 密钥"),
         page("词库", smart, SettingsRoutes.Dictionary, "我的短语 导入的词库 分类词库 删掉的候选 查词 个人词库 用户词 自定义短语 方案词库 词典 词库管理 导入词库"),
         page("智能联想", smart, SettingsRoutes.SmartPrediction, "中文联想 英文联想 中英文联想 分开 预测 个人学习 下一个词"),
         page("语音转文本", smart, SettingsRoutes.SpeechToText, "语音 识别 麦克风 说话 听写 在线 本地 语音输入 开关 字幕 语音在哪 语音输入在哪 怎么说话"),
@@ -502,6 +503,7 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("插件市场", "$system › 扩展 › 插件", SettingsRoutes.MarketPlugins, "插件商店 下载 安装 API AI 翻译 帮写 回复 改写 润色 在线语音"),
         page("已安装的插件", "$system › 扩展 › 插件", SettingsRoutes.Plugins, "插件 已安装 插件管理 文件导入 xipk"),
         page("已安装的模型", "$system › 扩展 › 模型", SettingsRoutes.ModelLocal, "模型 识字 语音 手写 本地 下载 模型管理"),
+        page("离线语音", "$system › 扩展 › 模型", SettingsRoutes.ModelLocal, "离线语音 语音包 离线语音包 语音模型 SenseVoice 本地语音 下载 Wi-Fi 断网"),
         SettingsSearchEntry("自动更新模型", "$system › 扩展 › 模型", SettingsRoutes.ModelLocal,
             "模型 自动更新 新版本 升级 更新 Wi-Fi 手写 九键 整句模型 词组模型 语音", section = "自动更新"),
         // 轻量版第一次用时下载，打开下载页；完整版内置在安装包里，打开已安装的模型。
