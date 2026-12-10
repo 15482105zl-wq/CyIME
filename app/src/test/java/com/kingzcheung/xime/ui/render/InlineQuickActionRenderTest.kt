@@ -173,14 +173,16 @@ class InlineQuickActionRenderTest {
         val output = File("build/reports/inline-quick-action-visibility.png")
         output.parentFile?.mkdirs()
         output.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val badge = rule.onNodeWithContentDescription("添加符号", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // 位图是 decorView（窗口坐标）画出来的，采点必须用 boundsInWindow；boundsInRoot 是根坐标，
+        // 拿它采点会错位，蓝徽章就采不到（仓库里其他像素测试都用 boundsInWindow，见 CtrlDragLineTest.colorAt）。
+        val badge = rule.onNodeWithContentDescription("添加符号", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val opaqueBlue = android.graphics.Color.rgb(36, 120, 248)
         val bluePixels = (badge.left.toInt().coerceAtLeast(0) until badge.right.toInt().coerceAtMost(image.width)).sumOf { x ->
             (badge.top.toInt().coerceAtLeast(0) until badge.bottom.toInt().coerceAtMost(image.height)).count { y -> image.getPixel(x, y) == opaqueBlue }
         }
-        assertTrue("添加按钮保持完全不透明", bluePixels > 20)
-        val shown = rule.onNodeWithTag("menu-visual:settings", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val hidden = rule.onNodeWithTag("menu-visual:symbol", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("添加按钮保持完全不透明：bluePixels=$bluePixels", bluePixels > 20)
+        val shown = rule.onNodeWithTag("menu-visual:settings", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val hidden = rule.onNodeWithTag("menu-visual:symbol", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val shownPixel = image.getPixel((shown.left + 12).toInt(), (shown.bottom - 12).toInt())
         val hiddenPixel = image.getPixel((hidden.left + 12).toInt(), (hidden.bottom - 12).toInt())
         assertTrue("隐藏卡片应比显示卡片更透明", android.graphics.Color.red(hiddenPixel) < android.graphics.Color.red(shownPixel))
@@ -303,7 +305,8 @@ class InlineQuickActionRenderTest {
         val dragImage = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnIdle { view.draw(android.graphics.Canvas(dragImage)) }
         File("build/reports/inline-quick-action-drag.png").outputStream().use { dragImage.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val placeholder = rule.onNodeWithTag("menu-item:voice").fetchSemanticsNode().boundsInRoot
+        // 拖动时原卡片的位置应完全透明（位图是窗口坐标，用 boundsInWindow 采点，同上）。
+        val placeholder = rule.onNodeWithTag("menu-item:voice").fetchSemanticsNode().boundsInWindow
         val sampleY = (placeholder.bottom - 12f).toInt()
         assertEquals("拖动时原卡片的位置应完全透明", dragImage.getPixel(4, sampleY),
             dragImage.getPixel((placeholder.right - 12f).toInt(), sampleY))

@@ -129,7 +129,10 @@ class SettingsStylePreviewTest {
             up()
         }
         rule.runOnIdle {
-            assertEquals(listOf("emoji", "translate", "symbol", "settings", "clipboard"), ids)
+            // 初始 ["settings", "translate", "emoji", "symbol", "clipboard"]，把 settings 拖到
+            // symbol 的位置：先删 settings，再按 symbol 原下标 3 插回 → ["translate", "emoji",
+            // "symbol", "settings", "clipboard"]（reorderAt 的删后插逻辑）。
+            assertEquals(listOf("translate", "emoji", "symbol", "settings", "clipboard"), ids)
             assertEquals(0, launches)
             assertFalse(expanded)
         }

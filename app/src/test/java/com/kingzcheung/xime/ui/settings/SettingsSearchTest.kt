@@ -89,7 +89,11 @@ class SettingsSearchTest {
 
     @Test fun allTermsMustMatchAndBlankFindsNothing() {
         // 精简改版：日语整套已砍，「假名方向提示」行已从索引里删掉；改用还在的两词查询验“每个词都要匹配上”。
-        assertEquals("模糊音", titles("中文 模糊音").first())
+        // 「中文输入」整页排第一：标题前缀 115 + 关键词里有“模糊音” 60 = 175；
+        // 「模糊音」单项排第二：路径里有“中文” 40 + 标题精确 130 = 170。两词都匹配上了，
+        // 只是整页条目分更高——搜“中文 模糊音”先出整页，再出单项。
+        assertEquals("中文输入", titles("中文 模糊音").first())
+        assertEquals("模糊音", titles("中文 模糊音")[1])
         assertTrue(titles("中文 模糊音").none { it == "按键反馈" })
         assertTrue(titles("   ").isEmpty())
         assertTrue(titles("不存在的设置词").isEmpty())
