@@ -245,6 +245,7 @@ internal fun rememberImeKeyboardCallbacks(
             onReloadConfig = { service.schemaController.reloadConfig() },
             onSettings = { service.schemaController.openSettings() },
             onSettingsPage = { service.schemaController.openSettings(it) },
+            onSmartCleanup = { service.runSmartCleanup() },
             onTypoReport = { service.openTypoReport() },
             onFeedbackLog = { service.onFeedbackLogButton() },
             onSwitchSchema = { schemaId -> if (service.inputReadiness.ticket() != null) service.schemaController.switchSchema(schemaId) },
@@ -334,6 +335,11 @@ internal fun rememberImeKeyboardCallbacks(
                 // 按住空格说话上滑后松手：停麦，这次说的字撤掉，不上屏。
                 val state = service.uiState.value
                 if (state.isVoiceMode && state.voiceSticky) service.cancelVoiceSession()
+            },
+            onVoiceHoldNewline = {
+                // 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行。
+                val state = service.uiState.value
+                if (state.isVoiceMode && state.voiceSticky) service.endVoiceSessionWithNewline()
             },
             onPageDown = { service.keyRouter.pageDown() },
             onPageUp = { service.keyRouter.pageUp() },

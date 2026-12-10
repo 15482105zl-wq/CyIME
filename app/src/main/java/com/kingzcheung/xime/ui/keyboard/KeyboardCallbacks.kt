@@ -38,6 +38,8 @@ data class KeyboardCallbacks(
     val onReloadConfig: (() -> Unit)? = null,
     val onSettings: (() -> Unit)? = null,
     val onSettingsPage: ((String) -> Unit)? = null,
+    /** 工具栏「智能整理」：只做保守的本地文本整理（见 runSmartCleanup）。 */
+    val onSmartCleanup: (() -> Unit)? = null,
     /** 菜单「打错了」：记下正在打的键和候选，打开「打错的句子」页。 */
     val onTypoReport: (() -> Unit)? = null,
     /** 菜单「录日志」：开始录；正在录时结束并打开「问题反馈」。 */
@@ -58,6 +60,8 @@ data class KeyboardCallbacks(
     val onVoiceStickyToggle: (() -> Unit)? = null,
     val onVoiceHoldEnd: (() -> Unit)? = null,
     val onVoiceHoldCancel: (() -> Unit)? = null,
+    /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行。 */
+    val onVoiceHoldNewline: (() -> Unit)? = null,
     val onPageDown: (() -> Unit)? = null,
     val onPageUp: (() -> Unit)? = null,
     val onCursorMove: ((Int) -> Unit)? = null,

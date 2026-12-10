@@ -11,18 +11,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * 2026-10-11 列表只留四个；2026-10-18 用户要求把 1.9.15 移除的主题按新配色加回，每个色系一套（[TonalThemes]）。
- * 2026-11-03 莫奈取色加回，排在黑白后面（顺序由 [KeyboardThemes.withDynamicTheme] 定）；Android 12 以下主题表里没有它，不显示。
+ * Dustan 精简版：皮肤只留 3 个（默认黑白、iOS、夜光机械）。
+ * 旧的莫奈取色、透明玻璃、淡紫、柔和蓝与 6 套单色相主题不再进列表（定义保留在代码里）。
  */
 internal val OFFERED_THEMES = setOf(
-    com.kingzcheung.xime.ui.theme.TransparentGlassTheme.ID,
     com.kingzcheung.xime.ui.theme.PureBlackTheme.ID,
-    com.kingzcheung.xime.ui.theme.DynamicThemes.THEME_ID,
-    "lavender_purple",
-    com.kingzcheung.xime.ui.theme.SoftBlueTheme.ID,
-) + com.kingzcheung.xime.ui.theme.TonalThemes.create().map { it.id } +
-    // 「我的图片」只在用户选过图片后才在主题列表里（[com.kingzcheung.xime.ui.theme.CustomImageTheme]）。
-    com.kingzcheung.xime.ui.theme.CustomImageTheme.ID
+    "ios",
+    "dustan_glow",
+)
 
 data class ThemeUiState(
     val darkMode: Int = 1,

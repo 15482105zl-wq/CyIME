@@ -139,6 +139,6 @@ internal fun ToolbarButtonItem.stateLabel(active: Boolean): String = when {
     this is ToolbarButtonItem.Builtin && button == com.kingzcheung.xime.keyboard.ToolbarButton.FULL_SHAPE ->
         if (active) "全角" else "半角"
     this is ToolbarButtonItem.Builtin && button == com.kingzcheung.xime.keyboard.ToolbarButton.TRADITIONAL ->
-        if (active) "繁体" else "简体"
+        if (active) "繁体输入" else "简体输入"
     else -> label
 }

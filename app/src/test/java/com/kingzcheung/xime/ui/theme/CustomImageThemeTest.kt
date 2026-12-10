@@ -50,8 +50,8 @@ class CustomImageThemeTest {
     }
 
     @Test fun keepsTheBaseColoursAndTintsTheImageWithItsBackground() {
-        choose("mint_green")
-        val base = themes.first { it.id == "mint_green" }
+        choose("dustan_glow")
+        val base = themes.first { it.id == "dustan_glow" }
         val custom = CustomImageTheme.build(context, themes)!!
         assertEquals(CustomImageTheme.ID, custom.id)
         assertEquals(base.keyBgLight, custom.keyBgLight)
@@ -61,16 +61,16 @@ class CustomImageThemeTest {
         assertEquals("themes/custom-keyboard-bg-1.jpg", bg.src)
         assertEquals((base.keyboardBgLight.toArgb() and 0xFFFFFF).toLong(), bg.overlayColor)
         assertEquals((base.keyboardBgDark.toArgb() and 0xFFFFFF).toLong(), bg.overlayColorDark)
-        assertEquals(ThemeIconColors.forTheme("mint_green"), ThemeIconColors.forTheme(CustomImageTheme.ID))
+        assertEquals(ThemeIconColors.forTheme("dustan_glow"), ThemeIconColors.forTheme(CustomImageTheme.ID))
     }
 
-    @Test fun glassHasNoSolidBackgroundSoSoftBlueIsUsed() {
+    @Test fun glassHasNoSolidBackgroundSoPureBlackIsUsed() {
         choose(TransparentGlassTheme.ID)
-        assertEquals(themes.first { it.id == SoftBlueTheme.ID }.keyBgLight, CustomImageTheme.build(context, themes)!!.keyBgLight)
+        assertEquals(themes.first { it.id == PureBlackTheme.ID }.keyBgLight, CustomImageTheme.build(context, themes)!!.keyBgLight)
     }
 
     @Test fun oldSettingsWithoutPlacementStillCoverCentred() {
-        choose("mint_green")
+        choose("dustan_glow")
         val bg = CustomImageTheme.build(context, themes)!!.keyboardBackground!!
         assertEquals("cover", bg.fit)
         assertEquals(1f, bg.zoom)

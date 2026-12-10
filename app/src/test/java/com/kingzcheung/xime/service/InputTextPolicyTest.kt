@@ -68,7 +68,7 @@ class InputTextPolicyTest {
     @Test fun japaneseFullWidthLettersAndTheToggleStayAvailable() {
         assertEquals("ＣｙＩＭＥ　１２", fullWidthLetters(keyboardLiteralWidth("CyIME 12", true, true)))
         assertEquals("CyIME 12", keyboardLiteralWidth("CyIME 12", false, true))
-        org.junit.Assert.assertTrue("全角／半角 must be reachable from the default menu",
+        org.junit.Assert.assertFalse("全角／半角不再是默认菜单按钮（精简改版砍掉工具栏全角/半角开关）",
             com.kingzcheung.xime.keyboard.ToolbarButton.FULL_SHAPE in com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_MENU)
     }
     @Test fun otherLanguagesKeepTheirSpaceAndNumericBehavior() {

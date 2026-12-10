@@ -30,6 +30,10 @@ import androidx.compose.material.icons.twotone.Translate
 import androidx.compose.material.icons.twotone.ReportProblem
 import androidx.compose.material.icons.twotone.BugReport
 import androidx.compose.material.icons.twotone.Bookmarks
+import androidx.compose.material.icons.twotone.AutoAwesome
+import androidx.compose.material.icons.twotone.EmojiObjects
+import androidx.compose.material.icons.twotone.Send
+import androidx.compose.material.icons.twotone.HelpOutline
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class ToolbarButton(
@@ -40,15 +44,22 @@ enum class ToolbarButton(
     EMOJI("emoji", "表情", Icons.TwoTone.EmojiEmotions),
     CLIPBOARD("clipboard", "剪贴板", Icons.AutoMirrored.TwoTone.Assignment),
     OCR("ocr", "拍照识别", Icons.Default.DocumentScanner),
-    SCHEMA("schema", "输入方式", Icons.TwoTone.KeyboardAlt),
+    SCHEMA("schema", "键盘选择", Icons.TwoTone.KeyboardAlt),
     SYMBOL("symbol", "符号", Icons.TwoTone.Paid),
     // 保留已保存的旧 ID，悬浮模式统一在键盘调节中设置。
     FLOAT("float", "键盘调节", Icons.TwoTone.Tune),
-    HANDWRITING_LOOKUP("handwriting_lookup", "手写", Icons.Outlined.Gesture),
+    HANDWRITING_LOOKUP("handwriting_lookup", "手写找字", Icons.Outlined.Gesture),
     EDIT("edit", "编辑", Icons.TwoTone.OpenWith),
-    VOICE("voice", "语音", Icons.TwoTone.Mic),
+    VOICE("voice", "语音输入", Icons.TwoTone.Mic),
     // 以下原为菜单专属；工具栏与菜单共用一组入口，可放在任一处或不使用。
-    SETTINGS("settings", "设置", Icons.TwoTone.Settings),
+    SETTINGS("settings", "更多设置", Icons.TwoTone.Settings),
+    // 豆包式面板新增的内置入口（2026-12-10 精简改版）：翻译原来是插件按钮，
+    // 改内置后点开离线翻译插件（com.kingzcheung.xime.plugin.translate，离线模型）；在线的 AI 改写翻译另走剪贴板长按。
+    SMART_CLEANUP("smart_cleanup", "智能整理", Icons.TwoTone.AutoAwesome),
+    SUPER_PREDICTION("super_prediction", "超级联想", Icons.TwoTone.EmojiObjects),
+    TRANSLATE("translate", "翻译", Icons.TwoTone.Translate),
+    SPEAK_SEND("speak_send", "说完即发", Icons.TwoTone.Send),
+    HELP("help", "帮助与反馈", Icons.TwoTone.HelpOutline),
     // 整屏实时字幕（给听力不好的人看周围人说话），打开独立页面。装了「字幕」插件才出现（CaptionPlugin）。
     CAPTION("caption", "字幕", Icons.TwoTone.Subtitles),
     SOUND("sound", "声音振动", Icons.TwoTone.VolumeUp),
@@ -82,19 +93,22 @@ enum class ToolbarButton(
     // 「跟随系统」时也按现在实际的明暗显示，点一下改成固定的另一种；长按进「显示模式」可改回跟随系统。
     // 所有布局都有，不看布局。
     DAY_NIGHT("day_night", "深色模式", Icons.TwoTone.DarkMode),
-    ARRANGE("arrange", "排列", Icons.TwoTone.Padding);
+    ARRANGE("arrange", "定制工具栏", Icons.TwoTone.Padding);
 
     companion object {
+        // 豆包式快览行（默认工具栏）：只放最常用的几个；面板里同样有这些入口（豆包也两处都放）。
         // 仅在用户还没有保存工具栏偏好时使用，保留已有选择及顺序。
-        val DEFAULT_VISIBLE = linkedSetOf(SCHEMA, EMOJI, EDIT, CLIPBOARD, HANDWRITING_LOOKUP, VOICE)
+        val DEFAULT_VISIBLE = linkedSetOf(TRADITIONAL, CLIPBOARD, SMART_CLEANUP, PHRASES, TRANSLATE, EMOJI)
 
-        /** 菜单默认一页 8 项（另加末尾的“排列”）：只放打字时会临时调整的入口，其余可在“排列”中加入。 */
-        // 字幕不在这份清单里：它是「字幕」插件的按钮，插件装上并启用时才放进菜单（CaptionPlugin）。
-        val DEFAULT_MENU = listOf(SETTINGS, FLOAT, OCR, SOUND, GLASS, INCOGNITO, FULL_SHAPE, ARRANGE)
+        /** 豆包式面板默认两页 4×2、共 16 项，按豆包顺序；「定制工具栏」排第 7（第一页末尾）。 */
+        val DEFAULT_MENU = listOf(
+            VOICE, EMOJI, SCHEMA, SMART_CLEANUP, PHRASES, CLIPBOARD, ARRANGE, HANDWRITING_LOOKUP,
+            SUPER_PREDICTION, TRANSLATE, TRADITIONAL, FLOAT, ONE_HANDED, SPEAK_SEND, SETTINGS, HELP,
+        )
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
         val LAYOUT_GESTURES = listOf(GLIDE, T9_FLICK, FOURTEEN_SWIPE, KANA_HINTS, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
-        val TOGGLES = setOf(SOUND, FLOATING, ONE_HANDED, GLASS, DAY_NIGHT, INCOGNITO, FULL_SHAPE, TRADITIONAL) + LAYOUT_GESTURES
+        val TOGGLES = setOf(SOUND, FLOATING, ONE_HANDED, GLASS, DAY_NIGHT, INCOGNITO, FULL_SHAPE, TRADITIONAL, SPEAK_SEND) + LAYOUT_GESTURES
 
         val CUSTOMIZABLE = entries.toList()
 

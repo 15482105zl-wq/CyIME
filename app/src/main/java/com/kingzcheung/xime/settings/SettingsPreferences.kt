@@ -358,19 +358,55 @@ object SettingsPreferences {
     private val DEFAULT_TOOLBAR_BUTTONS = com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_VISIBLE.joinToString(",") { it.id }
 
     fun getToolbarButtons(context: Context): List<String> {
+        migrateToDoubaoToolbarOnce(context)
         val raw = getPrefs(context).getString(KEY_TOOLBAR_BUTTONS, DEFAULT_TOOLBAR_BUTTONS) ?: DEFAULT_TOOLBAR_BUTTONS
         return com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(raw.split(",").filter { it.isNotEmpty() })
     }
 
     fun setToolbarButtons(context: Context, buttons: List<String>) {
         getPrefs(context).edit().putString(KEY_TOOLBAR_BUTTONS,
-            com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(buttons).joinToString(",")).apply()
+            com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(buttons).joinToString(","))
+            // 新版里显式保存过的布局不再被豆包迁移覆盖。
+            .putBoolean(KEY_DOUBAO_TOOLBAR_MIGRATED, true).apply()
+    }
+
+    /** 说完即发（豆包式）：语音识别结束后自动发送；默认关。开关在工具栏面板和语音设置里，行为见第 7 步。 */
+    private const val KEY_SPEAK_SEND = "voice_speak_send"
+    fun isSpeakSendEnabled(context: Context): Boolean = getPrefs(context).getBoolean(KEY_SPEAK_SEND, false)
+    fun setSpeakSendEnabled(context: Context, enabled: Boolean) {
+        getPrefs(context).edit().putBoolean(KEY_SPEAK_SEND, enabled).apply()
+    }
+
+    /** 豆包式工具栏一次性迁移（2026-12-10 精简改版）：已保存过的工具栏/菜单按豆包顺序重排一次，之后用户自己调的不再动。 */
+    private const val KEY_DOUBAO_TOOLBAR_MIGRATED = "doubao_toolbar_v1_migrated"
+
+    private fun migrateToDoubaoToolbarOnce(context: Context) {
+        val prefs = getPrefs(context)
+        if (prefs.getBoolean(KEY_DOUBAO_TOOLBAR_MIGRATED, false)) return
+        val editor = prefs.edit()
+            .putBoolean(KEY_DOUBAO_TOOLBAR_MIGRATED, true)
+            .putString(KEY_TOOLBAR_BUTTONS,
+                com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_VISIBLE.joinToString(",") { it.id })
+            .putString(KEY_MENU_BUTTONS,
+                com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_MENU.joinToString(",") { it.id })
+        // 旧的“插进菜单一次”不再执行，否则悬浮、深色模式、布局手势开关会重新插进新的 16 项面板。
+        editor.putBoolean(KEY_FULL_SHAPE_MENU_RESTORED, true)
+        com.kingzcheung.xime.keyboard.QuickActionLayout.MENU_TOGGLES_1031.forEach {
+            editor.putBoolean("quick_actions_${it.id}_inserted", true)
+        }
+        com.kingzcheung.xime.keyboard.ToolbarButton.LAYOUT_GESTURES.forEach {
+            editor.putBoolean("quick_actions_${it.id}_inserted", true)
+        }
+        editor.putBoolean("quick_actions_day_night_inserted", true)
+        editor.putBoolean("quick_actions_one_handed_inserted", true)
+        editor.apply()
     }
 
     private const val KEY_MENU_BUTTONS = "menu_buttons"
 
-    /** 菜单与工具栏共用一组入口；读出时去掉已在工具栏上的项，并保证“设置”可达。 */
+    /** 菜单与工具栏共用一组入口（豆包式：快览行的项在面板里也出现）；读出时保证“设置”可达。 */
     fun getMenuButtons(context: Context): List<String> {
+        migrateToDoubaoToolbarOnce(context)
         val toolbar = getToolbarButtons(context)
         restoreFullShapeMenuItemOnce(context, toolbar)
         // 悬浮、简繁：放在全角/半角后面（不在菜单里就放在“排列”前），与新装默认菜单同一位置。
@@ -536,6 +572,8 @@ object SettingsPreferences {
 
     fun setQuickActions(context: Context, layout: com.kingzcheung.xime.keyboard.QuickActionLayout) {
         val editor = getPrefs(context).edit()
+            // 新版里显式保存过的布局不再被豆包迁移覆盖。
+            .putBoolean(KEY_DOUBAO_TOOLBAR_MIGRATED, true)
             .putString(KEY_TOOLBAR_BUTTONS, com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(layout.toolbar).joinToString(","))
             .putString(KEY_MENU_BUTTONS, layout.menu.joinToString(","))
         if (isBottomRowEnabled(context)) {
@@ -1167,16 +1205,17 @@ object SettingsPreferences {
     fun getKeyboardTheme(context: Context): String {
         val prefs = getPrefs(context)
         val stored = prefs.getString(KEY_KEYBOARD_THEME, defaultKeyboardTheme) ?: defaultKeyboardTheme
-        // 莫奈取色只在 Android 12+ 有；更早的系统上（如备份恢复过来的选择）改用柔和蓝。
+        // 莫奈取色只在 Android 12+ 有；更早的系统上（如备份恢复过来的选择）改用默认黑白。
+        // Dustan 精简版：莫奈取色与柔和蓝已不在皮肤列表里，回退目标改成默认主题。
         if (stored == com.kingzcheung.xime.ui.theme.DynamicThemes.THEME_ID &&
             !com.kingzcheung.xime.ui.theme.DynamicThemes.isSupported()) {
-            prefs.edit().putString(KEY_KEYBOARD_THEME, com.kingzcheung.xime.ui.theme.SoftBlueTheme.ID).apply()
-            return com.kingzcheung.xime.ui.theme.SoftBlueTheme.ID
+            prefs.edit().putString(KEY_KEYBOARD_THEME, defaultKeyboardTheme).apply()
+            return defaultKeyboardTheme
         }
         if (stored == "858AdvanceColor") {
             // 已移除主题仍沿用原兼容映射，不随新安装默认配色改变。
-            prefs.edit().putString(KEY_KEYBOARD_THEME, com.kingzcheung.xime.ui.theme.SoftBlueTheme.ID).apply()
-            return com.kingzcheung.xime.ui.theme.SoftBlueTheme.ID
+            prefs.edit().putString(KEY_KEYBOARD_THEME, defaultKeyboardTheme).apply()
+            return defaultKeyboardTheme
         }
         return stored
     }

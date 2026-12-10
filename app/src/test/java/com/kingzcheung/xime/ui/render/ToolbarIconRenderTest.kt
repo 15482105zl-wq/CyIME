@@ -92,8 +92,8 @@ class ToolbarIconRenderTest {
         }
         rule.waitForIdle()
         for (glyph in listOf("应", "改", "译", "简", "繁")) rule.onAllNodesWithText(glyph, useUnmergedTree = true).assertCountEquals(0)
-        assertEquals(2, rule.onAllNodesWithContentDescription("简体", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertEquals(2, rule.onAllNodesWithContentDescription("繁体", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(2, rule.onAllNodesWithContentDescription("简体输入", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(2, rule.onAllNodesWithContentDescription("繁体输入", useUnmergedTree = true).fetchSemanticsNodes().size)
 
         val out = System.getenv("CYIME_RENDER_OUT")
         if (out.isNullOrEmpty()) return

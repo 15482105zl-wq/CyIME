@@ -32,13 +32,12 @@ class DayNightMenuButtonTest {
         SettingsPreferences.getPrefsPublic(app).edit().clear().commit()
     }
 
-    @Test fun isAToggleInTheDefaultMenuRightAfterGlass() {
+    @Test fun isAToggleButNoLongerInTheDefaultMenu() {
         assertTrue(ToolbarButton.DAY_NIGHT in ToolbarButton.TOGGLES)
         assertTrue(ToolbarButton.DAY_NIGHT in ToolbarButton.CUSTOMIZABLE)
+        // 精简改版砍掉了工具栏多余快捷开关（深色模式）：默认 16 项面板里没有它，开关在设置「显示模式」里；排列页仍可加回。
         val menu = QuickActionLayout.defaultMenu(emptyList())
-        assertEquals(menu.indexOf(ToolbarButton.GLASS.id) + 1, menu.indexOf(ToolbarButton.DAY_NIGHT.id))
-        // 已经放在工具栏上的，默认菜单里不重复。
-        assertFalse(ToolbarButton.DAY_NIGHT.id in QuickActionLayout.defaultMenu(listOf(ToolbarButton.DAY_NIGHT.id)))
+        assertFalse(ToolbarButton.DAY_NIGHT.id in menu)
     }
 
     @Test fun iconShowsTheCurrentBrightness() {

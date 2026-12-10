@@ -120,7 +120,8 @@ object CustomImageTheme {
         resolveBase(themes, baseId)?.id ?: ID
 
     private fun resolveBase(themes: List<KeyboardColorScheme>, baseId: String?) =
-        themes.firstOrNull { it.id == baseId && usableBase(it) } ?: themes.firstOrNull { it.id == SoftBlueTheme.ID }
+        // Dustan 精简版：回退底色改为保留的默认黑白（柔和蓝已不在皮肤列表里）。
+        themes.firstOrNull { it.id == baseId && usableBase(it) } ?: themes.firstOrNull { it.id == PureBlackTheme.ID }
 
     private fun scheme(base: KeyboardColorScheme, src: String, placement: ThemeImagePlacement,
         veilLight: Float, veilDark: Float): KeyboardColorScheme {

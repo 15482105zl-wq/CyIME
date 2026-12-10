@@ -1085,13 +1085,27 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     /** 按住空格说话上滑取消：停麦，撤掉这次已经写进输入框的字，迟到的识别结果也不再写。 */
     internal fun cancelVoiceSession() {
+        voiceNewlineAfterFinish = false
         voiceRecognitionHandler.discardSession()
         voiceRecognitionHandler.cancelPreStart()
         restoreAfterVoiceFinish()
     }
 
+    /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行（见 [restoreAfterVoiceFinish]）。 */
+    private var voiceNewlineAfterFinish = false
+
+    internal fun endVoiceSessionWithNewline() {
+        voiceNewlineAfterFinish = true
+        endVoiceSession()
+    }
+
     /** 语音会话真正完成（最终结果已提交/超时兜底/出错）后恢复键盘状态。幂等。 */
     internal fun restoreAfterVoiceFinish() {
+        // 滑到“换行”松手的：最终结果已经上屏，在末尾补一个换行；取消路径不补（上面已清旗标）。
+        if (voiceNewlineAfterFinish) {
+            voiceNewlineAfterFinish = false
+            runCatching { currentInputConnection?.commitText("\n", 1) }
+        }
         if (uiState.value.isVoiceMode && uiState.value.voiceSticky) feedbackManager.playKeySound("voice_end")
         // 兜底：会话结束的任何路径都确保录音已请求停止（幂等，正常松手路径
         // recordingThread 已置空时直接返回）。UI 状态一旦清零，松手停止链就失效，
@@ -2009,6 +2023,59 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         val pluginId = clipboardTranslatePluginId() ?: return
         if (text.isBlank()) return
         openToolPanel(pluginId, sourceText = text, startAction = "mode:translate")
+    }
+
+    /**
+     * 智能整理（豆包式面板入口）：只做最保守的本地文本整理（见 [cleanupText]），不联网。
+     * 有选区只整理选区、整理完选区留在整理后的文本上；没选区整理整个输入框，
+     * 输入框太长读不全（[readWholeField] 拿不到完整文本）时只提示、不动手。
+     * 打字中的拼音先上屏，避免整理把未上屏的拼音态冲掉。
+     */
+    internal fun runSmartCleanup() {
+        val ic = currentInputConnection ?: return
+        if (candidateState.value.isComposing || candidateState.value.inputText.isNotEmpty()) {
+            rimeEngine.endComposition(isT9Schema(uiState.value.currentSchemaId))
+            endComposingInputBox()
+        }
+        val selected = runCatching { ic.getSelectedText(0)?.toString().orEmpty() }.getOrNull().orEmpty()
+        if (selected.isNotEmpty()) {
+            val cleaned = com.kingzcheung.xime.keyboard.cleanupText(selected)
+            if (cleaned == selected) {
+                android.widget.Toast.makeText(this, "已经很干净了", android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            val start = runCatching {
+                ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)?.selectionStart
+            }.getOrNull() ?: -1
+            ic.beginBatchEdit()
+            try {
+                if (!ic.commitText(cleaned, 1)) return
+                if (start >= 0) ic.setSelection(start, start + cleaned.length)
+            } finally {
+                ic.endBatchEdit()
+            }
+            return
+        }
+        val whole = readWholeField()?.first ?: run {
+            android.widget.Toast.makeText(this, "文本太长，请选中一段再整理", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (whole.isBlank()) {
+            android.widget.Toast.makeText(this, "没有可整理的文本", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val cleaned = com.kingzcheung.xime.keyboard.cleanupText(whole)
+        if (cleaned == whole) {
+            android.widget.Toast.makeText(this, "已经很干净了", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        ic.beginBatchEdit()
+        try {
+            if (!ic.setSelection(0, whole.length)) return
+            ic.commitText(cleaned, 1)
+        } finally {
+            ic.endBatchEdit()
+        }
     }
 
     /**

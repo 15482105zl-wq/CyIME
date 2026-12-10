@@ -58,7 +58,7 @@ class SettingsSearchTest {
         // 用户以为九键长按坏了：搜“长按”要能找到九键拂动。
         assertTrue("拂动选字母" in titles("长按"))
         assertTrue("数字框自动数字键盘" in titles("验证码"))
-        assertTrue("按键效果" in titles("振动"))
+        assertTrue("按键反馈" in titles("振动"))
     }
 
     @Test fun englishWordsFindTheGlossSetting() {
@@ -75,11 +75,11 @@ class SettingsSearchTest {
             "打 @ 时给邮箱后缀")
         for (title in chinese) SettingsSearchIndex.single { it.title == title }.let {
             assertEquals(title, SettingsRoutes.ChineseInput, it.target)
-            assertEquals(title, "输入 › 语言与方案 › 中文输入", it.path)
+            assertEquals(title, "更多设置 › 语言与方案 › 中文输入", it.path)
         }
         for (title in english) SettingsSearchIndex.single { it.title == title }.let {
             assertEquals(title, SettingsRoutes.EnglishInput, it.target)
-            assertEquals(title, "输入 › 语言与方案 › 英文输入", it.path)
+            assertEquals(title, "更多设置 › 语言与方案 › 英文输入", it.path)
         }
         assertEquals(SettingsRoutes.ChineseInput, settingsJumpEntry("语言与方案 › 中文输入")?.target)
     }
@@ -98,7 +98,7 @@ class SettingsSearchTest {
 
     @Test fun allTermsMustMatchAndBlankFindsNothing() {
         assertEquals("假名方向提示", titles("假名 方向").first())
-        assertTrue(titles("假名 方向").none { it == "按键效果" })
+        assertTrue(titles("假名 方向").none { it == "按键反馈" })
         assertTrue(titles("   ").isEmpty())
         assertTrue(titles("不存在的设置词").isEmpty())
     }
@@ -127,16 +127,16 @@ class SettingsSearchTest {
         for (title in listOf("英文滑行", "中文滑行", "九键滑行", "滑行时实时显示词", "逐字删除中文滑行")) {
             val entry = found.single { it.title == title }
             assertEquals(title, LayoutInputCategory.Glide.route, entry.target)
-            assertEquals(title, "输入 › 键盘布局 › 滑行输入", entry.path)
+            assertEquals(title, "设置 › 键盘布局 › 滑行输入", entry.path)
         }
         assertTrue("九键滑行" in titles("九宫格 滑行"))
     }
 
-    /** 新设置树：每项只出现一处，路径都从首页五组之一开始。 */
+    /** 新设置树：每项只出现一处，路径都从首页（设置）或更多设置开始。 */
     @Test fun everySettingLivesInOnePlaceUnderTheNewGroups() {
         val dup = SettingsSearchIndex.groupBy { it.title }.filterValues { it.size > 1 }.keys
         assertTrue("重复：$dup", dup.isEmpty())
-        val groups = setOf("配置选择", "输入", "外观", "智能", "系统")
+        val groups = setOf("设置", "更多设置")
         val stray = SettingsSearchIndex.filter { it.path.substringBefore(" › ") !in groups }.map { it.title }
         assertTrue("不在新分组下：$stray", stray.isEmpty())
     }

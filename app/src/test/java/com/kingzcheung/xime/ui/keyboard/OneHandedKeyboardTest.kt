@@ -113,14 +113,20 @@ class OneHandedKeyboardTest {
         assertTrue(ToolbarButton.ONE_HANDED in ToolbarButton.TOGGLES)
         assertTrue(ToolbarButton.ONE_HANDED in ToolbarButton.CUSTOMIZABLE)
         val defaultMenu = QuickActionLayout.defaultMenu(emptyList())
-        assertEquals(defaultMenu.indexOf(ToolbarButton.FLOATING.id) + 1, defaultMenu.indexOf(ToolbarButton.ONE_HANDED.id))
+        assertEquals(defaultMenu.indexOf(ToolbarButton.FLOAT.id) + 1, defaultMenu.indexOf(ToolbarButton.ONE_HANDED.id))
         assertEquals(SettingsRoutes.KeyboardResize, menuSettingsEntry(ToolbarButtonItem.Builtin(ToolbarButton.ONE_HANDED))?.target)
 
-        SettingsPreferences.setQuickActions(app, QuickActionLayout(listOf("voice"), listOf("settings", "floating", "sound", "arrange")))
+        // 豆包式迁移：模拟老版本存过的布局（没走新版保存，迁移旗标没置）：第一次读按豆包顺序重排，之后不再动。
+        SettingsPreferences.getPrefsPublic(app).edit()
+            .putString("toolbar_buttons", "voice")
+            .putString("menu_buttons", "settings,floating,sound,arrange")
+            .commit()
         val migrated = SettingsPreferences.getMenuButtons(app)
-        assertEquals(migrated.indexOf("floating") + 1, migrated.indexOf(ToolbarButton.ONE_HANDED.id))
+        assertEquals(ToolbarButton.DEFAULT_MENU.map { it.id }, migrated)
+        assertEquals(ToolbarButton.DEFAULT_VISIBLE.map { it.id }, SettingsPreferences.getToolbarButtons(app))
 
-        SettingsPreferences.setQuickActions(app, QuickActionLayout(listOf("voice"), migrated - ToolbarButton.ONE_HANDED.id))
-        assertFalse(ToolbarButton.ONE_HANDED.id in SettingsPreferences.getMenuButtons(app))
+        // 迁移后用户再改，第二次读不再重排。
+        SettingsPreferences.setQuickActions(app, QuickActionLayout(listOf("voice"), listOf("settings", "sound", "arrange")))
+        assertEquals(listOf("settings", "sound", "arrange"), SettingsPreferences.getMenuButtons(app))
     }
 }

@@ -55,7 +55,7 @@ fun OtherSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit
                 .settingsVerticalScroll(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SettingsSection(title = stringResource(R.string.section_system), searchKey = "其他设置", content = {
+            SettingsSection(title = stringResource(R.string.item_more_settings_title), searchKey = "其他设置", content = {
                 SettingsItem(
                     icon = Icons.TwoTone.Backup,
                     title = stringResource(R.string.item_backup_title), searchKey = "备份与恢复",

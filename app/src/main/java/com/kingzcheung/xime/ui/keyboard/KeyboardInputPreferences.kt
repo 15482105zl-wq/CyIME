@@ -834,6 +834,8 @@ data class KeyboardInputActions(
     val onVoiceHoldEnd: (() -> Unit)? = null,
     /** 按住空格说话上滑后松手：停麦，这次说的字全部撤掉，什么都不上屏。 */
     val onVoiceHoldCancel: (() -> Unit)? = null,
+    /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行。 */
+    val onVoiceHoldNewline: (() -> Unit)? = null,
     val isSttEnabled: Boolean = false,
     val schemas: List<SchemaInfo> = emptyList(),
     val currentInputModeId: String = "",

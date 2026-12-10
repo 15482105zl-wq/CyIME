@@ -501,7 +501,7 @@ fun KeyboardView(
         ?: SettingsPreferences.punctuationFullWidth(androidx.compose.ui.platform.LocalContext.current, true))
     // 打开了「跟随全角半角」的字母键角标按它换写法（KeysConfigHelper.getKeyGesture）；在画键之前更新。
     com.kingzcheung.xime.settings.KeysConfigHelper.cornerFullWidth = punctuationFull
-    // 按住空格说话滑到右上角锁定：空格和键区右上角浮出的锁按钮共用这一份状态（SpaceVoiceLock）。
+    // 按住说话面板（SpaceVoiceHoldPanel）：空格和面板共用这一份状态（SpaceVoiceLock），滑到哪边按钮、松手结算都写在这里。
     val spaceVoiceLock = remember { SpaceVoiceLockState() }
     CompositionLocalProvider(
         LocalInlineQuickActionEditor provides inlineEditor,
@@ -569,6 +569,7 @@ fun KeyboardView(
             onVoiceToggle = callbacks.onVoiceStickyToggle,
             onVoiceHoldEnd = callbacks.onVoiceHoldEnd,
             onVoiceHoldCancel = callbacks.onVoiceHoldCancel,
+            onVoiceHoldNewline = callbacks.onVoiceHoldNewline,
             isSttEnabled = state.isSttEnabled,
             schemas = com.kingzcheung.xime.settings.InputModes.available(state.schemas),
             currentInputModeId = com.kingzcheung.xime.settings.InputModes.selectedId(state.currentSchemaId, state.isAsciiMode),
@@ -1323,6 +1324,27 @@ fun KeyboardView(
                             PermissionHelper.requestRecordAudioPermission(quickContext)
                         }
                     })
+                    // 豆包式面板新增入口（2026-12-10 精简改版）。
+                    ToolbarButton.SMART_CLEANUP -> ({ callbacks.onSmartCleanup?.invoke() })
+                    ToolbarButton.SUPER_PREDICTION -> ({
+                        callbacks.onSettingsPage?.invoke(com.kingzcheung.xime.ui.settings.SettingsRoutes.SmartPrediction)
+                        viewModel.closeOverlay()
+                    })
+                    ToolbarButton.TRANSLATE -> ({
+                        // 翻译栏原来是翻译插件的按钮：点开离线翻译插件；开着时再点一次是关上。
+                        val pluginId = com.kingzcheung.xime.ui.settings.TRANSLATE_PLUGIN_ID
+                        if (toolPanelOpenFor(state.toolPanelVisible, state.toolPanelPluginId, pluginId))
+                            callbacks.onToolPanelClose?.invoke()
+                        else callbacks.onOpenToolPanel?.invoke(pluginId)
+                    })
+                    ToolbarButton.SPEAK_SEND -> ({
+                        com.kingzcheung.xime.settings.SettingsPreferences.setSpeakSendEnabled(
+                            quickContext, !com.kingzcheung.xime.settings.SettingsPreferences.isSpeakSendEnabled(quickContext))
+                    })
+                    ToolbarButton.HELP -> ({
+                        callbacks.onSettingsPage?.invoke(com.kingzcheung.xime.ui.settings.SettingsRoutes.Feedback)
+                        viewModel.closeOverlay()
+                    })
                 }
                 is ToolbarButtonItem.Plugin -> ({
                     if (item.action == "open_panel") {
@@ -1413,6 +1435,9 @@ fun KeyboardView(
                 in ToolbarButton.LAYOUT_GESTURES -> item.button.gestureOn(inputPreferences, chineseGlideMenu, nineGlideMenu)
                 ToolbarButton.FULL_SHAPE -> widthSwitch?.let { it.states.getOrNull(it.currentIndex) == "全角" } == true
                 ToolbarButton.TRADITIONAL -> inputPreferences.traditionalOutput
+                ToolbarButton.SPEAK_SEND -> com.kingzcheung.xime.settings.SettingsPreferences.isSpeakSendEnabled(quickContext)
+                ToolbarButton.TRANSLATE -> toolPanelOpenFor(state.toolPanelVisible, state.toolPanelPluginId,
+                    com.kingzcheung.xime.ui.settings.TRANSLATE_PLUGIN_ID)
                 else -> false
             }) {
                 toolbarFeedback()
@@ -3022,8 +3047,9 @@ fun KeyboardView(
                     }
                 }
             }
-            // 按住空格说话时键区右上角浮出的锁按钮（SpaceVoiceLock）：最上面一层，不接触摸、不占布局。
-            SpaceVoiceLockLayer(spaceVoiceLock, accentColor, keyBgColor, Modifier.matchParentSize().zIndex(30f))
+            // 按住说话的面板（豆包式，2026-12-10 精简改版）：顶部音量波形 + 撤回/换行两个大按钮 + 松手结束。
+            // 最上面一层，不接触摸、不占布局；手指已经按在空格上，手势照旧由空格键自己算。
+            SpaceVoiceHoldPanel(spaceVoiceLock, accentColor, keyBgColor, candidateTextColor, state.isDarkTheme, Modifier.matchParentSize().zIndex(30f))
             }
             // 横条和快捷按钮共用卡片底部，系统导航区仍由宿主避让。
             if (state.bottomRowDp > 0) {

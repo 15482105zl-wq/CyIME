@@ -88,6 +88,7 @@ fun SpaceKeyButton(
     val onVoiceToggle by rememberUpdatedState(actions.onVoiceToggle)
     val onVoiceHoldEnd by rememberUpdatedState(actions.onVoiceHoldEnd)
     val onVoiceHoldCancel by rememberUpdatedState(actions.onVoiceHoldCancel)
+    val onVoiceHoldNewline by rememberUpdatedState(actions.onVoiceHoldNewline)
     val voiceOn by rememberUpdatedState(isVoiceMode)
     val holdAction = settings.effectiveSpaceHold
     val cursorUnitPx = rememberCursorUnitPx()
@@ -155,8 +156,6 @@ fun SpaceKeyButton(
             voiceLock.cancelArmed = showVoiceCancel && voiceCancelArmed
         }
     }
-    // 手指在锁按钮上：松手就锁定。和锁按钮「到位」的样子同一个条件。
-    val showVoiceLockArmed = voiceHoldStarted && voiceLock?.lockReady == true
     // 锁定后这句结束了（点麦克风停、发送后没接着听、离开输入框）：稍等一下再解除，发送后接着听时锁定的样子不闪掉。
     LaunchedEffect(isVoiceMode, voiceLock?.locked) {
         if (!isVoiceMode && voiceLock?.locked == true) {
@@ -298,27 +297,26 @@ fun SpaceKeyButton(
                             lastX = change.position.x
                             val dy = change.position.y - lastY
                             lastY = change.position.y
-                            // 滑到左右任一把浮起来的锁上（弧线以内）：松手锁定。那里不算上滑取消。
-                            var lockArmed = false
-                            var onCancelButton = false
+                            // 按住说话滑到两边大按钮（豆包式面板）：手指在空格顶边以上、滑出空格左右边，
+                            // 就到那边的按钮（左撤回、右换行）；中间直上是取消，两边按钮优先。
+                            // 锁定入口这次拿掉（设计板上没有，见 SpaceVoiceHoldPanel）：锁的状态机和几何函数保留在代码里，恢复只需重挂 SpaceVoiceLockLayer。
                             if (startedVoice && voiceLock != null) {
                                 val inRoot = Offset(spaceOrigin[0] + change.position.x, spaceOrigin[1] + change.position.y)
-                                val side = voiceLock.zoneSide(inRoot)
-                                lockArmed = spaceVoiceLockArmed(side != 0, released = !change.pressed,
-                                    wasArmed = voiceLock.armed)
-                                // 抬手那一下偏出去：还算刚才那一把。
-                                voiceLock.side = if (side != 0) side else if (lockArmed) voiceLock.side else 0
-                                onCancelButton = voiceLock.cancelButtonContains(inRoot)
-                                voiceLock.finger = inRoot
-                                if (lockArmed != voiceLock.armed) {
-                                    voiceLock.armed = lockArmed
-                                    if (lockArmed && voiceLock.holding) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                                val action = when {
+                                    inRoot.y >= voiceLock.space.top -> 0
+                                    inRoot.x < voiceLock.space.left -> -1
+                                    inRoot.x > voiceLock.space.right -> 1
+                                    else -> 0
+                                }
+                                if (action != voiceLock.holdAction) {
+                                    voiceLock.holdAction = action
+                                    if (action != 0) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                                 }
                             }
-                            // 上滑取消：手指高过空格顶边一个键高（或在中间的取消按钮上）才算，左右挪不管；滑回来就恢复松手上屏。
+                            // 上滑取消：手指高过空格顶边一个键高才算，左右挪不管；滑回来就恢复松手上屏。
                             if (voiceHolding) {
-                                voiceCancelPull = if (lockArmed) 0f else (-change.position.y / size.height).coerceIn(0f, 1f)
-                                val armed = spaceVoiceCancelArmed(lockArmed, change.position.y, size.height.toFloat(), onCancelButton)
+                                voiceCancelPull = (-change.position.y / size.height).coerceIn(0f, 1f)
+                                val armed = spaceVoiceCancelArmed(false, change.position.y, size.height.toFloat(), false)
                                 if (armed != voiceCancelArmed) {
                                     voiceCancelArmed = armed
                                     if (armed) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -393,22 +391,20 @@ fun SpaceKeyButton(
                         gapLightTrigger.cursorEnd()
                         timer.cancel()
                         if (startedVoice) {
-                            val lockNow = voiceLock?.lockReady == true
-                            // 松手时记一笔（只记状态，不记文字）：再有人说「动画到了松手没锁上」，日志里看得出卡在哪一项。
-                            com.kingzcheung.xime.util.FileLogger.i("SpaceVoiceLock", "release armed=${voiceLock?.armed} side=${voiceLock?.side} " +
-                                "holding=${voiceLock?.holding} voiceOn=$voiceOn lock=$lockNow cancel=${voiceHolding && voiceCancelArmed}")
+                            // 松手时记一笔（只记状态，不记文字）：再有人说「滑到了松手没反应」，日志里看得出卡在哪一项。
+                            com.kingzcheung.xime.util.FileLogger.i("SpaceVoiceLock", "release holdAction=${voiceLock?.holdAction} " +
+                                "holding=${voiceLock?.holding} voiceOn=$voiceOn cancel=${voiceHolding && voiceCancelArmed}")
                             when {
-                                // 锁定：手指离开也一直听，点一下空格结束。和锁按钮画「到位」用同一个条件（[SpaceVoiceLockState.lockReady]）。
-                                lockNow -> {
-                                    voiceLock?.lockedSide = voiceLock?.side?.takeIf { it != 0 } ?: 1
-                                    voiceLock?.locked = true
-                                    view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                                }
+                                // 左“撤回输入”：停麦，这次说的字撤掉，不上屏（和上滑取消同一条路）。
+                                voiceLock?.holdAction == -1 -> onVoiceHoldCancel?.invoke()
+                                // 右“换行”：结束本次语音，等最终结果上屏后在末尾加一个换行。
+                                voiceLock?.holdAction == 1 -> onVoiceHoldNewline?.invoke()
                                 voiceHolding && voiceCancelArmed -> onVoiceHoldCancel?.invoke()
                                 else -> onVoiceHoldEnd?.invoke()
                             }
                         }
                         voiceLock?.holding = false
+                        voiceLock?.holdAction = 0
                         voiceLock?.armed = false
                         voiceLock?.side = 0
                         voiceLock?.cancelShown = false
@@ -472,7 +468,8 @@ fun SpaceKeyButton(
                     Spacer(Modifier.width(4.dp))
                     Text(when {
                         voiceLocked && !voiceHoldStarted -> "点按结束"
-                        showVoiceLockArmed -> "松手锁定"
+                        voiceHoldStarted && voiceLock?.holdAction == -1 -> "松手撤回"
+                        voiceHoldStarted && voiceLock?.holdAction == 1 -> "松手换行"
                         showVoiceCancel && voiceCancelArmed -> "松手取消"
                         showVoiceCancel -> "上滑取消"
                         else -> "正在听…"
@@ -499,13 +496,17 @@ fun SpaceKeyButton(
                 Text(displayName, color = textColor,
                     fontSize = labelSize.sp, lineHeight = (labelSize * 1.2f).sp, maxLines = 1, softWrap = false,
                     fontFamily = AppFonts.keyFontFamily)
-                Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = textColor,
+                // 语音开着时空格中央是麦克风波形图标（按住说话的提示），不开时还是空格图标。
+                if (isSttEnabled) SpaceVoiceIdleMic(textColor, iconSize.dp)
+                else Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = textColor,
                     modifier = Modifier.size(iconSize.dp))
             }
         } else Box(contentAlignment = Alignment.Center) {
             // 键太矮时方案名会被压成看不清的小点，这时只留空格图标。
             // 「功能键不显示提示字」开着时空格只留图标（GitHub #11）；刚换语言时语言名占图标的位置，再淡回图标。
-            Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = textColor,
+            if (isSttEnabled) SpaceVoiceIdleMic(textColor, iconSize.dp,
+                Modifier.graphicsLayer { alpha = 1f - flashAlpha.value })
+            else Icon(Icons.Default.SpaceBar, contentDescription = "空格", tint = textColor,
                 modifier = Modifier.size(iconSize.dp).graphicsLayer { alpha = 1f - flashAlpha.value })
             if (flashVisible) {
                 Text(displayName, color = textColor,
@@ -545,6 +546,32 @@ private fun VoiceHoldMic(color: Color, size: Dp, level: (() -> Float)?) {
         drawCircle(color.copy(alpha = 0.18f + 0.30f * value), radius = this.size.minDimension * (0.55f + 0.35f * value))
     }, contentAlignment = Alignment.Center) {
         Icon(Icons.Default.Mic, contentDescription = null, tint = color, modifier = Modifier.fillMaxSize(0.8f))
+    }
+}
+
+/**
+ * 闲置态空格中央的麦克风波形图标（豆包式）：麦克风在正中央，两侧各三道由内向外渐短的声波竖线，
+ * 提示这个键可以按住说话。只在语音输入开着时出现；语音关着时空格还是原来的空格图标。
+ */
+@Composable
+private fun SpaceVoiceIdleMic(color: Color, size: Dp, modifier: Modifier = Modifier) {
+    Box(modifier.then(Modifier.size(size).testTag("space-voice-idle-mic").drawBehind {
+        val barW = this.size.minDimension * 0.05f
+        val gap = this.size.minDimension * 0.08f
+        val centerY = this.size.height / 2f
+        val heights = listOf(0.30f, 0.48f, 0.64f)
+        heights.forEachIndexed { i, h ->
+            val barH = this.size.minDimension * h
+            val dx = this.size.minDimension * 0.31f + i * (barW + gap)
+            listOf(this.size.width / 2f - dx, this.size.width / 2f + dx).forEach { x ->
+                drawRoundRect(color.copy(alpha = 0.75f),
+                    topLeft = Offset(x - barW / 2f, centerY - barH / 2f),
+                    size = androidx.compose.ui.geometry.Size(barW, barH),
+                    cornerRadius = CornerRadius(barW / 2f, barW / 2f))
+            }
+        }
+    }), contentAlignment = Alignment.Center) {
+        Icon(Icons.Default.Mic, contentDescription = "空格，按住说话", tint = color, modifier = Modifier.fillMaxSize(0.55f))
     }
 }
 

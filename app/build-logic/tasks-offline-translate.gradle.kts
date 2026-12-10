@@ -7,13 +7,17 @@ import java.security.MessageDigest
 // on other CPUs the library is absent and the translate plugin reports offline translation as unsupported.
 // The models themselves are not bundled; they are downloaded from the market (translate-zh-en, translate-en-zh).
 //
-// A local copy is used first when its SHA-256 matches: <dir>/<abi>/libcytranslate.so or
-// <dir>/libcytranslate-<hash8>-<abi>.so, with <dir> from -Pcyime.translateLibDir, CYIME_TRANSLATE_LIB_DIR or
-// .codex-artifacts/offline-translate/libs. Otherwise it is downloaded from Release `models` / ModelScope.
+// The library is vendored in the repo at tools/offline_translate/prebuilt/<abi>/libcytranslate.so and used
+// first when its SHA-256 matches the map below (rebuilt 2026-12-10 with NDK 29.0.14206865; hashes differ from
+// the upstream release build, so the map must be updated whenever the vendored copy is rebuilt). Other local
+// copies are also accepted: <dir>/<abi>/libcytranslate.so or <dir>/libcytranslate-<hash8>-<abi>.so, with <dir>
+// from -Pcyime.translateLibDir, CYIME_TRANSLATE_LIB_DIR or .codex-artifacts/offline-translate/libs.
+// Download from Release `models` / ModelScope is only a fallback. A missing library fails the build for
+// every build type (debug included): silently shipping without offline translation hid the 404 for months.
 // Empty map = no library yet: the APK builds without it (offline translation unsupported everywhere).
 val offlineTranslateLibraryHashes = mapOf<String, String>(
-    "arm64-v8a" to "fbc9172835c1d860f146685d1e77b79e11cc2e4f2aa6c027a9e8023c88a23f55",
-    "x86_64" to "78f1b569ce0d59628a4482059dc4b8cb1714ae86bbb50ecf9833110ec3286ae4",
+    "arm64-v8a" to "4b4dac7ab419d4c0f36fedc87be913f342d8ff77c030e47dec31aa9e306713b0",
+    "x86_64" to "031696ba3eefa398338ba6ebcadf19bd79deb0382fcfcde2ca865ed11bb26a94",
 )
 val offlineTranslateLibraryRoot = layout.buildDirectory.dir("generated/translate-jniLibs")
 fun offlineTranslateSha256(file: File): String {
@@ -47,7 +51,8 @@ val prepareOfflineTranslateLibraries by tasks.registering {
     inputs.property("checksums", offlineTranslateLibraryHashes)
     val targetRoot = offlineTranslateLibraryRoot.get().asFile
     val libraries = offlineTranslateLibraryHashes.mapValues { (abi, _) -> File(targetRoot, "$abi/libcytranslate.so") }
-    val localDirs = listOfNotNull(providers.gradleProperty("cyime.translateLibDir").orNull,
+    val localDirs = listOf(rootProject.file("tools/offline_translate/prebuilt")) +
+        listOfNotNull(providers.gradleProperty("cyime.translateLibDir").orNull,
         providers.environmentVariable("CYIME_TRANSLATE_LIB_DIR").orNull).map { File(it) } +
         rootProject.file(".codex-artifacts/offline-translate/libs")
     outputs.dir(targetRoot)
@@ -78,12 +83,12 @@ val prepareOfflineTranslateLibraries by tasks.registering {
                         offlineTranslateSha256(pending) == hash
                 }
                 if (!fetched) {
-                    // Building from source without the prebuilt library: the APK is still usable, only offline
-                    // translation reports itself unsupported on this ABI (GitHub #377). Release builds still need it.
-                    val release = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
-                    check(!release) { "offline translation library $abi unavailable or SHA-256 mismatch: $name" }
-                    logger.warn("offline translation library $abi unavailable ($name); building without offline translation for $abi")
-                    return@forEach
+                    // No local copy and no download: fail every build type, debug included. The old
+                    // release-only check let debug APKs ship silently without offline translation
+                    // (GitHub #377) and hid the 404 on both download URLs for months.
+                    error("offline translation library $abi unavailable or SHA-256 mismatch: $name " +
+                        "(vendored copy: tools/offline_translate/prebuilt/$abi/libcytranslate.so; " +
+                        "rebuild it with tools/offline_translate/build-android.sh and update the hash map)")
                 }
                 java.nio.file.Files.move(pending.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             } finally {

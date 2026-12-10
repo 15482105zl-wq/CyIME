@@ -350,6 +350,9 @@ fun SettingsScreen(
         composable(SettingsRoutes.Other) {
             OtherSettingsContent(onBack = { navController.popBackStack() }, onNavigateToRoute = { navController.navigate(it) })
         }
+        composable(SettingsRoutes.MoreSettings) {
+            MoreSettingsContent(onBack = { navController.popBackStack() }, onNavigateToRoute = { navController.navigate(it) })
+        }
         composable(SettingsRoutes.Backup) {
             BackupSettingsContent(onBack = { navController.popBackStack() },
                 onOpenWebDav = { navController.navigate(SettingsRoutes.WebDav) })

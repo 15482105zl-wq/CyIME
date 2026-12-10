@@ -42,6 +42,7 @@ object SettingsRoutes {
     const val GlideContribute = "glide_contribute"
     const val Handwriting = "handwriting_settings"
     const val InputMode = "input_mode"
+    const val MoreSettings = "more_settings"
     const val ClipboardSync = "clipboard_sync"
     const val ClipboardGroups = "clipboard_groups"
     const val ClipboardPanel = "clipboard_panel"

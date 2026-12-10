@@ -5,19 +5,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickActionLayoutTest {
-    @Test fun existingToolbarIsKeptAndDefaultMenuSkipsItsEntries() {
+    @Test fun existingToolbarIsKeptAndDefaultMenuIsDoubaoSixteen() {
         val toolbar = listOf("schema", "emoji", "ocr", "clipboard")
         val layout = QuickActionLayout.normalize(toolbar, QuickActionLayout.defaultMenu(toolbar))
         assertEquals(toolbar, layout.toolbar)
-        assertEquals(listOf("settings", "float", "sound", "glass", "day_night", "incognito", "full_shape", "floating", "one_handed", "traditional", "arrange"), layout.menu.filter { it !in ToolbarButton.LAYOUT_GESTURES.map { g -> g.id } })
+        // 豆包式 16 项原样排，不再因为已在工具栏上就从菜单里拿掉（快览行和面板两处都放）。
+        assertEquals(listOf("voice", "emoji", "schema", "smart_cleanup", "phrases", "clipboard", "arrange", "handwriting_lookup",
+            "super_prediction", "translate", "traditional", "float", "one_handed", "speak_send", "settings", "help"),
+            layout.menu.filter { it !in ToolbarButton.LAYOUT_GESTURES.map { g -> g.id } })
         // 字幕是插件的按钮：新装的默认菜单里没有，装了字幕插件才放进去。
         assertTrue("caption" !in QuickActionLayout.defaultMenu(emptyList()))
     }
 
-    @Test fun eachEntryLivesInOnePlaceAndSettingsCannotBeRemoved() {
+    @Test fun toolbarAndMenuMayShareAnEntryAndSettingsCannotBeRemoved() {
         val layout = QuickActionLayout.normalize(listOf("emoji", "emoji", "glass"), listOf("glass", "ocr"))
         assertEquals(listOf("emoji", "glass"), layout.toolbar)
-        assertEquals(listOf("ocr", "settings"), layout.menu)
+        // 豆包式：菜单可以和工具栏放同一个入口（快览行的项在面板里也出现）。
+        assertEquals(listOf("glass", "ocr", "settings"), layout.menu)
+    }
+
+    @Test fun bottomRowStaysExclusiveWithToolbarAndMenu() {
+        val layout = QuickActionLayout.normalize(listOf("emoji"), listOf("ocr", "sound"), listOf("ocr", "glass"))
+        assertEquals(listOf("emoji"), layout.toolbar)
+        assertEquals(listOf("sound", "settings"), layout.menu)
+        assertEquals(listOf("ocr", "glass"), layout.bottom)
     }
 
     @Test fun draggingAcrossDividersMovesBetweenToolbarMenuAndUnused() {

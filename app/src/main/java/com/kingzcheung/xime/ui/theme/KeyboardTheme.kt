@@ -110,12 +110,11 @@ object KeyboardThemes {
     private var configOverrides: Map<String, ColorSchemeEntry> = emptyMap()
 
     /** 硬编码的默认主题列表（兜底，其余主题由 xime.yaml color_schemes 提供）。 */
+    // Dustan 精简版：只留 3 个内置皮肤（默认黑白、iOS、夜光机械），其余 8 套的定义保留在
+    // TonalThemes/KeyboardPalette 里、只是不进列表，以后想加回来一行就恢复。
     private val defaultThemes = listOf(
-        TransparentGlassTheme.create(),
         PureBlackTheme.create(),
-        SoftLavenderTheme.create(),
-        SoftBlueTheme.create()
-    ) + TonalThemes.create()
+    ) + TonalThemes.create().filter { it.id == "ios" || it.id == "dustan_glow" }
 
     /**
      * 预计算后的主题缓存（避免每次访问都重新计算颜色）。
@@ -140,29 +139,19 @@ object KeyboardThemes {
         }
         // 1) 对硬编码主题应用配置覆盖
         val overridden = defaultThemes.map { applyConfigOverrides(context, it) }
-        // 2) 把配置中有但硬编码列表中没有的新主题也加入缓存
-        //    （dynamic_color: true 的条目由 DynamicThemes 运行时从壁纸调色板构建；
-        //     内置莫奈取色由 withDynamicTheme 加在黑白后面）
-        val existingIds = overridden.map { it.id }.toSet()
-        val newThemes = configOverrides
-            .filterKeys { it !in existingIds }
-            .map { (id, entry) -> buildSchemeFromConfig(context, id, entry) }
-            .filterNotNull()
-        val loaded = withDynamicTheme(context, overridden + newThemes)
-        // 3) 用户选了自己的图片时，按沿用的主题配色生成「我的图片」
-        themesCache = loaded + listOfNotNull(CustomImageTheme.build(context, loaded))
+        // Dustan 精简版：不再把配置里的自定义主题（color_schemes）加入列表，
+        // 也不再加「我的图片」主题；皮肤只留 3 个内置。
+        themesCache = overridden
         themesMapCache = themesCache.associateBy { it.id }
     }
 
     /**
      * 莫奈取色（Android 12+）排在黑白后面、纯色前面（用户 11-03：iOS、黑白、莫奈取色、几个纯色）。
      * Android 12 以下不加，列表里就没有；xime.custom.yaml 已自定义 dynamic 条目时不重复加。
+     * Dustan 精简版：皮肤只留 3 个，不再插入莫奈取色主题。
      */
     internal fun withDynamicTheme(context: Context, themes: List<KeyboardColorScheme>): List<KeyboardColorScheme> {
-        if (!DynamicThemes.isSupported() || themes.any { it.id == DynamicThemes.THEME_ID }) return themes
-        val dynamic = DynamicThemes.create(context) ?: return themes
-        val at = themes.indexOfFirst { it.id == PureBlackTheme.ID }.let { if (it < 0) 0 else it + 1 }
-        return themes.take(at) + dynamic + themes.drop(at)
+        return themes
     }
 
     /**
@@ -480,7 +469,8 @@ object KeyboardThemes {
     fun getThemeById(id: String): KeyboardColorScheme {
         // 先读一次状态化缓存建立 Compose 订阅，动态配色重建后 UI 自动重组
         val cache = themesCache
-        return themesMapCache[id] ?: cache.first { it.id == SoftBlueTheme.ID }
+        // Dustan 精简版：回退主题改为保留的默认黑白（SoftBlue 已不在列表里）。
+        return themesMapCache[id] ?: cache.first { it.id == PureBlackTheme.ID }
     }
 
     /** Rendering overrides do not change the stored theme or the theme catalogue. */

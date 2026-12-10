@@ -32,7 +32,8 @@ class SettingsPreferencesBottomRowTest {
         assertEquals(QuickActionLayout.seedBottom(toolbar), SettingsPreferences.getBottomButtons(app))
 
         // Customize bottom row with blanks and custom order (skip entries already on default toolbar).
-        val customBottom = listOf("phrases", "blank1", "ocr", "symbol")
+        // 注意：默认工具栏（豆包快览行）里已有 phrases，底部栏不能再放它（底部与工具栏互斥，会被去重）。
+        val customBottom = listOf("ocr", "blank1", "edit", "symbol")
         val menuAfterCustomize = SettingsPreferences.getMenuButtons(app) - customBottom.toSet()
         SettingsPreferences.setQuickActions(app, QuickActionLayout(toolbar, menuAfterCustomize, customBottom))
         assertEquals(customBottom, SettingsPreferences.getBottomButtons(app))
@@ -42,8 +43,8 @@ class SettingsPreferencesBottomRowTest {
         assertFalse(SettingsPreferences.isBottomRowEnabled(app))
         assertEquals(emptyList<String>(), SettingsPreferences.getBottomButtons(app))
         val menuWhileOff = SettingsPreferences.getMenuButtons(app)
-        assertTrue("phrases" in menuWhileOff)
         assertTrue("ocr" in menuWhileOff)
+        assertTrue("edit" in menuWhileOff)
         assertTrue("symbol" in menuWhileOff)
         assertFalse("blank1" in menuWhileOff)
 
@@ -52,8 +53,8 @@ class SettingsPreferencesBottomRowTest {
         assertTrue(SettingsPreferences.isBottomRowEnabled(app))
         assertEquals(customBottom, SettingsPreferences.getBottomButtons(app))
         val menuAfterReEnable = SettingsPreferences.getMenuButtons(app)
-        assertFalse("phrases" in menuAfterReEnable)
         assertFalse("ocr" in menuAfterReEnable)
+        assertFalse("edit" in menuAfterReEnable)
         assertFalse("symbol" in menuAfterReEnable)
     }
 

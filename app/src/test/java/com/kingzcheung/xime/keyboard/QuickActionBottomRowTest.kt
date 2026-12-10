@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 键盘下方那排按钮（用户 12-01）：和工具栏、菜单共用一组入口，同一个只在一处。 */
+/** 键盘下方那排按钮（用户 12-01）：和工具栏、菜单共用一组入口，底部那排与两者互斥（工具栏和菜单可以放同一个入口）。 */
 class QuickActionBottomRowTest {
     @Test fun eachEntryLivesInOnePlaceToolbarFirstThenBottomThenMenu() {
         val layout = QuickActionLayout.normalize(listOf("emoji", "edit"), listOf("ocr", "glass", "settings"),
@@ -47,8 +47,8 @@ class QuickActionBottomRowTest {
     }
 
     @Test fun firstTimeSeedSkipsWhatIsAlreadyOnTheToolbar() {
-        // 默认工具栏已有输入方式、表情、编辑、剪贴板、手写、语音
-        assertEquals(listOf("ocr", "phrases", "symbol"),
+        // 默认工具栏（豆包快览行）已有简繁、剪贴板、智能整理、常用语、翻译、表情
+        assertEquals(listOf("ocr", "edit", "symbol"),
             QuickActionLayout.seedBottom(ToolbarButton.DEFAULT_VISIBLE.map { it.id }))
         assertEquals(listOf("ocr", "phrases", "edit", "clipboard"), QuickActionLayout.seedBottom(listOf("voice")))
     }

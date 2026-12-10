@@ -124,7 +124,7 @@ enum class DesktopIconChoice(val label: String) {
 
 /** 键盘主题 → 桌面图标配色（与 IconLab designs/cyime-caption.json 的配色同名）。 */
 object ThemeIconColors {
-    val ids = listOf("lavender", "softblue", "sakura", "sunset", "aurora", "mint", "cream", "desert", "mono", "glow")
+    val ids = listOf("lavender", "softblue", "sakura", "sunset", "aurora", "mint", "cream", "desert", "mono", "glow", "ios")
 
     fun forTheme(themeId: String): String = when (themeId) {
         SoftBlueTheme.ID -> "softblue"
@@ -136,6 +136,7 @@ object ThemeIconColors {
         "cream_beige" -> "cream"
         "olivcelso_desert" -> "desert"
         "dustan_glow" -> "glow"
+        "ios" -> "ios"
         CustomImageTheme.ID -> forTheme(CustomImageTheme.baseThemeId)
         else -> "lavender"
     }

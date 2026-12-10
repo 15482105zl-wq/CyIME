@@ -1,11 +1,13 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -128,6 +130,7 @@ class SpaceVoiceHoldHintTest {
     }
     // ---- 滑到右上角锁定（SpaceVoiceLock） ----
     private var cancelled = false
+    private var newlineCalled = false
     private val lock = SpaceVoiceLockState()
 
     /** 240×164dp 的「键区」，空格在最下面 64dp；锁按钮那一层铺满键区，两把锁在左右上角、取消按钮在中间。 */
@@ -160,7 +163,8 @@ class SpaceVoiceHoldHintTest {
     /** 空格上写的提示，不管挂在哪个标签上（开了上滑取消时挂在 cancel-hint 上）。 */
     private fun hint(): List<String> = texts("space-voice-hold-hint") + texts("space-voice-cancel-hint")
 
-    private fun state(): String = "listening=$listening cancelled=$cancelled armed=${lock.armed} side=${lock.side} locked=${lock.locked} " +
+    private fun state(): String = "listening=$listening cancelled=$cancelled newline=$newlineCalled holdAction=${lock.holdAction} " +
+        "armed=${lock.armed} side=${lock.side} locked=${lock.locked} " +
         "holding=${lock.holding} host=${lock.host} space=${lock.space}\n${tree()}"
 
     /**
@@ -179,42 +183,69 @@ class SpaceVoiceHoldHintTest {
         settle()
     }
 
-    @Test fun `sliding to the top-right corner and letting go keeps listening until space is tapped`() {
-        setKeyWithBar(swipeCancel = false)
-        holdAndSlide { androidx.compose.ui.geometry.Offset(width - 4f, -height * 0.4f) }
-        assertEquals(state(), listOf("松手锁定"), hint())
-        // 按住说话时锁按钮浮出来，松手后收起（锁定后空格自己带锁）。
-        assertEquals(state(), 1, rule.onAllNodesWithTag("space-voice-lock-button", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertTrue("the button looks armed, so letting go must lock\n${state()}", lock.lockReady)
-        // 松手那一刻就锁上，外框闪一下（停住时钟看闪的那一下）。
-        rule.mainClock.autoAdvance = false
-        rule.onNodeWithTag("space").performTouchInput { up() }
-        // 时钟停着时手势里改的状态要自己通知，下一帧才会重组（自动推进时由测试规则代办）。
-        rule.runOnUiThread { androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
-        rule.mainClock.advanceTimeBy(100L)
-        assertTrue("locked the moment the finger lifted\n${state()}", listening && lock.locked)
-        assertEquals(state(), 1, rule.onAllNodesWithTag("space-voice-lock-flash", useUnmergedTree = true).fetchSemanticsNodes().size)
-        settle()
-        assertEquals(state(), 0, rule.onAllNodesWithTag("space-voice-lock-flash", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertTrue("letting go in the corner must not end voice\n${state()}", listening && lock.locked)
-        assertEquals(state(), 0, rule.onAllNodesWithTag("space-voice-lock-button", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertEquals(state(), listOf("点按结束"), hint())
-        assertEquals(state(), 1, rule.onAllNodesWithTag("space-voice-lock-icon", useUnmergedTree = true).fetchSemanticsNodes().size)
-        // 点一下空格：结束并上屏，键面恢复。
-        rule.onNodeWithTag("space").performTouchInput { down(center); up() }
-        settle()
-        assertFalse("tapping space ends locked voice\n${state()}", listening || lock.locked)
-        assertEquals(state(), emptyList<String>(), hint())
+    // ---- 按住说话面板（SpaceVoiceHoldPanel，2026-12-10 精简改版） ----
+    /** 360×164dp 的「键区」，空格只占中间 144dp（真键盘上空格左右各留别的键）：滑出空格左右边、到了顶边以上，才到两边大按钮。 */
+    private fun setKeyWithPanel(swipeCancel: Boolean, micStarts: Boolean = true) {
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalKeyboardInputPreferences provides KeyboardInputPreferences(spaceHold = SpaceHoldAction.VOICE_TOGGLE,
+                    cursorGesture = CursorGestureMode.KEYBOARD, voiceSwipeCancel = swipeCancel),
+                LocalKeyboardInputActions provides KeyboardInputActions(
+                    onVoiceToggle = { if (micStarts) listening = !listening },
+                    onVoiceHoldEnd = { listening = false },
+                    onVoiceHoldCancel = { listening = false; cancelled = true },
+                    onVoiceHoldNewline = { listening = false; newlineCalled = true },
+                    isVoiceMode = listening, voiceSticky = listening),
+                LocalSpaceVoiceLock provides lock,
+            ) {
+                Box(Modifier.size(360.dp, 164.dp)) {
+                    androidx.compose.foundation.layout.Column {
+                        Box(Modifier.size(360.dp, 100.dp).testTag("keys"))
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(144.dp, 64.dp)) {
+                                SpaceKeyButton(onClick = {}, backgroundColor = Color.White, textColor = Color.Black,
+                                    modifier = Modifier.testTag("space"))
+                            }
+                        }
+                    }
+                    SpaceVoiceHoldPanel(lock, Color.Blue, Color.White, Color.Black, false, Modifier.matchParentSize())
+                }
+            }
+        }
     }
 
-    @Test fun `the corner wins over swipe-up cancel even above the cancel line`() {
-        setKeyWithBar(swipeCancel = true)
-        // 高过取消线（空格顶边以上一个键高），但在右上角那一格：锁定，不取消。
-        holdAndSlide { androidx.compose.ui.geometry.Offset(width - 4f, -height * 1.3f) }
-        assertEquals(state(), listOf("松手锁定"), hint())
+    @Test fun `sliding to the top-right arms newline and letting go ends voice with a newline`() {
+        setKeyWithPanel(swipeCancel = false)
+        // 滑出空格右边、到了顶边以上：右“换行”按钮。
+        holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 0.4f) }
+        assertEquals(state(), listOf("松手换行"), hint())
+        rule.onNodeWithTag("space-voice-hold-newline").assertExists()
+        rule.onNodeWithTag("space-voice-hold-release-hint").assertTextEquals("松手结束")
         rule.onNodeWithTag("space").performTouchInput { up() }
         settle()
-        assertTrue("corner locks instead of cancelling\n${state()}", listening && lock.locked && !cancelled)
+        assertTrue("letting go on the newline button ends voice with a newline\n${state()}", newlineCalled && !listening && !cancelled)
+    }
+
+    @Test fun `the newline button wins over swipe-up cancel even above the cancel line`() {
+        setKeyWithPanel(swipeCancel = true)
+        // 高过取消线（空格顶边以上一个键高），但在右“换行”按钮上：换行，不取消。
+        holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 1.3f) }
+        assertEquals(state(), listOf("松手换行", "松手取消"), hint())
+        rule.onNodeWithTag("space").performTouchInput { up() }
+        settle()
+        assertTrue("the button wins instead of cancelling\n${state()}", newlineCalled && !listening && !cancelled)
+    }
+
+    // 用户 11-22：右上一把锁不对称，左右各一把、中间取消。
+    @Test fun `sliding to the top-left arms retract and letting go discards the session`() {
+        setKeyWithPanel(swipeCancel = false)
+        // 滑出空格左边、到了顶边以上：左“撤回输入”按钮。
+        holdAndSlide { androidx.compose.ui.geometry.Offset(-40f, -height * 0.4f) }
+        assertEquals(state(), listOf("松手撤回"), hint())
+        rule.onNodeWithTag("space-voice-hold-retract").assertExists()
+        rule.onNodeWithTag("space").performTouchInput { up() }
+        settle()
+        assertTrue("letting go on the retract button discards the session\n${state()}", cancelled && !listening)
     }
 
     @Test fun `straight up past the line still cancels`() {
@@ -224,21 +255,6 @@ class SpaceVoiceHoldHintTest {
         rule.onNodeWithTag("space").performTouchInput { up() }
         settle()
         assertTrue("straight up past the line cancels\n${state()}", cancelled && !listening && !lock.locked)
-    }
-
-    // 用户 11-22：右上一把锁不对称，左右各一把、中间取消。
-    @Test fun `sliding to the left lock locks just like the right one`() {
-        setKeyWithBar(swipeCancel = true)
-        holdAndSlide { androidx.compose.ui.geometry.Offset(4f, -height * 0.4f) }
-        assertEquals(state(), listOf("松手锁定"), hint())
-        assertEquals(state(), -1, lock.side)
-        rule.onNodeWithTag("space").performTouchInput { up() }
-        settle()
-        assertTrue("left lock locks\n${state()}", listening && lock.locked && !cancelled)
-        assertEquals(state(), -1, lock.lockedSide)
-        rule.onNodeWithTag("space").performTouchInput { down(center); up() }
-        settle()
-        assertFalse("tapping space ends locked voice\n${state()}", listening || lock.locked)
     }
 
     @Test fun `the cancel button floats up between the locks only with swipe-up cancel on`() {

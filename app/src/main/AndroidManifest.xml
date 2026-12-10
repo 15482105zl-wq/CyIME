@@ -299,6 +299,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- iOS 主题的桌面图标：先复用 softblue 的图标，等专属图标做好再换 -->
+        <activity-alias android:name="com.kingzcheung.xime.launcher.IconThemeIos"
+            android:targetActivity="com.kingzcheung.xime.MainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/cyime_launcher_theme_softblue" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity android:name="com.kingzcheung.xime.CustomLayoutActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <!-- 整屏实时字幕：常亮、横竖屏切换不重建（老人页面不能因为转屏丢字幕） -->

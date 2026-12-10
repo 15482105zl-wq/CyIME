@@ -35,23 +35,17 @@ class MonetThemeTest {
         KeyboardThemes.reload(context)
     }
 
-    @Test fun offeredRightAfterPureBlackAndBeforeSolidThemes() {
+    @Test fun slimListKeepsOnlyThreeSkins() {
         KeyboardThemes.reload(context)
-        val offered = KeyboardThemes.themes.filter { it.id in OFFERED_THEMES }.map { it.id }
-        assertEquals(listOf(TransparentGlassTheme.ID, PureBlackTheme.ID, DynamicThemes.THEME_ID, "lavender_purple", SoftBlueTheme.ID),
-            offered.take(5))
-        assertEquals(1, offered.count { it == DynamicThemes.THEME_ID })
+        assertEquals(listOf(PureBlackTheme.ID, "ios", "dustan_glow"), KeyboardThemes.themes.map { it.id })
+        assertFalse(KeyboardThemes.themes.any { it.id == DynamicThemes.THEME_ID })
     }
 
-    @Test fun usesTheWallpaperPaletteUnderTheUsersName() {
+    @Test fun dynamicThemeIsNoLongerOffered() {
         KeyboardThemes.reload(context)
-        val theme = KeyboardThemes.getThemeById(DynamicThemes.THEME_ID)
-        assertEquals(DynamicThemes.THEME_ID, theme.id)
-        assertEquals("莫奈取色", theme.name)
-        assertTrue(theme.isDynamic)
-        // 设置页与键盘同一套颜色（完整主题规则），不再另用系统 Material 动态色。
-        assertTrue(theme.useThemeColors)
-        assertEquals(softDarkKeyContainer(theme.accentDark), theme.specialKeyDark)
+        assertFalse(KeyboardThemes.themes.any { it.id == DynamicThemes.THEME_ID })
+        // 以前选过莫奈取色的，取不到就回退到默认黑白。
+        assertEquals(PureBlackTheme.ID, KeyboardThemes.getThemeById(DynamicThemes.THEME_ID).id)
     }
 
     @Test fun defaultThemeIsUnchangedAndAChosenMonetIsKept() {
@@ -70,7 +64,8 @@ class MonetThemeTest {
         file.writeBytes(byteArrayOf(1))
         prefs.edit().putString("custom_theme_image_src", "themes/custom-keyboard-bg-1.jpg")
             .putString("custom_theme_image_base", DynamicThemes.THEME_ID).commit()
-        val themes = KeyboardThemes.themes.filter { it.id != CustomImageTheme.ID }
+        // 精简版：reload 不再把莫奈取色放进列表，这里直接拼一个含莫奈的列表再测。
+        val themes = KeyboardThemes.themes + listOfNotNull(DynamicThemes.create(context))
         val monet = themes.first { it.id == DynamicThemes.THEME_ID }
         val custom = CustomImageTheme.build(context, themes)!!
         assertEquals(CustomImageTheme.ID, custom.id)
@@ -89,9 +84,9 @@ class MonetThemeTest {
         file.parentFile!!.mkdirs()
         file.writeBytes(byteArrayOf(2))
         prefs.edit().putString("custom_theme_image_src", "themes/custom-keyboard-bg-2.jpg")
-            .putString("custom_theme_image_base", "mint_green").commit()
+            .putString("custom_theme_image_base", "dustan_glow").commit()
         val themes = KeyboardThemes.themes.filter { it.id != CustomImageTheme.ID }
-        val base = themes.first { it.id == "mint_green" }
+        val base = themes.first { it.id == "dustan_glow" }
         assertEquals(base.useThemeColors, CustomImageTheme.build(context, themes)!!.useThemeColors)
     }
 
@@ -115,7 +110,7 @@ class MonetThemeOldAndroidTest {
     @Test fun hiddenBeforeAndroid12() {
         KeyboardThemes.reload(context)
         assertFalse(KeyboardThemes.themes.any { it.id == DynamicThemes.THEME_ID })
-        assertEquals(SoftBlueTheme.ID, KeyboardThemes.getThemeById(DynamicThemes.THEME_ID).id)
+        assertEquals(PureBlackTheme.ID, KeyboardThemes.getThemeById(DynamicThemes.THEME_ID).id)
     }
 
     @Test fun storedMonetFallsBackToSoftBlue() {

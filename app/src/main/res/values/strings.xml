@@ -40,13 +40,16 @@
     <string name="item_candidates_summary">字号、候选注释、每页候选数</string>
     <string name="item_key_effect_title">按键效果</string>
     <string name="item_key_effect_summary">按键音效和振动反馈</string>
+    <string name="item_key_feedback_title">按键反馈</string>
     <string name="section_smart">智能</string>
     <string name="item_dictionary_title">词库</string>
     <string name="item_dictionary_summary">我的短语、导入的词库、删掉的候选、查词</string>
     <string name="item_prediction_title">智能联想</string>
     <string name="item_prediction_summary">中文联想、英文补全和下一词建议</string>
+    <string name="item_smart_prediction_title">联想推荐</string>
     <string name="item_speech_title">语音转文本</string>
     <string name="item_speech_summary">语音模型、在线语音、标点、纠错</string>
+    <string name="item_voice_settings_title">语音设置</string>
     <string name="item_input_mode_title">输入模式</string>
     <string name="item_input_mode_summary">本地模式 · 识别都在本机完成</string>
     <string name="item_offline_voice_title">离线语音</string>
@@ -56,6 +59,7 @@
     <string name="section_system">系统</string>
     <string name="item_clipboard_title">剪贴板</string>
     <string name="item_clipboard_summary">面板显示、历史记录、验证码自动复制、与电脑同步</string>
+    <string name="item_clipboard_settings_title">剪贴板设置</string>
     <string name="item_extensions_title">扩展</string>
     <string name="item_extensions_summary">输入方案、模型和插件：下载、已安装、导入</string>
     <string name="item_backup_title">备份与恢复</string>
@@ -67,6 +71,9 @@
     <string name="item_other_summary_with_language">备份、性能与省电、界面语言</string>
     <string name="item_about_title">关于 CyIME</string>
     <string name="item_about_summary">版本信息、开发者、联系方式</string>
+    <string name="item_more_settings_title">更多设置</string>
+    <string name="item_more_settings_summary">语言与方案、主题与外观等其余设置</string>
+    <string name="item_official_website_title">官方网站</string>
     <string name="settings_app_language">界面语言 · Language</string>
     <string name="settings_app_language_summary">设置页的显示语言</string>
     <string name="settings_app_language_summary_old_android">跟随系统语言，点击前往系统设置</string>
