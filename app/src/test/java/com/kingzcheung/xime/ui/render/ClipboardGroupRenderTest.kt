@@ -347,7 +347,7 @@ internal fun ClipboardGroupTestBoard(width: Int, text: List<ClipboardItem>, pins
         onSplit = { _, _ -> }, onAddQuick = {}, onPinsChange = {}, onRemove = { cards -> remove(cards.map { it.key }) },
         onPhotoAccess = {}, onPick = {}, onSystemPaste = {}, onShare = { _, _ -> },
         onPullRemote = null, onAddPinned = {}, onEditText = { _, _, _ -> },
-        groups = groups, initialTabKey = tab, onManageGroups = {},
+        groups = groups, initialTabKey = tab,
         initialPosition = resume, newCopyAt = newCopyAt, onCopyLocated = onCopyLocated,
         onRememberPosition = save, listLayout = list, unpinnedTextTotal = total,
         modifier = Modifier.width(width.dp).height(220.dp))

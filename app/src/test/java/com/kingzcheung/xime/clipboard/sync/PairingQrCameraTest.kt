@@ -59,7 +59,7 @@ class PairingQrCameraTest {
     }
 
     @Test fun foreignAndMalformedCodesAreDistinguishedWithoutStartingConnections() {
-        for ((text, expected) in listOf("https://example.org" to PairingQrDecoder.Result.OtherCode,
+        for ((text, expected) in listOf("https://example.org" to PairingQrDecoder.Result.OtherCode("https://example.org"),
             "cyime://pair?v=2&c=broken" to PairingQrDecoder.Result.InvalidPairingCode)) {
             val size = 320; val code = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size)
             val data = ByteArray(size * size) { if (code[it % size, it / size]) 0 else 255.toByte() }

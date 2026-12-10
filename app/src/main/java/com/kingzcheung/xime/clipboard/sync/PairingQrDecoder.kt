@@ -11,7 +11,8 @@ import com.google.zxing.qrcode.QRCodeReader
 object PairingQrDecoder {
     sealed interface Result {
         data class PairingCode(val text: String) : Result
-        data object OtherCode : Result
+        /** 非配对码的二维码：文本原样带出来，交给通用处理（2026-12-10 精简改版第三轮：通用扫码）。 */
+        data class OtherCode(val text: String) : Result
         data object InvalidPairingCode : Result
         /** 网盘同步的同步码（cyime://relay），交给「跨网络同步」加入同一个组。 */
         data class RelayCode(val text: String) : Result
@@ -32,7 +33,7 @@ object PairingQrDecoder {
                 finally { reader.reset() }
             if (text.startsWith("cyime://relay?")) return if (runCatching { com.kingzcheung.xime.clipboard.sync.RelayCode.parse(text) }.isSuccess)
                 Result.RelayCode(text) else Result.InvalidPairingCode
-            if (!text.startsWith("cyime://pair")) return Result.OtherCode
+            if (!text.startsWith("cyime://pair")) return Result.OtherCode(text)
             return if (runCatching { WindowsPairingProtocol.offer(text) }.isSuccess) Result.PairingCode(text)
                 else Result.InvalidPairingCode
         }

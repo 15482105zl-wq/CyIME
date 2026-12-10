@@ -41,7 +41,8 @@ internal data class SetupStatus(
     val detail: String? = null,
 ) {
     val ready: Boolean get() = !preparing && error == null && schemas.isNotEmpty()
-    val complete: Boolean get() = imeEnabled && imeSelected && ready
+    /** 两步（2026-12-10 精简改版第三轮，豆包式）：启用 + 切换；准备输入方案在后台自动进行，不挡完成。 */
+    val complete: Boolean get() = imeEnabled && imeSelected
 }
 
 /**
@@ -250,7 +251,6 @@ fun SetupWizardScreen(
         onExportLog = { exportPreparationLog(context) },
         onRestart = { restartForPreparation(context) },
         onEnable = { visitedSystemSettings = true; openImeSettings(context) },
-        onSchemas = onNavigateToSchemaSettings,
         onRetry = { attempt++ },
         onSwitch = {
             visitedSystemSettings = true
@@ -283,7 +283,6 @@ internal fun showSkipDetection(visitedSystemSettings: Boolean, status: SetupStat
 internal fun SetupWizardContent(
     status: SetupStatus,
     onEnable: () -> Unit,
-    onSchemas: () -> Unit,
     onRetry: () -> Unit,
     onSwitch: () -> Unit,
     onFinish: () -> Unit,
@@ -301,7 +300,7 @@ internal fun SetupWizardContent(
         Column(Modifier.fillMaxSize().padding(padding).settingsVerticalScroll()
             .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("按顺序完成下面三项，即可开始输入。", style = MaterialTheme.typography.bodyLarge)
+            Text("按顺序完成下面两项，即可开始输入。", style = MaterialTheme.typography.bodyLarge)
             SetupCard(1, "启用 CyIME", status.imeEnabled,
                 if (status.imeEnabled) "已启用" else "待启用") {
                 if (!status.imeEnabled) {
@@ -309,47 +308,30 @@ internal fun SetupWizardContent(
                     Button(onClick = onEnable) { Text("去系统设置启用") }
                 }
             }
-            SetupCard(2, "准备输入方案", status.ready,
-                when { status.preparing -> "准备中"; status.error != null -> "需要处理"; status.ready -> "已就绪"; else -> "待准备" }) {
-                when {
-                    status.preparing -> {
-                        val step = progress.step?.takeIf { it != PreparationProgress.Step.DONE }
-                        if (step == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        else LinearProgressIndicator(progress = { PreparationProgress.fraction(progress) }, modifier = Modifier.fillMaxWidth())
-                        Text("正在准备词库，首次使用可能需要几分钟…")
-                        // 现在在做哪一步、哪个文件、这一步用了多久：卡住时一眼看出停在哪（11-20 用户反馈）。
-                        if (step != null) {
-                            Text("第 ${step.ordinal + 1}/${PreparationProgress.Step.entries.size - 1} 步：${step.label}（${stepElapsedMs / 1000} 秒）",
-                                style = MaterialTheme.typography.bodyMedium)
-                            if (step == PreparationProgress.Step.COMPILE && progress.total > 0)
-                                Text("已编译词典 ${progress.done}/${progress.total}", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (progress.detail.isNotEmpty()) Text(progress.detail, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        status.detail?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        stall?.let { PreparationStallNotice(it, onExportLog, onRestart) }
-                    }
-                    status.error != null -> {
-                        Text(status.error, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = onRetry) { Text("重试准备") }
-                    }
-                    else -> Text(status.schemas.joinToString(" · "))
-                }
-                // 老人包不出下一页（按设备推荐配置）。
-                if (!com.kingzcheung.xime.BuildConfig.ELDER) Text("用全拼、双拼还是五笔，26 键、14 键还是九键，完成后下一页会问你。",
+            // 第 2 步（准备输入方案）后台自动进行，不占一张卡：准备中只留一行进度字；
+            // 出错只留一行报错加重试。卡住超过 3 分钟才展开超时提示（导出日志/重新开始），平时不打扰。
+            // 方案用全拼、双拼还是五笔，完成后下一页会问，不在这里选。
+            if (status.preparing) {
+                val step = progress.step?.takeIf { it != PreparationProgress.Step.DONE }
+                if (step == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                else LinearProgressIndicator(progress = { PreparationProgress.fraction(progress) }, modifier = Modifier.fillMaxWidth())
+                Text(status.detail ?: if (step != null)
+                    "正在准备词库…第 ${step.ordinal + 1}/${PreparationProgress.Step.entries.size - 1} 步：${step.label}（${stepElapsedMs / 1000} 秒）"
+                else "正在准备词库，首次使用可能需要几分钟…",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = onSchemas, enabled = !status.preparing) { Text("选择其他方案(可选)") }
+                stall?.let { PreparationStallNotice(it, onExportLog, onRestart) }
+            } else if (status.error != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(status.error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = onRetry) { Text("重试准备") }
+                }
             }
-            SetupCard(3, "切换到 CyIME", status.imeEnabled && status.imeSelected,
+            SetupCard(2, "切换到 CyIME", status.imeEnabled && status.imeSelected,
                 if (status.imeEnabled && status.imeSelected) "已切换" else "待切换") {
                 if (!status.imeEnabled || !status.imeSelected) {
-                    val canSwitch = status.imeEnabled && status.ready
+                    val canSwitch = status.imeEnabled
                     if (pickerFallbackHint == null) {
-                        Text("启用并准备完成后，在输入法选择器中选中 CyIME。")
+                        Text("启用后，在输入法选择器中选中 CyIME。词库还在准备也不影响切换，准备好就能用。")
                         Button(onClick = onSwitch, enabled = canSwitch) { Text("选择 CyIME") }
                     } else {
                         Text(pickerFallbackHint)
@@ -365,7 +347,7 @@ internal fun SetupWizardContent(
                 }
             }
             Button(onClick = onFinish, enabled = status.complete, modifier = Modifier.fillMaxWidth()) {
-                Text(if (status.complete) "开始使用" else "完成三项后即可开始使用")
+                Text(if (status.complete) "开始使用" else "完成两项后即可开始使用")
             }
             if (showSkipDetection) {
                 Text("部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。",

@@ -64,19 +64,15 @@ class JapaneseChoonpuKeyRenderTest {
         val pressed = mutableListOf<String>()
         var mode by mutableStateOf(JapaneseLongVowelKey.L_KEY)
         var tablet by mutableStateOf(false)
-        var settingsPage by mutableStateOf(false)
         rule.setContent {
             val palette = resolveKeyboardPalette("soft_blue", false)
             val config = FrostedGlassConfig.defaults(false, enabled = false)
-            val width = if (settingsPage) 360.dp else if (tablet) 900.dp else 400.dp
-            val height = if (settingsPage) 230.dp else if (tablet) 340.dp else 280.dp
+            val width = if (tablet) 900.dp else 400.dp
+            val height = if (tablet) 340.dp else 280.dp
             val prefs = KeyboardInputPreferences(frostedGlass = config, japaneseLongVowelKey = mode)
             CompositionLocalProvider(LocalKeyboardExplicitWidth provides true, LocalKeyboardInputPreferences provides prefs) {
                 MaterialTheme {
-                    if (settingsPage) Box(Modifier.requiredSize(width, height).testTag("layout-body")
-                        .background(MaterialTheme.colorScheme.background)) {
-                        com.kingzcheung.xime.ui.settings.JapaneseLongVowelKeySettings(prefs) { mode = it.japaneseLongVowelKey }
-                    } else Box(Modifier.requiredSize(width, height).testTag("layout-body")
+                    Box(Modifier.requiredSize(width, height).testTag("layout-body")
                         .keyboardBackground(KeyboardThemes.getRenderingScheme("soft_blue").keyboardBackground, false,
                             palette.background, config)) {
                         KeyboardLayout({ pressed += it }, vm, KeyboardCallbacks(onKeyPress = { _, _ -> }, onCandidateSelect = {}),
@@ -133,16 +129,6 @@ class JapaneseChoonpuKeyRenderTest {
             rule.waitForIdle()
             shot("long-vowel-${m.ordinal + 1}-${m.name.lowercase().replace('_', '-')}-tablet")
         }
-
-        // 设置页的三选一图例：点卡片就换。
-        rule.runOnIdle { settingsPage = true; mode = JapaneseLongVowelKey.L_KEY }
-        rule.waitForIdle()
-        for (m in JapaneseLongVowelKey.entries)
-            rule.onAllNodesWithTag("long-vowel-illustration:${m.name}", true).assertCountEquals(1)
-        shot("long-vowel-settings")
-        rule.onNodeWithTag("long-vowel-key:SHIFT", true).performClick()
-        rule.waitForIdle()
-        assertEquals(JapaneseLongVowelKey.SHIFT, mode)
     }
 
     private fun shot(name: String) {

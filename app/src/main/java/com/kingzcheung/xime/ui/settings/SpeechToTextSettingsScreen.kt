@@ -176,6 +176,15 @@ fun SpeechToTextSettingsContent(
                         subtitle = if (computers.isEmpty()) "说的话发到电脑上，需先在「剪贴板同步」连上电脑"
                             else "说的话发到电脑上，不在手机上屏",
                         checked = remoteTyping, onCheckedChange = { remoteTyping = it; SettingsPreferences.setSttRemoteTyping(context, it) })
+                    // 方言（2026-12-10 精简改版第三轮，豆包有）：中文语音识别按方言解码；粤语走 SenseVoice 的 yue，
+                    // 普通话仍是 zh。只影响中文语音，其他语言不变。
+                    var dialect by remember { mutableStateOf(SettingsPreferences.getVoiceDialect(context)) }
+                    SettingsChoiceRow("方言", "说普通话还是粤语，识别按这个来") {
+                        SettingsSegmented(listOf("mandarin", "yue"), dialect,
+                            { if (it == "yue") "粤语" else "普通话" }, "voice-dialect") {
+                            dialect = it; SettingsPreferences.setVoiceDialect(context, it)
+                        }
+                    }
                 }
             }
 

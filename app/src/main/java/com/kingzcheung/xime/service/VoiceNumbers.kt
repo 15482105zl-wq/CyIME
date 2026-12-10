@@ -207,3 +207,63 @@ private fun format(value: Long, run: String): String = when {
     '万' in run && value >= 10_000L && value % 10_000L == 0L -> "${value / 10_000L}万"
     else -> value.toString()
 }
+
+/** 数学表达式里的数：中文数字和阿拉伯数字都认，写成阿拉伯数字；读不通返回 null。 */
+private fun mathNumberValue(span: String): String? {
+    if (span.all { it.isDigit() }) return span
+    val dot = span.indexOf('点')
+    if (dot >= 0) {
+        val whole = mathNumberValue(span.substring(0, dot)) ?: return null
+        val frac = span.substring(dot + 1)
+        if (frac.isEmpty() || !frac.all { it in FRACTION_DIGITS }) return null
+        return "$whole.${frac.map { digitValues.getValue(it) }.joinToString("")}"
+    }
+    parseInteger(span)?.let { return it.toString() }
+    if (span.all { it in BARE_DIGITS }) return span.map { digitValues.getValue(it) }.joinToString("")
+    return null
+}
+
+private val superscripts = mapOf('0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
+    '5' to '⁵', '6' to '⁶', '7' to '⁷', '8' to '⁸', '9' to '⁹')
+private fun superscript(digits: String): String = digits.map { superscripts.getValue(it) }.joinToString("")
+
+private const val MATH_NUM = "[0-9零〇一二两三四五六七八九幺十百千万亿]+(?:点[0-9零〇一二三四五六七八九]+)?"
+private val rootPattern = Regex("根号下?($MATH_NUM|[a-zA-Z])")
+private val fractionPattern = Regex("($MATH_NUM)分之($MATH_NUM)")
+private val squareRootPattern = Regex("($MATH_NUM|[a-zA-Z])的平方根")
+private val squarePattern = Regex("(?<!/)($MATH_NUM|[a-zA-Z])的平方")
+private val cubePattern = Regex("(?<!/)($MATH_NUM|[a-zA-Z])的立方")
+private val powerPattern = Regex("(?<!/)($MATH_NUM|[a-zA-Z])的($MATH_NUM)次方")
+
+/**
+ * 语音里的数学说法写成符号：根号三 → √3，三的平方 → 3²，二的三次方 → 2³，三分之二 → 2/3。
+ * 只改数学表达式，不碰模型。表达式里的数本来就要写成数字，所以这一步不跟「数字转阿拉伯数字」开关走。
+ * 宁可不转也不错转：读不通的数、百分之（百分之五十）原样留下；分数后面再跟平方不硬转（2/3的平方 留原文）。
+ */
+internal fun spokenMathToSymbols(text: String): String {
+    if ('根' !in text && '分' !in text && '平' !in text && '立' !in text && '次' !in text) return text
+    var out = text
+    out = squareRootPattern.replace(out) { m ->
+        mathNumberValue(m.groupValues[1])?.let { "√$it" } ?: m.value
+    }
+    out = rootPattern.replace(out) { m ->
+        mathNumberValue(m.groupValues[1])?.let { "√$it" } ?: m.value
+    }
+    out = fractionPattern.replace(out) { m ->
+        val num = mathNumberValue(m.groupValues[1])
+        val den = mathNumberValue(m.groupValues[2])
+        if (num != null && den != null) "$den/$num" else m.value
+    }
+    out = squarePattern.replace(out) { m ->
+        mathNumberValue(m.groupValues[1])?.let { "$it²" } ?: m.value
+    }
+    out = cubePattern.replace(out) { m ->
+        mathNumberValue(m.groupValues[1])?.let { "$it³" } ?: m.value
+    }
+    out = powerPattern.replace(out) { m ->
+        val base = mathNumberValue(m.groupValues[1])
+        val exp = mathNumberValue(m.groupValues[2])
+        if (base != null && exp != null) base + superscript(exp) else m.value
+    }
+    return out
+}

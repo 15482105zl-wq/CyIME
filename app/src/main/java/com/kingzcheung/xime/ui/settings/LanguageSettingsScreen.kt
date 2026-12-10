@@ -5,11 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.twotone.ViewModule
-import androidx.compose.material.icons.twotone.FilterAlt
 import androidx.compose.material.icons.twotone.Inventory
 import androidx.compose.material.icons.twotone.Translate
 import androidx.compose.material.icons.twotone.Abc
-import androidx.compose.material.icons.twotone.Download
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandMore
@@ -40,8 +38,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageSettingsContent(onOpenSchemaResources: () -> Unit = {}, onOpenDoublePinyin: () -> Unit = {},
-    onOpenAuxCode: () -> Unit = {},
-    onOpenChineseInput: () -> Unit = {}, onOpenEnglishInput: () -> Unit = {}, onImportSchema: () -> Unit = {},
+    onOpenChineseInput: () -> Unit = {}, onOpenEnglishInput: () -> Unit = {},
     onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -199,17 +196,13 @@ fun LanguageSettingsContent(onOpenSchemaResources: () -> Unit = {}, onOpenDouble
                 }
             }
             // 页面从上往下按做事的先后（用户 11-19：顺序诡异、找不到导入方案）：
-            // 语言 → 方案（导入、已安装、双拼）→ 导入方案的语言 → 输入设置（中文、英文、语言键）。
+            // 语言 → 方案（已安装、双拼）→ 导入方案的语言 → 输入设置（中文、英文、语言键）。
             item(key = "schema-resources") {
                 SettingsSection(title = "方案") {
-                    SettingsItem(Icons.TwoTone.Download, "导入方案", "选 Rime 方案文件或压缩包导入",
-                        onClick = onImportSchema, showArrow = true)
                     SettingsItem(Icons.TwoTone.Inventory, "已安装的方案",
                         "启用、停用和排序输入方案", onClick = onOpenSchemaResources, showArrow = true)
                     SettingsItem(Icons.TwoTone.ViewModule, "双拼方案",
                         "选择双拼方案，或自建方案", onClick = onOpenDoublePinyin, showArrow = true)
-                    SettingsItem(Icons.TwoTone.FilterAlt, "辅助码",
-                        "打完拼音再补声调、笔画或形码筛字，整句也能用", onClick = onOpenAuxCode, showArrow = true)
                 }
             }
             // 没写语言的导入方案（声笔等，GitHub #86）：在这里选一次语言，字母布局、语音、手写跟着走。

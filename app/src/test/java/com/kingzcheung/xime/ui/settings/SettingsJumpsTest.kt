@@ -67,12 +67,9 @@ class SettingsJumpsTest {
         assertEquals("删除键", delete.anchor)
         assertNull(delete.section)
         assertEquals(space.target, delete.target)
-        // 最后一段不是设置名时退到上一段：「扩展 › 方案」打开扩展页（第一页就是方案）。
-        assertEquals(SettingsRoutes.Market, settingsJumpEntry("扩展 › 方案")!!.target)
         // 「：」后面是选项值。
         assertEquals("按键角标的符号和数字", settingsJumpEntry("按键角标的符号和数字：长按输入")!!.title)
         // 整页没有锚点，只打开页面。
-        assertNull(settingsJumpEntry("性能与省电")!!.anchor)
         assertNull(settingsJumpEntry("全部"))
         assertNull(settingsJumpEntry("语音开关"))
     }

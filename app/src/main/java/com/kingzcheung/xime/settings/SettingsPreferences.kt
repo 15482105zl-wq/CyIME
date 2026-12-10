@@ -359,6 +359,7 @@ object SettingsPreferences {
 
     fun getToolbarButtons(context: Context): List<String> {
         migrateToDoubaoToolbarOnce(context)
+        migrateCutFeaturesOnce(context)
         val raw = getPrefs(context).getString(KEY_TOOLBAR_BUTTONS, DEFAULT_TOOLBAR_BUTTONS) ?: DEFAULT_TOOLBAR_BUTTONS
         return com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(raw.split(",").filter { it.isNotEmpty() })
     }
@@ -379,6 +380,38 @@ object SettingsPreferences {
 
     /** 豆包式工具栏一次性迁移（2026-12-10 精简改版）：已保存过的工具栏/菜单按豆包顺序重排一次，之后用户自己调的不再动。 */
     private const val KEY_DOUBAO_TOOLBAR_MIGRATED = "doubao_toolbar_v1_migrated"
+
+    /**
+     * 精简改版砍掉的功能一次性收尾（2026-12-10 第三轮）：入口没了、行为还在的开关强制关掉一次，
+     * 否则已存的开着没地方关。键盘起工具栏时跑一次（[getToolbarButtons]），之后不再动。
+     */
+    private const val KEY_CUT_FEATURES_MIGRATED = "cut_features_v1_migrated"
+
+    private fun migrateCutFeaturesOnce(context: Context) {
+        val prefs = getPrefs(context)
+        if (prefs.getBoolean(KEY_CUT_FEATURES_MIGRATED, false)) return
+        prefs.edit()
+            .putBoolean(KEY_CUT_FEATURES_MIGRATED, true)
+            // 日文汉字候选补充：入口随日语整套砍掉，开着的人更新后不再出日文汉字。
+            .putBoolean(com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences.JAPANESE_KANJI_KEY, false)
+            // 剪贴板同步（局域网 + 网盘）：入口砍掉，开着的人更新后停掉同步，否则没地方关。
+            .putBoolean(KEY_CLIPBOARD_SYNC_ENABLED, false)
+            // 分体键盘：入口砍掉，开着的人更新后不再分体，否则没地方关。
+            .putBoolean(KEY_SPLIT_KEYBOARD, false)
+            // 滑行输入：入口砍掉，开着的人更新后三个滑行开关全关；已存 keySlideMode=GLIDE 的人
+            // 在 KeySlideMode.resolved() 里因三个开关全关落到 NONE（全部滑动关掉），不留滑行残留。
+            .putBoolean("glide_typing_v2", false)
+            .putBoolean("glide_typing", false)
+            .putBoolean(com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences.CHINESE_GLIDE_KEY, false)
+            .putBoolean("t9_glide_typing", false)
+            // 细胞词库自动更新：入口（导入的词库页）砍掉，默认开、键盘收起就跑；开着的人更新后停掉，否则没地方关。
+            .putBoolean(com.kingzcheung.xime.settings.CellWordAutoUpdate.KEY_ENABLED, false)
+            .apply()
+        // 打字统计：入口砍掉，存着 true 的人更新后停记，否则后台还在无声记（setEnabled 同时改内存里的 enabled，当场就停）。
+        com.kingzcheung.xime.stats.TypingStats.setEnabled(context, false)
+        // 网盘同步通道自己的开关（另一份偏好）：一起关掉，否则还在后台拉网盘。
+        com.kingzcheung.xime.clipboard.sync.ClipboardRelayChannel.setEnabled(context, false)
+    }
 
     private fun migrateToDoubaoToolbarOnce(context: Context) {
         val prefs = getPrefs(context)
@@ -1905,6 +1938,20 @@ object SettingsPreferences {
     fun setFloatingMode(context: Context, enabled: Boolean, isLandscape: Boolean = false) {
         val key = if (isLandscape) KEY_FLOATING_MODE_LANDSCAPE else KEY_FLOATING_MODE
         getPrefs(context).edit().putBoolean(key, enabled).apply()
+    }
+
+    /** 悬浮键盘切换提示只弹一次（豆包式，2026-12-10 精简改版第三轮）。 */
+    private const val KEY_FLOATING_HINT_SHOWN = "floating_hint_shown"
+    fun hasShownFloatingHint(context: Context): Boolean = getPrefs(context).getBoolean(KEY_FLOATING_HINT_SHOWN, false)
+    fun setFloatingHintShown(context: Context) {
+        getPrefs(context).edit().putBoolean(KEY_FLOATING_HINT_SHOWN, true).apply()
+    }
+
+    /** 语音方言：普通话（默认）/ 粤语；中文语音识别时按方言传给 SenseVoice 的语言参数。 */
+    private const val KEY_VOICE_DIALECT = "voice_dialect"
+    fun getVoiceDialect(context: Context): String = getPrefs(context).getString(KEY_VOICE_DIALECT, "mandarin") ?: "mandarin"
+    fun setVoiceDialect(context: Context, dialect: String) {
+        getPrefs(context).edit().putString(KEY_VOICE_DIALECT, dialect).apply()
     }
 
     fun getFloatingOffsetX(context: Context, isLandscape: Boolean = false): Int {

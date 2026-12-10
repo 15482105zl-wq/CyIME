@@ -104,7 +104,6 @@ class KeyboardInputPreferencesTest {
         // 用户在新版自己打开后保持打开。
         KeyboardInputPreferences.read(context).copy(glideTyping = true).save(context)
         assertEquals(true, KeyboardInputPreferences.read(context).glideTyping)
-        assertEquals(listOf("glide_typing_v2", "glide_typing"), com.kingzcheung.xime.keyboard.ToolbarButton.GLIDE.gestureKeys())
     }
 
     @Test fun `chinese glide has its own switch and an english glide user does not get it`() {

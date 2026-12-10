@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Card
@@ -770,11 +771,13 @@ fun KeyboardView(
         // 长按删除待确认项：词文本 + 确认后执行（候选栏/展开页共用同一确认覆盖层）
         // 换输入框、关掉再打开键盘或候选变化后，未确认的删除自动取消，避免回来后误点。
         var deletePending by remember(state.inputSessionId) { mutableStateOf<DeletePendingWord?>(null) }
+        /** 长按候选“详情”弹窗（2026-12-10 精简改版第三轮）：拼音 + 释义 + 来源。 */
+        var candidateDetails by remember(state.inputSessionId) { mutableStateOf<CandidateDetails?>(null) }
         // 候选变化就取消待确认的删除。用观察代替把候选状态当 remember 的 key：在这一层读候选状态，
         // 每按一个键都会让整块键盘重组（1.12.36 实测每键约 30 帧）。
         LaunchedEffect(state.inputSessionId) {
             snapshotFlow { candidateState.value.engineRevision to candidateState.value.inputText }
-                .drop(1).collect { deletePending = null }
+                .drop(1).collect { deletePending = null; candidateDetails = null }
         }
         var preeditEditSession by remember(state.inputSessionId, state.currentSchemaId, state.isAsciiMode) {
             mutableStateOf<com.kingzcheung.xime.rime.PinyinEditSession?>(null)
@@ -1261,13 +1264,9 @@ fun KeyboardView(
                     ToolbarButton.ARRANGE -> ({ viewModel.showOverlay(OverlayRoute.ToolbarCustomize) })
                     ToolbarButton.FEEDBACK_LOG -> ({ viewModel.closeOverlay(); callbacks.onFeedbackLog?.invoke() })
                     // 布局手势开关只在适用的布局出现；排列页用同一规则（[quickAction] 为 null 即不列出）。
-                    ToolbarButton.GLIDE, ToolbarButton.T9_FLICK,
-                    ToolbarButton.KANA_HINTS, ToolbarButton.FLICK_DISC ->
-                        if (item.button.appliesTo(state.inputProfile.layout.kind) &&
-                            // 滑行开关：英文 26 键开关英文滑行，中文全拼、双拼 26 键开关中文滑行，九键开关九键滑行；
-                            // 被「键盘滑动」占用时不出现。
-                            (item.button != ToolbarButton.GLIDE ||
-                                ((nineGlideMenu || state.isAsciiMode || chineseGlideMenu) && inputPreferences.cursorGesture != CursorGestureMode.KEYBOARD)))
+                    ToolbarButton.T9_FLICK,
+                    ToolbarButton.FLICK_DISC ->
+                        if (item.button.appliesTo(state.inputProfile.layout.kind))
                             ({ item.button.flipGesture(quickContext, inputPreferences, chineseGlideMenu, nineGlideMenu) }) else return null
                     ToolbarButton.FLOATING -> ({
                         viewModel.closeOverlay()
@@ -1313,6 +1312,11 @@ fun KeyboardView(
                     })
                     ToolbarButton.HELP -> ({
                         callbacks.onSettingsPage?.invoke(com.kingzcheung.xime.ui.settings.SettingsRoutes.Feedback)
+                        viewModel.closeOverlay()
+                    })
+                    // 通用扫码（2026-12-10 精简改版第三轮）：开扫码页，复用配对扫码的相机链路。
+                    ToolbarButton.SCAN -> ({
+                        com.kingzcheung.xime.ui.settings.QrScanActivity.open(quickContext)
                         viewModel.closeOverlay()
                     })
                 }
@@ -2100,7 +2104,11 @@ fun KeyboardView(
                                 if (callbacks.isCandidateSnapshotCurrent(cs)) callbacks.onEmojiCandidateTone?.invoke(
                                     railEntry?.first ?: index, railEntry != null, word, toned)
                             }
-                            deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap, tones = tones) {
+                            val expanded = railEntry?.second
+                            val details = buildCandidateDetails(word,
+                                expanded?.comment ?: cs.candidateComments.getOrNull(localIdx),
+                                expanded?.learned ?: cs.learnedCandidates.contains(word))
+                            deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap, tones = tones, details = details) {
                                 if (!callbacks.isCandidateSnapshotCurrent(cs)) {
                                     android.widget.Toast.makeText(keyboardContext, "选词状态已变化，请重试", android.widget.Toast.LENGTH_SHORT).show()
                                     return@DeletePendingWord
@@ -2431,6 +2439,7 @@ fun KeyboardView(
                                 .getOrNull(entry.globalIndex)?.text
                             if (!word.isNullOrEmpty()) {
                                 onHapticFeedback?.invoke()
+                                val cand = cs.expandedCandidates.getOrNull(entry.globalIndex)
                                 val parts = sentenceParts(callbacks, cs, word, first = entry.globalIndex == 0, state.inputProfile, inputPreferences.sentenceDragEdit)
                                 val swap = t9SameReadingSwap(callbacks, cs, word, entry.globalIndex == 0,
                                     state.inputProfile, state.isAsciiMode) { start, end -> openT9SameReading(start, end, cs) }
@@ -2438,7 +2447,8 @@ fun KeyboardView(
                                     if (callbacks.isCandidateSnapshotCurrent(cs))
                                         callbacks.onEmojiCandidateTone?.invoke(entry.globalIndex, true, word, toned)
                                 }
-                                deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap, tones = tones) {
+                                val details = buildCandidateDetails(word, cand?.comment, cand?.learned == true)
+                                deletePending = DeletePendingWord(word, pin = pinChoice(callbacks, cs, word), parts = parts, swap = swap, tones = tones, details = details) {
                                     if (!callbacks.isCandidateSnapshotCurrent(cs)) {
                                         android.widget.Toast.makeText(keyboardContext, "选词状态已变化，请重试", android.widget.Toast.LENGTH_SHORT).show()
                                         return@DeletePendingWord
@@ -2895,7 +2905,10 @@ fun KeyboardView(
                 val panelCursorMod = keyboardSwipeCursor(callbacks.onCursorMove, inputPreferences, panelSuppressCursorMove)
                 CompositionLocalProvider(LocalSuppressCursorMove provides panelSuppressCursorMove,
                     LocalKeyReleaseFeedback provides callbacks.onKeyRelease) {
-                when (panelType) {
+                // 数字符号键合并（2026-12-10 精简改版第三轮）：开着时 123 和 !@# 都进合并页，数字和常用符号在一起。
+                val effectivePanelType = if (inputPreferences.numberSymbolMerged &&
+                    (panelType == PanelType.NUMBER || panelType == PanelType.COMMON_SYMBOL)) PanelType.NUMBER_SYMBOL else panelType
+                when (effectivePanelType) {
                     PanelType.NUMBER -> NumberKeyboardLayout(
                         onKeyPress = { key ->
                             when (key) {
@@ -2965,6 +2978,36 @@ fun KeyboardView(
                         onKeyPressDown = callbacks.onKeyPressDown,
                         isFloatingMode = state.isFloatingMode,
                         specialKeyTextColor = specialKeyTextColor,
+                        modifier = Modifier.weight(1f).fillMaxWidth().then(panelCursorMod)
+                    )
+
+                    PanelType.NUMBER_SYMBOL -> MergedNumberSymbolLayout(
+                        onKeyPress = { key ->
+                            when (key) {
+                                "abc" -> viewModel.exitPanel()
+                                "symbol" -> {
+                                    viewModel.showOverlay(OverlayRoute.Symbol)
+                                }
+                                "emoji" -> {
+                                    viewModel.showOverlay(OverlayRoute.Emoji)
+                                }
+                                else -> callbacks.onKeyPress(key, false)
+                            }
+                        },
+                        isAsciiMode = state.isAsciiMode,
+                        keyBackgroundColor = keyBgColor,
+                        keyTextColor = keyTextColor,
+                        specialKeyBackgroundColor = specialKeyBgColor,
+                        keyboardBackgroundColor = keyboardBgColor,
+                        shadowEnabled = kbShadow.enabled,
+                        shadowElevation = kbShadow.elevation.dp,
+                        shadowShapeRadius = kbShadow.shapeRadius.dp,
+                        keyCornerRadius = kbKey.cornerRadius.dp,
+                        keySpacingX = kbKey.spacingFor("symbol").first?.dp,
+                        keySpacingY = kbKey.spacingFor("symbol").second?.dp,
+                        onKeyPressDown = callbacks.onKeyPressDown,
+                        specialKeyTextColor = specialKeyTextColor,
+                        enterKeyText = state.enterKeyText,
                         modifier = Modifier.weight(1f).fillMaxWidth().then(panelCursorMod)
                     )
 
@@ -3053,6 +3096,9 @@ fun KeyboardView(
             ForgetLearningConfirm(pending.word, pending.message, Modifier.matchParentSize(),
                 onCancel = { onHapticFeedback?.invoke(); deletePending = null },
                 onConfirm = { onHapticFeedback?.invoke(); deletePending = null; pending.onConfirm() },
+                onDetails = pending.details?.let { details ->
+                    { onHapticFeedback?.invoke(); deletePending = null; candidateDetails = details }
+                },
                 pinned = pending.pin?.pinned,
                 onPin = { onHapticFeedback?.invoke(); deletePending = null; pending.pin?.apply?.invoke() },
                 pinnedPlace = pending.pin?.pinnedPlace ?: 0,
@@ -3073,6 +3119,12 @@ fun KeyboardView(
                 },
                 tones = pending.tones?.variants,
                 onTone = { toned -> onHapticFeedback?.invoke(); deletePending = null; pending.tones?.pick?.invoke(toned) })
+        }
+
+        // 长按候选“详情”：拼音 + 释义 + 来源（同窗口不夺焦点，避免焦点型弹窗导致 IME 被系统收起）。
+        candidateDetails?.let { details ->
+            CandidateDetailsCard(details, Modifier.matchParentSize(),
+                onClose = { onHapticFeedback?.invoke(); candidateDetails = null })
         }
 
         // A route change replaces only the panel content, never restarts the reveal host.
@@ -3450,7 +3502,9 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
     pinnedPlace: Int = 0, placeHere: Int = 0, onPinHere: () -> Unit = {},
     swapChars: List<String>? = null, onSwapChar: (Int) -> Unit = {},
     /** 长按候选里能换肤色的表情：原色和 5 种肤色，点一个上屏那个（[onTone]）。 */
-    tones: List<String>? = null, onTone: (String) -> Unit = {}) {
+    tones: List<String>? = null, onTone: (String) -> Unit = {},
+    /** 长按候选“详情”（2026-12-10 精简改版第三轮）：null＝不出详情按钮。 */
+    onDetails: (() -> Unit)? = null) {
     if (pinned == null && tones.isNullOrEmpty()) {
         KeyboardConfirmCard(
             title = "忘掉学习",
@@ -3459,6 +3513,8 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
             destructive = true,
             tag = "forget-learning-confirm",
             modifier = modifier, onCancel = onCancel, onConfirm = onConfirm,
+            extraLabel = if (onDetails != null) "详情" else null,
+            onExtra = { onDetails?.invoke() },
             parts = parts, onPart = onPart)
         return
     }
@@ -3477,9 +3533,54 @@ internal fun ForgetLearningConfirm(word: String, message: String?, modifier: Mod
             null -> Unit
         }
         add(PinCardAction("忘记", "forget-learning-confirm-forget", PinCardIcon.Forget, destructive = true, onClick = onConfirm))
+        // 长按候选“详情”（2026-12-10 精简改版第三轮）：不删词，只看拼音、释义和来源。
+        if (onDetails != null) add(PinCardAction("详情", "forget-learning-confirm-details", PinCardIcon.Details, onClick = onDetails))
     }
     CandidatePinCard(word, message ?: if (pinned == true && pinnedPlace >= 1) "已固定在第 $pinnedPlace 位" else null,
         actions, modifier, onCancel, parts, onPart, swapChars, onSwapChar, tones, onTone)
+}
+
+/** 长按候选“详情”弹窗（2026-12-10 精简改版第三轮）：拼音 + 释义 + 来源；词频精确数不做。 */
+@Composable
+private fun CandidateDetailsCard(details: CandidateDetails, modifier: Modifier, onClose: () -> Unit) {
+    SplitGapTouchCover()
+    val cardColors = keyboardCardColors()
+    Box(
+        modifier = modifier
+            .background(cardColors.scrim)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+            .testTag("candidate-details"),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.widthIn(max = 360.dp),
+            colors = CardDefaults.cardColors(containerColor = cardColors.card)
+        ) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("「${details.word}」", style = MaterialTheme.typography.titleMedium, color = cardColors.text,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f))
+                    androidx.compose.material3.IconButton(onClick = onClose) {
+                        Icon(Icons.Default.Close, contentDescription = "关闭", tint = cardColors.text.copy(alpha = .7f))
+                    }
+                }
+                CandidateDetailRow("拼音", details.pinyin ?: "暂无", cardColors.text)
+                CandidateDetailRow("释义", details.gloss ?: "暂无", cardColors.text)
+                CandidateDetailRow("来源", details.source, cardColors.text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CandidateDetailRow(label: String, value: String, textColor: androidx.compose.ui.graphics.Color) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = textColor.copy(alpha = .7f),
+            modifier = Modifier.width(48.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.weight(1f))
+    }
 }
 
 private sealed interface PinCardIcon {
@@ -3487,6 +3588,8 @@ private sealed interface PinCardIcon {
     data class PinAt(val place: Int) : PinCardIcon
     data object Unpin : PinCardIcon
     data object Forget : PinCardIcon
+    /** 长按候选“详情”（2026-12-10 精简改版第三轮）。 */
+    data object Details : PinCardIcon
 }
 
 private class PinCardAction(val label: String, val tag: String, val icon: PinCardIcon,
@@ -3595,6 +3698,7 @@ private fun PinCardIconView(icon: PinCardIcon, tint: Color) {
     when (icon) {
         PinCardIcon.Pin -> Icon(Icons.Default.PushPin, null, size, tint)
         PinCardIcon.Forget -> Icon(Icons.Default.DeleteOutline, null, size, tint)
+        PinCardIcon.Details -> Icon(Icons.Default.Info, null, size, tint)
         // 取消固定：图钉上画一道斜杠。
         PinCardIcon.Unpin -> Icon(Icons.Outlined.PushPin, null, size.drawWithContent {
             drawContent()
@@ -3707,8 +3811,24 @@ private data class DeletePendingWord(
     val swap: SentenceParts? = null,
     /** 长按候选里的表情：它的肤色（原色在前），点一个上屏那个肤色；null＝不是能换肤色的表情（不显示）。 */
     val tones: EmojiTones? = null,
+    /** 长按候选“详情”：拼音（候选栏现成的 comment）+ 释义 + 来源；null＝不出详情按钮。 */
+    val details: CandidateDetails? = null,
     val onConfirm: () -> Unit,
 )
+
+/**
+ * 候选词详情（2026-12-10 精简改版第三轮）：拼音是候选栏现成的 comment，释义走
+ * [com.kingzcheung.xime.gloss.CandidateGlossary]，来源只分两档——你打过的词是个人学习，
+ * 其余是内置词库（细胞词典导入的词编译进词典了，逐词分不出来，也算内置词库）。
+ * 词频精确数不做：引擎不给词频，只有相对排序。
+ */
+private data class CandidateDetails(val word: String, val pinyin: String?, val gloss: String?, val learned: Boolean) {
+    val source: String get() = if (learned) "个人学习" else "内置词库"
+}
+
+private fun buildCandidateDetails(word: String, pinyin: String?, learned: Boolean): CandidateDetails =
+    CandidateDetails(word, pinyin?.takeIf { it.isNotBlank() },
+        com.kingzcheung.xime.gloss.CandidateGlossary.englishFor(word), learned)
 
 /** 候选里的表情能换的肤色（[com.kingzcheung.xime.data.EmojiSkinTone.variants]），和点了某个肤色后怎么上屏。 */
 private class EmojiTones(val variants: List<String>, val pick: (String) -> Unit)

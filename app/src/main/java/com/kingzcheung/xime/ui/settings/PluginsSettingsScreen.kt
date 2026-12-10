@@ -103,7 +103,6 @@ fun PluginsSettingsContent(
     onNavigateToPluginSettings: (String) -> Unit = {},
     onNavigateToPluginDetail: (String) -> Unit = {},
     onNavigateToSpeechToText: () -> Unit = {},
-    onNavigateToClipboardSync: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -137,7 +136,6 @@ fun PluginsSettingsContent(
             onNavigateToPluginSettings = onNavigateToPluginSettings,
             onNavigateToPluginDetail = onNavigateToPluginDetail,
             onNavigateToSpeechToText = onNavigateToSpeechToText,
-            onNavigateToClipboardSync = onNavigateToClipboardSync,
         )
     }
 }
@@ -171,7 +169,6 @@ internal fun InstalledPluginsList(
     onNavigateToPluginSettings: (String) -> Unit = {},
     onNavigateToPluginDetail: (String) -> Unit = {},
     onNavigateToSpeechToText: () -> Unit = {},
-    onNavigateToClipboardSync: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val viewModel: PluginsSettingsViewModel = viewModel()
@@ -257,11 +254,8 @@ internal fun InstalledPluginsList(
                                 extension.id == activeClipboardSyncPluginId
                             else -> false
                         },
-                        onActivate = when (extension.category) {
-                            // 语音页已改为内置在线接口，不再挑语音插件。
-                            PluginCategory.CLIPBOARD_SYNC -> onNavigateToClipboardSync
-                            else -> null
-                        }
+                        // 语音页已改为内置在线接口，不再挑语音插件；剪贴板同步随 2026-12-10 精简改版砍掉，同步插件不再从这里激活。
+                        onActivate = null
                     )
                 }
             }

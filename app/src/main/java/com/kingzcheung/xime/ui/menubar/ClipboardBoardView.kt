@@ -226,13 +226,6 @@ internal fun ConnectedClipboardBoard(
         // Source changes must not reuse grid animation state from the text-only board.
         galleryPhotosEnabled = galleryPhotosEnabled,
         onAssignGroup = groupStore::assign,
-        onManageGroups = { record ->
-            groupStore.setKeyboardEntry(record)
-            context.startActivity(com.kingzcheung.xime.service.settingsActivityIntent(context,
-                com.kingzcheung.xime.ui.settings.SettingsRoutes.ClipboardGroups))
-            // The keyboard left open covered 新建分组 on the settings page (tablet 11-05); Back there returns here.
-            hideKeyboardFrom(context)
-        },
         onOpenSettings = {
             context.startActivity(com.kingzcheung.xime.service.settingsActivityIntent(context,
                 com.kingzcheung.xime.ui.settings.SettingsRoutes.ClipboardPanel))
@@ -366,11 +359,6 @@ internal fun ClipboardBoardView(
     onRememberPosition: ((ClipboardBoardPosition) -> Unit)? = null,
     /** Puts records into a group (null: out of their group); they are not fixed. */
     onAssignGroup: (Set<String>, String?) -> Unit = { _, _ -> },
-    /**
-     * Opens the group settings (new, rename, delete); null hides those entries. The argument is the
-     * record whose 分组 menu offered 新建分组 (the new group takes it); null from 管理分组.
-     */
-    onManageGroups: ((String?) -> Unit)? = null,
     /** Opens Settings › 剪贴板面板 (the switches of this menu and the board's other settings); null hides it. */
     onOpenSettings: (() -> Unit)? = null,
     /** The add (true) or edit form is about to open from this tab. */
@@ -921,7 +909,7 @@ internal fun ClipboardBoardView(
                 add(LongPressMenuEntry(Icons.Default.DeleteOutline, "删除", colors.error) {
                     deleteAnchor = anchor.position; deleting = listOf(card)
                 })
-                if (groups.groups.isNotEmpty() || onManageGroups != null) {
+                if (groups.groups.isNotEmpty()) {
                     add(LongPressMenuEntry(Icons.Default.Folder, groups.groupOf(card.key)?.let { "分组：${it.name}" } ?: "分组",
                         tag = "clipboard-item-group") { menuFocus = 0; groupMenu = anchor })
                 }
@@ -972,14 +960,6 @@ internal fun ClipboardBoardView(
                 if (current != null) add(LongPressMenuEntry(Icons.Default.Close, "移出分组", tag = "clipboard-group-leave") {
                     assignGroup(setOf(key), null)
                 })
-                onManageGroups?.let { manage ->
-                    // No group yet: the group made on the settings page takes this record (tablet 11-05).
-                    val creating = groups.groups.isEmpty()
-                    add(LongPressMenuEntry(if (creating) Icons.Default.Add else Icons.Default.Settings,
-                        if (creating) "新建分组" else "管理分组", tag = "clipboard-group-manage") {
-                        manage(key.takeIf { creating })
-                    })
-                }
             }
             keyboardMenuEntries[0] = actions
             LongPressMenuOverlay(anchor.position.bounds, anchor.position.occupied,
@@ -999,8 +979,6 @@ internal fun ClipboardBoardView(
                 add(CompactActionMenuEntry(Icons.Default.PhotoLibrary, if (photoAccess) "关闭最近截图" else "启用最近截图",
                     tag = "clipboard-photos", onClick = onPhotoAccess))
                 onPullRemote?.let { action -> add(CompactActionMenuEntry(Icons.Default.Sync, "同步", tag = "clipboard-sync", onClick = action)) }
-                onManageGroups?.let { action -> add(CompactActionMenuEntry(Icons.Default.Folder, "管理分组",
-                    tag = "clipboard-manage-groups") { action(null) }) }
                 onOpenSettings?.let { action -> add(CompactActionMenuEntry(Icons.Default.Settings, "剪贴板设置",
                     tag = "clipboard-settings", onClick = action)) }
                 closeAfterPaste?.let { on -> add(CompactActionMenuEntry(

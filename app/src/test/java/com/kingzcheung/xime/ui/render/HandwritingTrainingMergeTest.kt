@@ -45,17 +45,18 @@ class HandwritingTrainingMergeTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    @Test fun selfBuildHasOneWritingEntry() {
+    /** 精简改版：手写训练与贡献手写样本入口已砍，手写页不再有这两个入口（自用包、公开包都一样）。 */
+    @Test fun selfBuildHasNoWritingEntry() {
         rule.setContent { MaterialTheme { HandwritingSettingsContent(onBack = {}, devTools = true) } }
-        rule.onNodeWithText("手写训练").assertExists()
+        rule.onAllNodesWithText("手写训练").assertCountEquals(0)
         rule.onAllNodesWithText("手写数据采集").assertCountEquals(0)
         rule.onAllNodesWithText("贡献手写样本").assertCountEquals(0)
         rule.onAllNodesWithText("手写训练模式").assertCountEquals(0)
     }
 
-    @Test fun publicBuildKeepsOnlyContribute() {
+    @Test fun publicBuildHasNoContributeEntry() {
         rule.setContent { MaterialTheme { HandwritingSettingsContent(onBack = {}, devTools = false) } }
-        rule.onNodeWithText("贡献手写样本").assertExists()
+        rule.onAllNodesWithText("贡献手写样本").assertCountEquals(0)
         rule.onAllNodesWithText("手写训练").assertCountEquals(0)
         rule.onAllNodesWithText("手写数据采集").assertCountEquals(0)
     }

@@ -10,14 +10,6 @@ import androidx.compose.ui.text.TextRange
 class SettingsSearchTest {
     private fun titles(q: String) = searchSettings(q).map { it.title }
 
-    @Test fun portableSearchLeadsToTheJsonSection() {
-        for (q in listOf("跨端", "JSON", "选词记忆")) {
-            val entry = searchSettings(q).first { it.title == "跨端备份（JSON）" }
-            assertEquals(SettingsRoutes.Backup, entry.target)
-            assertEquals(entry.title, entry.anchor)
-        }
-    }
-
     @Test fun gifSearchOpensTheImagePicker() {
         assertTrue("用自己的图片" in titles("gif"))
     }
@@ -84,12 +76,10 @@ class SettingsSearchTest {
         assertEquals(SettingsRoutes.ChineseInput, settingsJumpEntry("语言与方案 › 中文输入")?.target)
     }
 
-    /** 用户 11-19：找不到怎么导入 Rime 方案。搜「导入方案」「rime」直接到语言与方案页的那一行。 */
-    @Test fun importSchemeIsFoundOnTheLanguagePage() {
-        for (q in listOf("导入方案", "rime", "怎么导入")) {
-            val entry = searchSettings(q).first { it.title == "导入方案" }
-            assertEquals(q, "languages", entry.target)
-        }
+    /** 精简改版：自定义方案导入已砍，搜「导入方案」不再出导入入口；已安装的方案仍在。 */
+    @Test fun importSchemeIsGoneFromSearch() {
+        assertTrue(searchSettings("导入方案").none { it.title == "导入方案" })
+        assertTrue("已安装的方案" in titles("方案"))
     }
 
     @Test fun titleMatchesComeFirst() {
@@ -116,20 +106,12 @@ class SettingsSearchTest {
         assertTrue("没登记自动展开：${folded - TIMING_SEARCH_KEYS}", TIMING_SEARCH_KEYS.containsAll(folded))
     }
 
-    /** 滑行（英文、中文、九键和两个选项）11-09 合到「键盘布局 › 滑行输入」一页，搜「滑行输入」先出这一页，各项都在同一页。 */
-    @Test fun glideSettingsLiveOnOnePage() {
-        val found = searchSettings("滑行输入")
-        assertEquals("滑行输入", found.first().title)
-        for (name in listOf("划选输入", "滑选输入")) {
-            assertEquals(name, found.first().target, searchSettings(name).first().target)
+    /** 精简改版：滑行输入入口已砍，搜滑行不再出滑行页与三项开关。 */
+    @Test fun glideSettingsAreGoneFromSearch() {
+        assertTrue(searchSettings("滑行输入").none { it.title == "滑行输入" })
+        for (title in listOf("英文滑行", "中文滑行", "九键滑行", "滑行时实时显示词", "逐字删除中文滑行", "贡献滑行轨迹", "自动贡献")) {
+            assertTrue("$title 还在搜索里", searchSettings(title).none { it.title == title })
         }
-        assertEquals(LayoutInputCategory.Glide.route, found.first().target)
-        for (title in listOf("英文滑行", "中文滑行", "九键滑行", "滑行时实时显示词", "逐字删除中文滑行")) {
-            val entry = found.single { it.title == title }
-            assertEquals(title, LayoutInputCategory.Glide.route, entry.target)
-            assertEquals(title, "设置 › 键盘布局 › 滑行输入", entry.path)
-        }
-        assertTrue("九键滑行" in titles("九宫格 滑行"))
     }
 
     /** 新设置树：每项只出现一处，路径都从首页（设置）或更多设置开始。 */
@@ -150,13 +132,6 @@ class SettingsSearchTest {
         assertTrue("空格两侧的标点" in titles("拳角"))
         assertTrue("空格两侧的标点" in titles("板角"))
         assertTrue("靠边停靠" in titles("扶窗"))
-        assertTrue("游戏直通" in titles("打游戏"))
-        assertTrue("游戏直通" in titles("WASD"))
-        assertTrue("鼠标侧键" in titles("鼠标"))
-        assertTrue("鼠标侧键" in titles("侧键"))
-        assertTrue("手柄操作" in titles("手柄"))
-        assertTrue("手柄操作" in titles("xbox"))
-        assertTrue("手柄操作" in titles("遥控器"))
         assertTrue("显示模式" in titles("夜间模式"))
         assertTrue("玻璃效果" in titles("毛玻璃"))
         assertTrue("剪贴板排列" in titles("剪切板"))
@@ -164,10 +139,7 @@ class SettingsSearchTest {
         assertTrue("剪贴板排列" in titles("卡片显示行数"))
         assertTrue("剪贴板排列" in titles("图片高度"))
         assertTrue("最近图片" in titles("最近截图"))
-        assertTrue("性能与省电" in titles("卡顿"))
         assertTrue("我的短语" in titles("快捷短语"))
-        assertTrue("Ctrl + 空格" in titles("ctrl"))
-        assertTrue("Ctrl + 空格" in titles("ＣＴＲＬ"))
     }
 
     /** 开着「繁体输出」搜设置：繁体字按简体找（10-31 新用户模拟里搜“十四鍵”什么都没找到）。 */
@@ -228,9 +200,7 @@ class SettingsSearchTest {
         assertTrue("拍照识别模型" in titles("OCR"))
         assertTrue("拍照识别模型" in titles("拍照识字"))
         assertTrue("逗号键分词" in titles("隔音符"))
-        assertTrue("中文滑行" in titles("划词"))
         assertTrue("生僻字" in titles("罕用字"))
-        assertTrue("插件市场" in titles("扩展市场"))
         assertTrue("按键音色" in titles("案件音色"))
         assertTrue("浅色遮罩" in titles("变暗"))
         assertTrue("深色遮罩" in titles("背景暗度"))

@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.twotone.ModelTraining
 import androidx.compose.material.icons.twotone.Inventory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.VolunteerActivism
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,8 +32,6 @@ import androidx.compose.ui.unit.dp
 fun HandwritingSettingsContent(
     onBack: () -> Unit,
     onOpenModels: () -> Unit = {},
-    onOpenTraining: () -> Unit = {},
-    onOpenContribute: () -> Unit = {},
     devTools: Boolean = com.kingzcheung.xime.BuildConfig.DEV_TOOLS || com.kingzcheung.xime.BuildConfig.DEBUG,
 ) {
     Scaffold(modifier = Modifier.testTag("handwriting-settings"), containerColor = MaterialTheme.colorScheme.surface,
@@ -50,15 +46,6 @@ fun HandwritingSettingsContent(
             SettingsSection(title = "手写模型", content = {
                 SettingsItem(Icons.TwoTone.Inventory, "已安装的手写模型",
                     "切换或删除手写模型", onClick = onOpenModels, showArrow = true)
-            })
-            SettingsSection(title = "改进手写", content = {
-                if (devTools) {
-                    SettingsItem(Icons.TwoTone.ModelTraining, "手写训练",
-                        "按题写字，导出训练或贡献给作者", onClick = onOpenTraining, showArrow = true)
-                } else {
-                    SettingsItem(Icons.TwoTone.VolunteerActivism, "贡献手写样本",
-                        "按题写字，分享或上传给作者训练手写模型", onClick = onOpenContribute, showArrow = true)
-                }
             })
         }
     }

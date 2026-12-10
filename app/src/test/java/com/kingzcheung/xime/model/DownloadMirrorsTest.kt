@@ -44,6 +44,18 @@ class DownloadMirrorsTest {
         assertTrue(DownloadMirrors.candidates("", emptyList(), preferDomestic = true).isEmpty())
     }
 
+    /** 测试下载渠道（2026-12-10 精简改版第三轮）：测试地址是模型目录，按原地址的文件名拼，排首位。 */
+    @Test fun testAddressGoesFirst() {
+        val test = "https://test.example.com/models/"
+        assertEquals("https://test.example.com/models/a.tar.bz2", DownloadMirrors.testCandidate(github, test))
+        assertEquals("https://test.example.com/models/a.tar.bz2",
+            DownloadMirrors.testCandidate(github, "https://test.example.com/models"))
+        assertEquals("https://test.example.com/models/tokens.txt", DownloadMirrors.testCandidate(hf, test))
+        assertNull(DownloadMirrors.testCandidate(github, ""))
+        assertNull(DownloadMirrors.testCandidate(github, "   "))
+        assertNull(DownloadMirrors.testCandidate("https://example.com/", test))
+    }
+
     /** GitHub 在国内常下不动：商店里每个还能下载的文件都要有一条国内线路（魔搭或 HuggingFace 国内镜像）。 */
     @Test fun everyDownloadableModelHasADomesticRoute() {
         val missing = BuiltinModelCatalog.models.flatMap { model ->

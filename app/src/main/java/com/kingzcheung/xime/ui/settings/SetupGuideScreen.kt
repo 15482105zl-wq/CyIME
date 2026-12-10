@@ -770,9 +770,7 @@ internal fun SetupMoreContent(
                     GuideHeading("其他设置")
                     GuideCard {
                         listOf(
-                            Triple(SettingsRoutes.ClipboardSync, "剪贴板同步", "在手机、电脑和平板之间同步剪贴板内容"),
                             Triple(SettingsRoutes.KeyboardResize, "键盘尺寸与位置", "拖动调整键盘的高度、宽度和位置"),
-                            Triple(SettingsRoutes.Performance, "性能与省电", "按键动效、炫光和语音模型的内存保留时间"),
                         ).forEachIndexed { index, (route, title, subtitle) ->
                             if (index > 0) GuideDivider()
                             Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).testTag("setup-more-open:$route")

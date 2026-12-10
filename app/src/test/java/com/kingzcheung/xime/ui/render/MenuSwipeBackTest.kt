@@ -172,7 +172,7 @@ class MenuSwipeBackTest {
         voice.performTouchInput { swipe(Offset(width * .8f, centerY), Offset(width * .8f - 150f, centerY), 300) }
         rule.runOnIdle { assertEquals(0, taps) }
         voice.assertIsDisplayed()
-        sound.performClick()
+        voice.performClick()
         rule.runOnIdle { assertEquals(1, taps) }
     }
 

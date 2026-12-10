@@ -144,7 +144,7 @@ fun ClipboardGroupSettingsContent(onBack: () -> Unit) {
                     }
                 }
                 item(key = "note") {
-                    SettingsNote("长按拖动调整顺序。关掉的分类不显示，记录仍在「全部」里。")
+                    SettingsNote("长按拖动调整顺序。关掉的分类不显示，记录仍在「全部」里。常用语没有条数上限，共用 2MB 存储空间。")
                 }
             }
         }

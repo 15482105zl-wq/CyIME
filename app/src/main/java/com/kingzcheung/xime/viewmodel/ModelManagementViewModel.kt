@@ -58,6 +58,10 @@ data class ModelManagementUiState(
     val downloadRegion: DownloadRegion = DownloadRegion.AUTO,
     /** 自动模式下的判断结果：是否按中国大陆线路下载。 */
     val detectedChina: Boolean = false,
+    /** 测试下载渠道开关（2026-12-10 精简改版第三轮）。 */
+    val testEnabled: Boolean = false,
+    /** 测试下载渠道地址（测试服务器的模型目录）。 */
+    val testAddress: String = "",
 ) {
     /** 商店里按分类过滤后的模型列表；已全部退役的条目不再提供下载（已下载的仍在模型管理里可删）。 */
     val filteredModels: List<ModelItemState>
@@ -74,6 +78,8 @@ class ModelManagementViewModel(application: Application) : AndroidViewModel(appl
     private val _uiState = MutableStateFlow(ModelManagementUiState(
         downloadRegion = DownloadMirrors.region(context),
         detectedChina = DownloadMirrors.detectChina(context),
+        testEnabled = DownloadMirrors.isTestEnabled(context),
+        testAddress = DownloadMirrors.getTestAddress(context),
     ))
     val uiState: StateFlow<ModelManagementUiState> = _uiState.asStateFlow()
 
@@ -300,6 +306,18 @@ class ModelManagementViewModel(application: Application) : AndroidViewModel(appl
     fun setDownloadRegion(region: DownloadRegion) {
         DownloadMirrors.setRegion(context, region)
         _uiState.update { it.copy(downloadRegion = region) }
+    }
+
+    /** 测试下载渠道开关：开着时模型先从测试地址下载。 */
+    fun setTestEnabled(enabled: Boolean) {
+        DownloadMirrors.setTestEnabled(context, enabled)
+        _uiState.update { it.copy(testEnabled = enabled) }
+    }
+
+    /** 测试下载渠道地址（测试服务器的模型目录）。 */
+    fun setTestAddress(address: String) {
+        DownloadMirrors.setTestAddress(context, address)
+        _uiState.update { it.copy(testAddress = address.trim()) }
     }
 
     /** 从选中的文件、整合包或文件夹导入；按哈希自动认出属于哪个模型。 */

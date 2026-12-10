@@ -2,8 +2,6 @@ package com.kingzcheung.xime.ui.settings
 
 import android.content.Context
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -87,9 +84,6 @@ import com.kingzcheung.xime.ui.menubar.dragOrderItem
 @Composable
 fun SchemaSettingsContent(
     onBack: () -> Unit,
-    onNavigateToRimeFileBrowser: () -> Unit = {},
-    /** 从「语言与方案 › 导入方案」进来：打开页面就接着选文件（用户 11-19：找不到怎么导入）。 */
-    startImport: Boolean = false,
 ) {
     val context = LocalContext.current
     val viewModel: SchemaSettingsViewModel = viewModel()
@@ -124,101 +118,6 @@ fun SchemaSettingsContent(
     LaunchedEffect(localUiState.installingId, localUiState.packages) {
         if (localUiState.installingId == null) viewModel.refresh()
     }
-    var showImportWarning by remember { mutableStateOf(false) }
-    var dontShowImportWarning by remember { mutableStateOf(false) }
-    var pendingImportAction by remember { mutableStateOf<() -> Unit>({}) }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris ->
-        for (uri in uris) {
-            viewModel.importSchemaFile(uri)
-        }
-    }
-
-    // 导入前说清楚认哪些文件、导入后去哪里；看过可勾「不再显示」，以后点「导入方案」直接选文件。
-    if (showImportWarning) {
-        AlertDialog(
-            onDismissRequest = {
-                showImportWarning = false
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = {
-                Text("导入方案", fontWeight = FontWeight.SemiBold)
-            },
-            text = {
-                Column {
-                    Text("可以导入：", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "· Rime 方案压缩包(.zip、.tar.gz)\n" +
-                            "· 单个方案或词库文件(.schema.yaml、.dict.yaml)",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        "导入后自动安装启用，同名文件会先问你。",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    SettingsJumpText(
-                        "五笔等常用方案在「扩展 › 方案」里获取。",
-                        jumps = listOf("扩展 › 方案"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    // 11-18 实测（公开短信 2000 句）：自带拼音装上词组模型后，26 键和双拼首选与万象（带它的语法模型）打平，
-                    // 九键、生僻词明显更准；雾凇原版、白霜、朙月都不如自带。别让人为了准确率去导入。
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "推荐自带拼音，装上整句模型后更准。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { dontShowImportWarning = !dontShowImportWarning }
-                    ) {
-                        Checkbox(checked = dontShowImportWarning, onCheckedChange = { dontShowImportWarning = it })
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("不再显示", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (dontShowImportWarning) SettingsPreferences.setSchemaImportWarningDismissed(context, true)
-                        showImportWarning = false
-                        pendingImportAction()
-                    }
-                ) { Text("选择文件") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showImportWarning = false }) {
-                    Text("取消")
-                }
-            }
-        )
-    }
-
-    fun requireImportWarning(action: () -> Unit) {
-        if (SettingsPreferences.isSchemaImportWarningDismissed(context)) {
-            action()
-        } else {
-            pendingImportAction = action
-            showImportWarning = true
-        }
-    }
-    // 只在刚进来时开一次；选完文件回到这页、转屏都不再弹。
-    var startImportHandled by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(startImport) {
-        if (startImport && !startImportHandled) {
-            startImportHandled = true
-            requireImportWarning { importLauncher.launch(arrayOf("*/*")) }
-        }
-    }
-
     LaunchedEffect(uiState.toastMessage) {
         uiState.toastMessage?.let { message ->
             com.kingzcheung.xime.ui.i18n.UiToast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -270,11 +169,6 @@ fun SchemaSettingsContent(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
-                },
-                actions = {
-                    TextButton(onClick = { requireImportWarning { importLauncher.launch(arrayOf("*/*")) } }) {
-                        Text("导入方案", style = MaterialTheme.typography.labelMedium)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -428,12 +322,6 @@ fun SchemaSettingsContent(
                                 onUninstall = { localViewModel.uninstall(pkg) },
                             )
                         }
-                    }
-                }
-                // 直接看、改 Rime 文件只用来排错，放在高级方案后面。
-                item {
-                    TextButton(onClick = onNavigateToRimeFileBrowser) {
-                        Text("Rime 配置文件(高级)")
                     }
                 }
                 // 启停、导入已自动应用（#340）；全量重新部署只用来修坏掉的编译结果，或手动改了 Rime 文件之后。

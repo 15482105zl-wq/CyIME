@@ -91,14 +91,6 @@ private fun ChineseOutputSection() {
         CandidateExtraLegend("rare-characters-legend", "chan", listOf("缠", "馋", "产"), "瀺", input.rareCharacters,
             skipped = true)
         HorizontalDivider()
-        // 11-20 从生僻字分出来（他：是日语的字就叫日语的字，是什么就叫什么），各自默认关，候选后面注「日」「韩」「粤」。
-        SettingsToggleItem(Icons.TwoTone.FontDownload, "日文汉字",
-            "在中文字后面给出日本用字和人名地名",
-            checked = input.japaneseKanji, onCheckedChange = { input.copy(japaneseKanji = it).save(context) },
-            costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.JAPANESE_KANJI)
-        CandidateExtraLegend("japanese-kanji-legend", "ze", listOf("泽", "则", "责"), "沢", input.japaneseKanji,
-            skipped = true)
-        HorizontalDivider()
         SettingsToggleItem(Icons.TwoTone.FontDownload, "韩文汉字",
             "在中文字后面给出韩国自造的汉字",
             checked = input.koreanHanja, onCheckedChange = { input.copy(koreanHanja = it).save(context) },

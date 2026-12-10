@@ -187,6 +187,10 @@ fun ModelLocalContent(
                     region = uiState.downloadRegion,
                     detectedChina = uiState.detectedChina,
                     onRegion = viewModel::setDownloadRegion,
+                    testEnabled = uiState.testEnabled,
+                    testAddress = uiState.testAddress,
+                    onTestEnabled = viewModel::setTestEnabled,
+                    onTestAddress = viewModel::setTestAddress,
                 )
             }
             item(key = "model-import") {
@@ -278,7 +282,14 @@ private fun DownloadRegionSection(
     region: DownloadRegion,
     detectedChina: Boolean,
     onRegion: (DownloadRegion) -> Unit,
+    testEnabled: Boolean,
+    testAddress: String,
+    onTestEnabled: (Boolean) -> Unit,
+    onTestAddress: (String) -> Unit,
 ) {
+    var address by androidx.compose.runtime.remember(testAddress) {
+        androidx.compose.runtime.mutableStateOf(testAddress)
+    }
     SettingsSection(title = "下载线路") {
         Column(Modifier.selectableGroup().testTag("model-source")) {
             DownloadRegion.entries.forEachIndexed { index, option ->
@@ -301,6 +312,30 @@ private fun DownloadRegionSection(
             }
             ModelRowDivider()
             ModelSectionNote("下载失败会自动换线路。")
+            ModelRowDivider()
+            // 测试下载渠道（2026-12-10 精简改版第三轮）：开着时模型先从测试地址下，sha256 校验照常。
+            SettingsToggleItem(
+                title = "测试下载渠道",
+                subtitle = "开着时模型先从测试地址下载，失败再走正常线路",
+                checked = testEnabled,
+                onCheckedChange = onTestEnabled,
+            )
+            if (testEnabled) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = address,
+                        onValueChange = { address = it; onTestAddress(it) },
+                        label = { Text("测试地址") },
+                        placeholder = { Text("https://测试服务器地址/模型目录/") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("model-test-address"),
+                    )
+                    Text("测试服务器的模型目录，以 / 结尾，按文件名取文件；下载后仍按 sha256 校验。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

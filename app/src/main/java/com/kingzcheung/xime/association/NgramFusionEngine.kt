@@ -134,6 +134,8 @@ class NgramFusionEngine(private val context: Context, private val userNgramCache
             }
         }
         learningLexicon.domain?.merge(allCandidates, context, matched)
+        // 联想诗词：打完名句上句，出下句（整句才接，平时查不到）。
+        PoetryContinuations.merge(allCandidates, context)
         // Imported personal corpora carry their own counts (0.4·share); typed observations are
         // shares over few events, so they earn weight gradually (n/USER_CONFIDENCE_EVENTS).
         userNgramCache.profileCandidates(context).forEach { candidate ->

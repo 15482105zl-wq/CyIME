@@ -102,7 +102,6 @@ fun SettingsMainContent(
     onNavigateToDictionary: () -> Unit,
     onNavigateToPlugins: () -> Unit,
     onNavigateToModelLocal: () -> Unit = {},
-    onNavigateToHandwritingTraining: () -> Unit = {},
     onNavigateToSmartPrediction: () -> Unit,
     onNavigateToSpeechToText: () -> Unit,
     onNavigateToInputMode: () -> Unit = {},

@@ -165,7 +165,6 @@ fun AboutContent(
     onNavigateToLogViewer: () -> Unit = {},
     onNavigateToFeedback: () -> Unit = {},
     onNavigateToHandwritingCapture: () -> Unit = {},
-    onNavigateToStorageSpace: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -349,16 +348,6 @@ fun AboutContent(
                             icon = Icons.TwoTone.BugReport,
                             title = "日志查看器",
                             onClick = onNavigateToLogViewer
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 56.dp),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                        SettingsItem(
-                            icon = Icons.TwoTone.Storage,
-                            title = "存储空间",
-                            onClick = onNavigateToStorageSpace
                         )
                         // 彩蛋（用户 11-15）：默认关；老人包不放。刚打开时马上放一遍。
                         if (!BuildConfig.ELDER) {

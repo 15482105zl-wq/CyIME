@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.twotone.ContentPaste
-import androidx.compose.material.icons.twotone.Folder
 import androidx.compose.material.icons.twotone.Sync
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kingzcheung.xime.clipboard.CLIPBOARD_LIST_LAYOUT_KEY
-import com.kingzcheung.xime.clipboard.ClipboardGroupStore
 import com.kingzcheung.xime.clipboard.ClipboardImages
 import com.kingzcheung.xime.clipboard.ImageAccessActivity
 import com.kingzcheung.xime.clipboard.migrateClipboardDisplayPrefs
@@ -69,7 +67,7 @@ import com.kingzcheung.xime.ui.menubar.clipboardClosesAfterPaste
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> Unit, onNavigateToSync: () -> Unit = {}) {
+fun ClipboardPanelSettingsContent(onBack: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
@@ -91,7 +89,7 @@ fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> 
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).settingsVerticalScroll(),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            ClipboardLookSettings(onNavigateToGroups)
+            ClipboardLookSettings()
             ClipboardPasteSettings()
             ClipboardHistoryLimitsSetting()
             SettingsSection(title = "隐私", content = {
@@ -99,15 +97,7 @@ fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> 
                 SettingsRowDivider()
                 ClipboardSensitiveSetting(inSection = false)
             })
-            SettingsSection(title = "同步与备份", content = {
-                SettingsItem(
-                    icon = Icons.TwoTone.Sync,
-                    title = "剪贴板同步",
-                    subtitle = "扫码连接电脑、手机或平板",
-                    onClick = onNavigateToSync,
-                    showArrow = true,
-                )
-                SettingsRowDivider()
+            SettingsSection(title = "备份", content = {
                 ClipboardExportSetting()
                 SettingsRowDivider()
                 ClipboardImportSetting()
@@ -117,14 +107,13 @@ fun ClipboardPanelSettingsContent(onBack: () -> Unit, onNavigateToGroups: () -> 
     }
 }
 
-/** 顶上的实时样子 + 改它的三样：排列、文字大小、最近图片；最后是分组入口。 */
+/** 顶上的实时样子 + 改它的三样：排列、文字大小、最近图片。 */
 @Composable
-private fun ClipboardLookSettings(onNavigateToGroups: () -> Unit) {
+private fun ClipboardLookSettings() {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("clipboard_board", Context.MODE_PRIVATE) }
     var list by remember { mutableStateOf(migrateClipboardDisplayPrefs(prefs)) }
     var textPercent by remember { mutableStateOf(clipboardCardTextPercent(prefs.getInt(CLIPBOARD_CARD_TEXT_SIZE_KEY, 100))) }
-    val groups by remember(context) { ClipboardGroupStore.getInstance(context) }.state.collectAsState()
     val images = remember(context) { ClipboardImages.getInstance(context) }
     // 和剪贴板 ⋯ 菜单里的「启用/关闭最近截图」是同一个值；去系统里给了权限回来时在 resume 里刷新。
     val screenshotsOn by images.photoAccess.collectAsState()
@@ -188,14 +177,6 @@ private fun ClipboardLookSettings(onNavigateToGroups: () -> Unit) {
             }
         }
         SettingsRowDivider()
-        SettingsItem(
-            icon = Icons.TwoTone.Folder,
-            title = "剪贴板分组",
-            subtitle = "分类和自建分组",
-            onClick = onNavigateToGroups,
-            showArrow = true,
-            status = groups.groups.size.takeIf { it > 0 }?.let { "$it 个" },
-        )
     })
 }
 

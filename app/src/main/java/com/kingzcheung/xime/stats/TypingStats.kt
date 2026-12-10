@@ -22,7 +22,7 @@ object TypingStats {
     private val lock = Any()
     private val io = Executors.newSingleThreadExecutor { Thread(it, "typing-stats").apply { isDaemon = true } }
     @Volatile private var appContext: Context? = null
-    @Volatile private var enabled = true
+    @Volatile private var enabled = false
     @Volatile private var loaded = false
     private var data = TypingStatsData()
     private var dirty = false
@@ -41,7 +41,7 @@ object TypingStats {
         if (appContext != null) return
         val app = context.applicationContext
         appContext = app
-        enabled = prefs(app).getBoolean(PREF_ENABLED, true)
+        enabled = prefs(app).getBoolean(PREF_ENABLED, false)
         TouchStatsStore.init(app)
         io.execute { ensureLoaded() }
     }
@@ -173,7 +173,7 @@ object TypingStats {
         }
     }
 
-    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(PREF_ENABLED, true)
+    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(PREF_ENABLED, false)
 
     fun setEnabled(context: Context, value: Boolean) {
         init(context)

@@ -56,6 +56,19 @@ class VoiceNumbersTest {
 
     @Test fun arabicTextIsUntouched() = check("3百" to "3百", "共3个" to "共3个", "0.05" to "0.05", "abc" to "abc")
 
+    /** 语音数学公式识别：根号/平方/立方/次方/分之写成符号，百分之不动，分数后跟平方不硬转。 */
+    @Test fun mathFormulas() {
+        val checkMath: (String, String) -> Unit = { spoken, written ->
+            assertEquals(spoken, written, spokenMathToSymbols(spoken))
+        }
+        checkMath("根号三" to "√3", "根号二" to "√2", "根号下九" to "√9", "根号十六" to "√16")
+        checkMath("三的平方" to "3²", "二的立方" to "2³", "二的三次方" to "2³", "二的十次方" to "2¹⁰")
+        checkMath("三分之二" to "2/3", "二分之三" to "3/2", "三的平方根" to "√3", "x的平方" to "x²")
+        checkMath("百分之五十" to "百分之五十", "三分之二的平方" to "2/3的平方")
+        assertEquals("50%", normalizeVoiceText("百分之五十", arabicNumbers = true))
+        assertEquals("√3", normalizeVoiceText("根号三"))
+    }
+
     @Test fun switchOnlyAppliesToChineseAndKeepsDictatedPunctuation() {
         assertEquals("一共三百二十五块。", normalizeVoiceText("一共三百二十五块句号"))
         assertEquals("一共325块。", normalizeVoiceText("一共三百二十五块句号", arabicNumbers = true))

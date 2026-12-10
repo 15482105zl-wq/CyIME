@@ -42,7 +42,7 @@ import com.kingzcheung.xime.settings.SettingsPreferences
  * [SYMBOLS]：角标怎么输入（上下滑输入符号、三选一、长按时长、反转方向）；[CORNER_HINTS]：键上画不画上下角标。
  * 12-04 两样都搬进「自定义按键」页（用户：自定义按键相关的设置都放到一起），分成「怎么输入」「键上显示」两组。
  */
-internal enum class InputExperiencePart { SYMBOLS, CORNER_HINTS, DELETE, FLICK_DISC, KANA, CURSOR, EDGE, TIMING, HANDWRITING, KEY_TEXT }
+internal enum class InputExperiencePart { SYMBOLS, CORNER_HINTS, DELETE, FLICK_DISC, CURSOR, EDGE, TIMING, HANDWRITING, KEY_TEXT }
 
 /** 「时长与距离」里的几项（设置搜索点中其中一项时自动展开，见 [InputExperienceSettings] 的 collapsedSummary）。 */
 internal val TIMING_SEARCH_KEYS = setOf("长按空格多久开始", "从中间滑到边缘走几行", "光标每移动一字所需距离", "上下滑输入符号的距离",
@@ -82,7 +82,7 @@ internal fun InputExperienceSettings(
             @Composable fun divider() { if (!first) HorizontalDivider(); first = false }
             if (InputExperiencePart.SYMBOLS in parts) {
             divider()
-            // 键盘滑动五选一（12-08 他：「说白了，我的键盘滑动只能有一种功能」）：整行开关列表，同一时间只有一个生效。
+            // 键盘滑动四选一（12-08 他：「说白了，我的键盘滑动只能有一种功能」）：整行开关列表，同一时间只有一个生效。
             KeySlideModeToggles(settings, edgePadding = false) { settings = it; it.save(context) }
             HorizontalDivider()
             // 分两组（用户 11-14）：上面管手势（滑不滑得出、长按做什么、方向），下面管键上画不画。
@@ -305,21 +305,6 @@ internal fun InputExperienceSettings(
                 Switch(checked = settings.flickDirectionDisc,
                     modifier = Modifier.testTag("flick-direction-disc"), onCheckedChange = {
                         settings = settings.copy(flickDirectionDisc = it); settings.save(context)
-                    })
-            }
-            }
-            // 假名方向提示只对日语假名九键有用：没开日语不显示（用户 11-22）。
-            if (InputExperiencePart.KANA in parts && com.kingzcheung.xime.settings.LanguagePreferences.japaneseOn(context)) {
-            divider()
-            Row(Modifier.settingsSearchAnchor("假名方向提示", bleed = 16.dp, bleedVertical = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("假名方向提示", style = MaterialTheme.typography.titleSmall)
-                    Text("日语九键按键四周显示各方向的假名",
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Switch(checked = settings.kanaDirectionHints,
-                    modifier = Modifier.testTag("kana-direction-hints"), onCheckedChange = {
-                        settings = settings.copy(kanaDirectionHints = it); settings.save(context)
                     })
             }
             }
@@ -617,7 +602,7 @@ internal fun symbolLongPressLabel(seconds: Float): String =
     String.format(java.util.Locale.ROOT, "%.2f", normalizeSymbolLongPressSeconds(seconds)).trimEnd('0').trimEnd('.')
 
 /**
- * 「按键与手势」页顶部的「键盘滑动」五选一整组（用户 12-08：「角标符号、拂动输入、滑行输入、笔画辅助、键盘手写……
+ * 「按键与手势」页顶部的「键盘滑动」四选一整组（用户 12-08：「角标符号、拂动输入、滑行输入、笔画辅助、键盘手写……
  * 我的键盘滑动只能有一种功能」；遵循 AGENTS.md 整行开关规范：每项一行“标题 + 一行说明 + 右侧 Switch”，不用并排卡片或分段按钮）。
  */
 @Composable
@@ -662,12 +647,6 @@ internal fun KeySlideModeToggles(
             checked = current == com.kingzcheung.xime.ui.keyboard.KeySlideMode.FLICK,
             lockMessage = lockMsg(com.kingzcheung.xime.ui.keyboard.KeySlideMode.FLICK),
             onCheckedChange = { flip(com.kingzcheung.xime.ui.keyboard.KeySlideMode.FLICK, it) })
-        HorizontalDivider()
-        SettingsToggleItem(Icons.TwoTone.Gesture, "滑行输入",
-            "一笔划过多个按键输入整词（26 键与九键），角标改为长按",
-            checked = current == com.kingzcheung.xime.ui.keyboard.KeySlideMode.GLIDE,
-            lockMessage = lockMsg(com.kingzcheung.xime.ui.keyboard.KeySlideMode.GLIDE),
-            onCheckedChange = { flip(com.kingzcheung.xime.ui.keyboard.KeySlideMode.GLIDE, it) })
         HorizontalDivider()
         SettingsToggleItem(Icons.TwoTone.FilterAlt, "笔画辅助",
             "打拼音时在键盘上划横竖撇点折筛候选字，角标改为长按",

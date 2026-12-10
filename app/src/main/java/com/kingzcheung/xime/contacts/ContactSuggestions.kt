@@ -9,7 +9,6 @@ import android.os.Looper
 import android.provider.ContactsContract
 import androidx.core.content.ContextCompat
 import com.kingzcheung.xime.handwriting.HanziPinyin
-import com.kingzcheung.xime.plugin.core.runtime.PluginManager
 import com.kingzcheung.xime.settings.CustomKeyboardLayout
 import com.kingzcheung.xime.settings.CustomKeyboardLayouts
 import com.kingzcheung.xime.settings.DoublePinyinScheme
@@ -18,21 +17,24 @@ import com.kingzcheung.xime.settings.InputLayout
 import com.kingzcheung.xime.settings.InputProfile
 import com.kingzcheung.xime.settings.InputScheme
 import com.kingzcheung.xime.settings.LayoutKind
-import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.util.FileLogger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 通讯录插件（manifest `capabilities.contacts: true`）的宿主一侧：联系人姓名联想。
+ * 通讯录索引：精简改版后只留给隐私过滤用，不再给候选。
+ *
+ * 联系人联想（打拼音出联系人名字）已砍：[com.kingzcheung.xime.service.CandidateTransformCoordinator]
+ * 不再调这里出候选。索引剩下的唯一用途是隐私过滤——复制的联系人名字不进键盘剪贴板、不同步，
+ * 英文记忆跳过联系人词。
  *
  * 隐私约定：
- * - 只在插件启用、并且用户给了通讯录权限时才读；权限只在打开插件时申请。
+ * - 只在用户已经给了通讯录权限时才读；不另外弹权限申请，没给权限就不读，过滤自然不生效。
  * - 只读名字，不读电话号码；不导入、不建数据库。名字和按键盘编好的查找表只放在内存里：
  *   不写文件，所以不进备份、不同步；插件脚本拿不到；进程退出就没了。
  * - 按需刷新：通讯录改了只记一笔，下次弹出键盘时才在后台重读。
- * - 关掉插件、卸载插件或收回权限：内存里的表立刻丢掉。
+ * - 收回权限：内存里的表立刻丢掉。
  * - 候选上屏走 [com.kingzcheung.xime.service.CandidateAction.isPrivate]：不学习、不进联想、
  *   不进打字统计和英文记忆、不发给插件；密码框里不给。复制的联系人名字不进键盘剪贴板、不同步。
  */
@@ -71,25 +73,14 @@ object ContactSuggestions {
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
-    /** 已安装、已启用的通讯录插件 id；没有返回 null。 */
-    fun enabledPluginId(context: Context): String? = runCatching {
-        if (!PluginManager.isInitialized) return null
-        PluginManager.getAllInstallPlugins().firstOrNull {
-            it.capabilities?.contacts == true && SettingsPreferences.isPluginEnabled(context, it.id)
-        }?.id
-    }.getOrNull()
-
-    fun isContactsPlugin(pluginId: String): Boolean = runCatching {
-        PluginManager.isInitialized && PluginManager.getAllInstallPlugins().any { it.id == pluginId && it.capabilities?.contacts == true }
-    }.getOrDefault(false)
-
     /**
-     * 按插件开关和权限开始或停止；表还没有、或通讯录改过时在后台（重新）读。
+     * 按权限开始或停止；表还没有、或通讯录改过时在后台（重新）读。
      * 弹出键盘、拨插件开关、卸载插件时调用；主线程调用，只读偏好和权限。
+     * 精简改版：不再看通讯录插件开没开——索引只留给隐私过滤，已授权就读。
      */
     fun sync(context: Context) {
         val app = context.applicationContext
-        if (enabledPluginId(app) == null || !hasPermission(app)) {
+        if (!hasPermission(app)) {
             clear()
             return
         }

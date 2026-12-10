@@ -31,6 +31,8 @@ enum class MainType {
 enum class PanelType {
     NUMBER,
     COMMON_SYMBOL,
+    /** 数字符号合并页（2026-12-10 精简改版第三轮，豆包式）：数字和常用符号同一页。 */
+    NUMBER_SYMBOL,
 }
 
 sealed interface OverlayRoute {

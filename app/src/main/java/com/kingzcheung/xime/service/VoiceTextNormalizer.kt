@@ -63,7 +63,8 @@ internal fun normalizeVoiceText(text: String, language: InputLanguage = InputLan
             else -> "！"
         }
     }
-    return if (arabicNumbers) spokenNumbersToDigits(punctuated) else punctuated
+    val withMath = spokenMathToSymbols(punctuated)
+    return if (arabicNumbers) spokenNumbersToDigits(withMath) else withMath
 }
 
 /** 汉字、假名、中日文标点和全角符号：挨着它们的空格是停顿留下的，不是词与词之间的空格。 */

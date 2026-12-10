@@ -1,10 +1,6 @@
 package com.kingzcheung.xime.service
 
 import android.util.Log
-import com.kingzcheung.xime.contacts.CandidateRows
-import com.kingzcheung.xime.contacts.ContactCandidates
-import com.kingzcheung.xime.contacts.ContactItem
-import com.kingzcheung.xime.contacts.ContactSuggestions
 import com.kingzcheung.xime.plugin.core.lua.CandidateTransformCandidate
 import com.kingzcheung.xime.plugin.core.lua.CandidateTransformItem
 import com.kingzcheung.xime.plugin.core.lua.CandidateTransformOutcome
@@ -137,53 +133,13 @@ internal class CandidateTransformCoordinator(private val service: XimeInputMetho
         if (isT9Schema(service.uiState.value.currentSchemaId)) return null
         val transformed = transformByPlugin(inputText, preedit, engineCandidates, asciiMode)
         val state = service.uiState.value
-        return glideAlternatives.inject(withContacts(transformed, inputText, preedit, engineCandidates, firstPage),
+        // 联系人联想已随精简改版砍掉：不再把通讯录名字放进候选（见 ContactSuggestions，通讯录索引只留给隐私过滤）。
+        return glideAlternatives.inject(transformed,
             inputText, engineCandidates, firstPage, state.currentSchemaId, state.inputSessionId, preedit)
     }
 
     /** 中文滑行这一笔的备选，见 [GlideAlternatives]。 */
     val glideAlternatives = GlideAlternatives()
-
-    /**
-     * 通讯录插件（宿主内置查找，不经插件脚本）：编码正好是某个联系人名字在这个键盘上的编码时，
-     * 把名字放进候选（见 [ContactCandidates.merge]），点了走不学习的上屏。
-     * 只在首页、中文键盘、非密码框里给；没启用时只读一个 volatile 就返回。
-     */
-    private fun withContacts(
-        transformed: CandidateTransformResult?,
-        inputText: String,
-        preedit: String,
-        engineCandidates: List<RimeCandidate>,
-        firstPage: Boolean,
-    ): CandidateTransformResult? {
-        val items = contactItems(inputText, preedit, firstPage)
-        if (items.isEmpty()) return transformed
-        val base = transformed?.candidates ?: engineCandidates
-        val merged = ContactCandidates.merge(
-            CandidateRows(base.map { it.text }, base.map { it.comment }, transformed?.actions.orEmpty()), items,
-        )
-        val candidates = merged.texts.indices.map { i ->
-            val from = merged.origin[i]
-            val original = base.getOrNull(from)
-            when {
-                original == null -> RimeCandidate(merged.texts[i], merged.comments[i])
-                original.comment == merged.comments[i] -> original
-                else -> original.copy(comment = merged.comments[i])
-            }
-        }
-        return CandidateTransformResult(candidates, merged.actions)
-    }
-
-    private fun contactItems(inputText: String, preedit: String, firstPage: Boolean): List<ContactItem> {
-        if (!firstPage || !ContactSuggestions.isActive || inputText.isEmpty()) return emptyList()
-        // 密码框（含终端）不给；手动无痕照样给：通讯录候选本来就不学习。
-        if (service.isSecretEditor()) return emptyList()
-        val state = service.uiState.value
-        val profile = state.inputProfile
-        if (profile.language != com.kingzcheung.xime.settings.InputLanguage.CHINESE ||
-            profile.mode != com.kingzcheung.xime.settings.InputMode.KEYBOARD) return emptyList()
-        return ContactSuggestions.itemsFor(profile, state.currentSchemaId, inputText, preedit)
-    }
 
     /** 插件脚本（candidate_transform）那一份变换；没有声明的插件返回 null。 */
     private fun transformByPlugin(
@@ -245,12 +201,9 @@ internal class CandidateTransformCoordinator(private val service: XimeInputMetho
         val state = service.uiState.value
         val glide = t9GlideAlternatives.injections(result.inputText, result.candidates.map { it.text },
             !result.hasPrevPage, state.currentSchemaId, state.inputSessionId)
-        val contacts = contactItems(result.inputText, result.preeditText, !result.hasPrevPage).map {
-            T9CandidateInjection(null, PluginCandidateSnapshot(it.text, it.comment), contactName = true)
-        }
         val plugin = transformForT9ByPlugin(result)
-        if (contacts.isEmpty() && glide.isEmpty()) return plugin
-        return glide + plugin.orEmpty() + contacts
+        if (glide.isEmpty()) return plugin
+        return glide + plugin.orEmpty()
     }
 
     /** 九键滑行这一笔的备选，见 [T9GlideAlternatives]。 */

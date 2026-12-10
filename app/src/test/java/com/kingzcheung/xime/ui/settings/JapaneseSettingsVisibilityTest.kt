@@ -13,35 +13,34 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 用户 11-22：没开日语时看不到日语专用的设置项，开了才出现；只管显示，存的值不动。 */
+/**
+ * 日语整套随 2026-12-10 精简改版砍掉：语言列表里没有日语，已存的日语也不再算启用，
+ * 日语专用的设置项（长音键、假名方向提示、日文汉字）从搜索里消失。
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
 class JapaneseSettingsVisibilityTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    @Test fun japaneseCountsAsOnOnlyWhenTurnedOnInTheLanguageList() {
-        // 新装：中文、英文。
+    @Test fun japaneseIsNeverOnEvenWhenStored() {
         assertFalse(LanguagePreferences.japaneseOn(ctx))
         SettingsPreferences.getPrefsPublic(ctx).edit()
             .putStringSet(LanguagePreferences.KEY, setOf("zh", InputLanguage.JAPANESE.id)).commit()
-        assertTrue(LanguagePreferences.japaneseOn(ctx))
-        SettingsPreferences.getPrefsPublic(ctx).edit().putStringSet(LanguagePreferences.KEY, setOf("zh", "es")).commit()
         assertFalse(LanguagePreferences.japaneseOn(ctx))
+        assertFalse(InputLanguage.JAPANESE in LanguagePreferences.enabled(ctx))
     }
 
-    @Test fun nineKeyPageSummaryDropsKanaHintsWithoutJapanese() {
-        assertEquals("中英混输、拂动选字母、双字母键", LayoutInputCategory.Nine.description(japanese = false))
-        assertEquals(LayoutInputCategory.Nine.description, LayoutInputCategory.Nine.description(japanese = true))
-        assertEquals(LayoutInputCategory.Qwerty.description, LayoutInputCategory.Qwerty.description(japanese = false))
+    @Test fun nineKeyPageSummaryHasNoKanaHints() {
+        assertEquals("中英混输、拂动选字母、双字母键", LayoutInputCategory.Nine.description)
     }
 
-    @Test fun searchHidesJapaneseOnlyItemsUntilJapaneseIsOn() {
-        val longVowel = searchSettings("长音")
-        assertTrue(longVowel.any { it.title == "长音键" })
-        assertTrue(withJapaneseState(longVowel, japaneseOn = false).none { it.title == "长音键" })
-        assertEquals(longVowel, withJapaneseState(longVowel, japaneseOn = true))
-        assertTrue(withJapaneseState(searchSettings("假名 方向"), false).none { it.title == "假名方向提示" })
+    @Test fun searchHasNoJapaneseOnlyItems() {
+        val titles = SettingsSearchIndex.map { it.title }.toSet()
+        assertFalse(titles.contains("长音键"))
+        assertFalse(titles.contains("假名方向提示"))
+        assertFalse(titles.contains("拂动与假名提示"))
+        assertFalse(titles.contains("日文汉字"))
         // 拂动圆盘九键、14 键也用：照常列出。
-        assertTrue(withJapaneseState(searchSettings("拂动 圆盘"), false).any { it.title == "拂动时显示方向圆盘" })
+        assertTrue(searchSettings("拂动 圆盘").any { it.title == "拂动时显示方向圆盘" })
     }
 }

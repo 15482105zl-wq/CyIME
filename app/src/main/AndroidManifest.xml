@@ -91,6 +91,10 @@
         <activity android:name="com.kingzcheung.xime.ocr.DocumentOcrActivity"
             android:exported="false" android:excludeFromRecents="true" android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- 通用扫码（2026-12-10 精简改版第三轮）：工具栏“扫码”打开，复用配对扫码的相机链路。 -->
+        <activity android:name="com.kingzcheung.xime.ui.settings.QrScanActivity"
+            android:exported="false" android:excludeFromRecents="true" android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service android:name="com.kingzcheung.xime.ocr.OcrRecognitionService"
             android:exported="false" android:process=":ocr" />
         <!-- 主Activity -->

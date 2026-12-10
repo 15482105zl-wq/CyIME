@@ -161,6 +161,8 @@ data class KeyboardInputPreferences(
     val bottomPunctuationSwipeUp: Boolean = true,
     /** 底排 123 在左、!@# 在右（#499，默认关），见 [com.kingzcheung.xime.keyboard.modeSlotOrder]。 */
     val swapModeKeys: Boolean = false,
+    /** 数字符号键合并（2026-12-10 精简改版第三轮，豆包式）：开着时 123 和 !@# 进同一页；关着分开两页。 */
+    val numberSymbolMerged: Boolean = false,
     val handwritingWubiHints: Boolean = false,
     val englishSentenceCaps: Boolean = false,
     /** 逗号键分词（默认关）：空格旁的标点键左下角放 '，打拼音时它和字母键角标里的 ' 都是分词，见 [syllableSplitActive]。 */
@@ -295,13 +297,13 @@ data class KeyboardInputPreferences(
     val glideTyping: Boolean = false,
     /** 中文全拼、双拼 26 键滑行输入，与英文分开、默认关（用户 10-31：开着英文滑行的老用户不能被带着开）。 */
     val chineseGlideTyping: Boolean = false,
-    /** 键盘滑动五选一（12-08）：null 表示尚未显式切换过，按既有开关推导；非空时严格只有所选功能接管键上滑动。 */
+    /** 键盘滑动四选一（12-08）：null 表示尚未显式切换过，按既有开关推导；非空时严格只有所选功能接管键上滑动。 */
     val keySlideMode: KeySlideMode? = null,
     /** 键盘滑动 › 笔画辅助（12-08，默认关）：打拼音时在键盘上划横竖撇点折实时筛候选字，角标改为长按。 */
     val strokeAssistSlide: Boolean = false,
     /**
      * 键盘上手写（用户 12-04，默认关）：中文 26 键上一笔划过约一个半键宽就当手写，写完停一下出候选；点按照常打字母。
-     * 归入键盘滑动五选一（[KeySlideMode]），开着它时角标改为长按输入。
+     * 归入键盘滑动四选一（[KeySlideMode]），开着它时角标改为长按输入。
      */
     val keyboardHandwriting: Boolean = false,
     /** Delete the last syllable of an uncommitted Chinese glide as one unit. */
@@ -450,7 +452,7 @@ data class KeyboardInputPreferences(
         const val CORNER_SYMBOL_INPUT_KEY = "corner_symbol_input"
         /** 键盘上手写，见 [keyboardHandwriting]。新键，读不到就是关。 */
         const val KEYBOARD_HANDWRITING_KEY = "keyboard_handwriting"
-        /** 键盘滑动五选一模式，见 [KeySlideMode]。 */
+        /** 键盘滑动四选一模式，见 [KeySlideMode]。 */
         const val KEY_SLIDE_MODE_KEY = "key_slide_mode"
         /** 键盘滑动 › 笔画辅助，见 [strokeAssistSlide]。 */
         const val STROKE_ASSIST_SLIDE_KEY = "stroke_assist_slide"
@@ -486,6 +488,8 @@ data class KeyboardInputPreferences(
          */
         const val CANDIDATE_EMOJI_KEY = "candidate_emoji_v2"
         const val SWAP_MODE_KEYS_KEY = "swap_mode_keys"
+        /** 数字符号键合并（2026-12-10 精简改版第三轮，豆包式）：开着时 123 和 !@# 进同一页，数字和常用符号在一起；关着分开两页。 */
+        const val NUMBER_SYMBOL_MERGED_KEY = "number_symbol_merged"
         /** 打符号名出符号开关；同表情，输入法按键前读它（ImeKeyRouter），写 Rime 选项 cyime_symbol_names。
          *  默认由关改开（11-18）只改读不到时的默认：存过的值（包括 save() 顺手写下的旧默认 false）一律照旧，不把关掉的翻回开。 */
         const val SYMBOL_NAMES_KEY = "symbol_name_candidates"
@@ -528,7 +532,7 @@ data class KeyboardInputPreferences(
                 JAPANESE_KANJI_KEY, KOREAN_HANJA_KEY, CANTONESE_CHARACTERS_KEY,
                 "fourteen_letter_swipe", "fourteen_letter_swipe_dp", SYMBOL_SWIPE_DP_KEY, "reverse_symbol_swipe", CLEAR_ALL_WHILE_COMPOSING_KEY, CLEAR_BEFORE_CURSOR_ONLY_KEY, SWIPE_DISTANCE_DELETE_KEY, com.kingzcheung.xime.keyboard.DeleteRepeatSpeed.KEY, REVERSE_DELETE_SWIPE_KEY, CLEAR_SWIPE_PERCENT_KEY, JAPANESE_LONG_VOWEL_KEY, "syllable_split_key", "shift_syllable_split", SHIFT_TAP_LOCKS_KEY, "kana_direction_hints", "flick_direction_disc", "flick_direction_disc_v2",
                 "glide_typing", "glide_typing_v2", "letter_long_press_menu", "t9_flick_letters", "t9_glide_typing", "language_key_hold_seconds", "language_key_hold_seconds_v2", LANGUAGE_KEY_IME_PICKER_KEY, "symbol_key_hold_seconds", "t9_candidate_drag_percent", T9_MERGE_ZERO_ENTER_KEY, STROKE_MERGE_ZERO_ENTER_KEY, T9_SPACE_UP_ZERO_KEY,
-                SettingsPreferences.KEY_HANDWRITING_WUBI_HINTS, "qwerty_stagger_mode", "qwerty_stagger_custom", "qwerty_comma_key", "qwerty_period_key", "qwerty_period_key_v2", "bottom_punctuation_swipe_up_v3", SWAP_MODE_KEYS_KEY, com.kingzcheung.xime.service.ENGLISH_SENTENCE_CAPS,
+                SettingsPreferences.KEY_HANDWRITING_WUBI_HINTS, "qwerty_stagger_mode", "qwerty_stagger_custom", "qwerty_comma_key", "qwerty_period_key", "qwerty_period_key_v2", "bottom_punctuation_swipe_up_v3", SWAP_MODE_KEYS_KEY, NUMBER_SYMBOL_MERGED_KEY, com.kingzcheung.xime.service.ENGLISH_SENTENCE_CAPS,
                 DOUBLE_PINYIN_KEY_HINTS_KEY, DOUBLE_PINYIN_KEY_HINTS_WITH_CORNERS_KEY, DOUBLE_PINYIN_SEMICOLON_ON_SHIFT_KEY,
                 com.kingzcheung.xime.settings.SpellingPatches.AUX_CODE_KEY,
                 com.kingzcheung.xime.service.AuxCodeController.ENABLED_KEY,
@@ -592,6 +596,7 @@ data class KeyboardInputPreferences(
                 // 11-09 起默认开。旧键 v2 会被 save() 连同其他设置写成旧默认 false，分不出是不是用户自己关的，只认新键。
                 bottomPunctuationSwipeUp = prefs.getBoolean("bottom_punctuation_swipe_up_v3", true),
                 swapModeKeys = prefs.getBoolean(SWAP_MODE_KEYS_KEY, false),
+                numberSymbolMerged = prefs.getBoolean(NUMBER_SYMBOL_MERGED_KEY, false),
                 handwritingWubiHints = prefs.getBoolean(SettingsPreferences.KEY_HANDWRITING_WUBI_HINTS, false),
                 englishSentenceCaps = prefs.getBoolean(com.kingzcheung.xime.service.ENGLISH_SENTENCE_CAPS, false),
                 qwertyCommaKey = prefs.getBoolean("qwerty_comma_key", true),
@@ -801,6 +806,7 @@ data class KeyboardInputPreferences(
             .putFloat("qwerty_stagger_custom", qwertyStaggerCustom.coerceIn(QWERTY_STAGGER_MIN, QWERTY_STAGGER_MAX))
             .putBoolean("bottom_punctuation_swipe_up_v3", bottomPunctuationSwipeUp)
             .putBoolean(SWAP_MODE_KEYS_KEY, swapModeKeys)
+            .putBoolean(NUMBER_SYMBOL_MERGED_KEY, numberSymbolMerged)
             .putBoolean(com.kingzcheung.xime.service.ENGLISH_SENTENCE_CAPS, englishSentenceCaps)
             .putBoolean("qwerty_comma_key", qwertyCommaKey)
             .putBoolean("qwerty_period_key_v2", qwertyPeriodKey)

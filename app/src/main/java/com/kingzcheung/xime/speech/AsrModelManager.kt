@@ -5,6 +5,7 @@ import com.kingzcheung.xime.model.ModelCategory
 import com.kingzcheung.xime.model.ModelManager
 import com.kingzcheung.xime.model.ModelStorage
 import com.kingzcheung.xime.settings.InputLanguage
+import com.kingzcheung.xime.settings.SettingsPreferences
 import java.io.File
 
 /**
@@ -102,10 +103,13 @@ class AsrModelManager(private val context: Context) {
         // (2026-10-18: up to 23% of 0.5 s telephone-band clips with "auto", none with "zh"). Chinese and
         // an unspecified language always decode as Chinese, in every build. Detection stays only when the
         // voice language is explicitly Japanese or English (one shared engine for both, as before).
+        // 方言（2026-12-10 精简改版第三轮）：中文且选了粤语时按粤语解码（SenseVoice 语言参数 "yue"），
+        // 其他方言暂无，默认仍是普通话 "zh"。
         val languageId = when (language) {
             InputLanguage.JAPANESE, InputLanguage.ENGLISH -> "auto"
             // 韩语只走 SenseVoice（#453），按韩语解，不自动判断语言、不当中文。
             InputLanguage.KOREAN -> "ko"
+            InputLanguage.CHINESE -> if (SettingsPreferences.getVoiceDialect(context) == "yue") "yue" else "zh"
             else -> "zh"
         }
         fun dir(id: String): File {

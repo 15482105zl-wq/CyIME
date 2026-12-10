@@ -19,6 +19,24 @@ enum class DownloadRegion(val label: String, val description: String) {
 object DownloadMirrors {
     private const val PREFS = "model_download_source"
     private const val KEY_REGION = "region"
+    /** 测试下载渠道开关（2026-12-10 精简改版第三轮）：开着时模型先从测试地址下。 */
+    private const val KEY_TEST_ENABLED = "test_enabled"
+    /** 测试地址：测试服务器的模型目录（以 / 结尾），按文件名取文件。 */
+    private const val KEY_TEST_ADDRESS = "test_address"
+
+    fun isTestEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_TEST_ENABLED, false)
+
+    fun setTestEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_TEST_ENABLED, enabled).apply()
+    }
+
+    fun getTestAddress(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TEST_ADDRESS, "") ?: ""
+
+    fun setTestAddress(context: Context, address: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TEST_ADDRESS, address.trim()).apply()
+    }
 
     /**
      * CyIME 自己在魔搭的模型仓库（用户 10-31 建）：GitHub 在国内常下不动，这里放 GitHub Release `models`
@@ -76,8 +94,23 @@ object DownloadMirrors {
         return if (preferDomestic) domestic + global else global + domestic
     }
 
-    fun candidates(context: Context, primary: String, extra: List<String> = emptyList()): List<String> =
-        candidates(primary, extra, prefersDomestic(context))
+    fun candidates(context: Context, primary: String, extra: List<String> = emptyList()): List<String> {
+        val ordered = candidates(primary, extra, prefersDomestic(context))
+        // 测试渠道开着时：测试地址（模型目录 + 原地址的文件名）排首位，先从测试服下；
+        // sha256 校验在下载后照常做，不对的换下一条，不会装进错误的文件。
+        if (!isTestEnabled(context)) return ordered
+        val test = testCandidate(primary, getTestAddress(context)) ?: return ordered
+        return listOf(test) + ordered
+    }
+
+    /** 测试地址是模型目录时，按原地址的文件名拼出测试地址；地址为空或原地址没文件名时不用测试渠道。 */
+    internal fun testCandidate(primary: String, testAddress: String): String? {
+        val base = testAddress.trim()
+        if (base.isEmpty()) return null
+        val file = primary.substringAfterLast('/').substringBefore('?').substringBefore('#')
+        if (file.isEmpty()) return null
+        return base.trimEnd('/') + "/" + file
+    }
 
     internal fun isDomestic(url: String): Boolean = host(url) in domesticHosts
 

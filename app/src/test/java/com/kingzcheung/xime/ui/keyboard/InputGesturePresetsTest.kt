@@ -118,7 +118,7 @@ class InputGesturePresetsTest {
         assertNull(InputGestureLocks.lockFor(base, InputGestureLock.Option.DOUBLE_PINYIN_AUX_CODE, true))
     }
 
-    @Test fun `five key slide modes are strictly mutually exclusive`() {
+    @Test fun `four key slide modes are strictly mutually exclusive`() {
         var current = base
         for (mode in KeySlideMode.selectableEntries) {
             current = KeySlideMode.toggle(current, mode, enabled = true)
@@ -126,7 +126,6 @@ class InputGesturePresetsTest {
             assertEquals(mode == KeySlideMode.CORNER_SYMBOL, current.cornerSwipeActive)
             assertEquals(mode == KeySlideMode.FLICK, current.t9FlickLettersActive)
             assertEquals(mode == KeySlideMode.FLICK, current.fourteenLetterSwipeActive)
-            assertEquals(mode == KeySlideMode.GLIDE, current.englishGlideActive || current.chineseGlideActive || current.t9GlideActive)
             assertEquals(mode == KeySlideMode.STROKE_ASSIST, current.strokeAssistSlideActive)
             assertEquals(mode == KeySlideMode.HANDWRITING, current.keyboardHandwritingActive)
             if (mode != KeySlideMode.CORNER_SYMBOL) {

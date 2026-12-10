@@ -44,8 +44,8 @@ class ClipboardPanelSettingsTest {
 
     @Test fun everyClipboardSettingIsOnThePageAndWritesThePanelsValue() {
         prefs.edit().clear().commit()
-        rule.setContent { XimeTheme(darkTheme = false) { ClipboardPanelSettingsContent(onBack = {}, onNavigateToGroups = {}) } }
-        listOf("排列", "文字大小", "最近图片", "剪贴板分组", "上屏后自动关闭剪贴板", "候选栏显示刚复制的内容", "保存", "数量上限", "保留时间").forEach {
+        rule.setContent { XimeTheme(darkTheme = false) { ClipboardPanelSettingsContent(onBack = {}) } }
+        listOf("排列", "文字大小", "最近图片", "上屏后自动关闭剪贴板", "候选栏显示刚复制的内容", "保存", "数量上限", "保留时间").forEach {
             rule.onNodeWithText(it).performScrollTo()
         }
         // 12-07 去掉的三个数字档位不再出现。
@@ -84,18 +84,16 @@ class ClipboardPanelSettingsTest {
         assertEquals(true, migrateClipboardDisplayPrefs(prefs))
     }
 
-    /** 用户 11-15：验证码、敏感内容、导出导入从「剪贴板与同步」挪到这一页；同步是插件，这里只有跳过去的入口。 */
-    @Test fun movedItemsAreHereAndSyncIsOneTapAway() {
-        var syncOpened = 0
+    /** 用户 11-15：验证码、敏感内容、导出导入从「剪贴板与同步」挪到这一页；剪贴板同步入口已随精简改版砍掉。 */
+    @Test fun movedItemsAreHereAndSyncEntryIsGone() {
         rule.setContent {
             XimeTheme(darkTheme = false) {
-                ClipboardPanelSettingsContent(onBack = {}, onNavigateToGroups = {}, onNavigateToSync = { syncOpened++ })
+                ClipboardPanelSettingsContent(onBack = {})
             }
         }
         listOf("新短信验证码自动复制", "记录密码等敏感内容", "导出剪贴板", "导入剪贴板").forEach {
             rule.onAllNodesWithText(it).onFirst().performScrollTo()
         }
-        rule.onNodeWithText("剪贴板同步").performScrollTo().performClick()
-        assertEquals(1, syncOpened)
+        rule.onNodeWithText("剪贴板同步").assertDoesNotExist()
     }
 }

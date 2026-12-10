@@ -43,13 +43,17 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
-internal fun WindowsPairingScanner(onDismiss: () -> Unit, onCode: (String) -> Unit) {
+internal fun WindowsPairingScanner(onDismiss: () -> Unit, onCode: (String) -> Unit,
+    /** 通用扫码（2026-12-10 精简改版第三轮）：非配对码的文本也交过来；null＝只提示“不是配对码”（配对模式）。 */
+    onOtherCode: ((String) -> Unit)? = null,
+    title: String = "扫码连接",
+    hint: String = "对准电脑 CyIME 的配对二维码，识别后自动连接") {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     fun cameraAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     var allowed by remember { mutableStateOf(cameraAllowed()) }
-    var message by remember { mutableStateOf("对准电脑 CyIME 的配对二维码，识别后自动连接") }
+    var message by remember { mutableStateOf(hint) }
     var importing by remember { mutableStateOf(false) }
     var torch by remember { mutableStateOf(false) }
     var hasFlash by remember { mutableStateOf(false) }
@@ -57,12 +61,18 @@ internal fun WindowsPairingScanner(onDismiss: () -> Unit, onCode: (String) -> Un
     var retry by remember { mutableIntStateOf(0) }
     val delivered = remember { AtomicBoolean(false) }
     val latestCode by rememberUpdatedState(onCode)
+    val latestOtherCode by rememberUpdatedState(onOtherCode)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     fun accept(result: PairingQrDecoder.Result?, fromImage: Boolean = false) {
         when (result) {
             is PairingQrDecoder.Result.PairingCode -> if (delivered.compareAndSet(false, true)) latestCode(result.text)
             is PairingQrDecoder.Result.RelayCode -> if (delivered.compareAndSet(false, true)) latestCode(result.text)
-            PairingQrDecoder.Result.OtherCode -> message = "已识别二维码，但不是 CyIME 配对码；请打开电脑的“手机与电脑互联”"
+            is PairingQrDecoder.Result.OtherCode -> {
+                // 通用扫码：文本交给通用处理；配对模式下只提示不是配对码。
+                val other = latestOtherCode
+                if (other != null) { if (delivered.compareAndSet(false, true)) other(result.text) }
+                else message = "已识别二维码，但不是 CyIME 配对码；请打开电脑的“手机与电脑互联”"
+            }
             PairingQrDecoder.Result.InvalidPairingCode -> message = "配对码格式不完整或版本不支持，请在电脑刷新二维码"
             null -> if (fromImage) message = "图片中未识别到二维码，请保留完整二维码和四周白边"
         }
@@ -105,7 +115,7 @@ internal fun WindowsPairingScanner(onDismiss: () -> Unit, onCode: (String) -> Un
         Surface(Modifier.widthIn(max = 640.dp).fillMaxWidth(.94f).fillMaxHeight(.85f)
             .testTag("pairing-scanner"), shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("扫码连接", style = MaterialTheme.typography.titleLarge)
+                Text(title, style = MaterialTheme.typography.titleLarge)
                 Text(if (importing) "正在识别图片…" else message, style = MaterialTheme.typography.bodyMedium)
                 Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
                     if (allowed && !importing) {

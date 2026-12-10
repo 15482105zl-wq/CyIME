@@ -34,7 +34,7 @@ enum class CornerInputChoice(val label: String) {
 }
 
 /**
- * 键盘滑动五选一（用户 12-08：「角标符号、拂动输入、滑行输入、笔画辅助、键盘手写……说白了，我的键盘滑动只能有一种功能」）：
+ * 键盘滑动四选一（用户 12-08：「角标符号、拂动输入、滑行输入、笔画辅助、键盘手写……说白了，我的键盘滑动只能有一种功能」）：
  * 同一时间键盘上的滑动只归一个功能，选了哪个就只有哪个生效，其余全部让开，不再靠滑动距离或方向并存；
  * 选非「角标符号」项时角标自动改为长按输入。专用删除键（连删、清空/撤回）和按住空格移光标不受影响。
  */
@@ -47,7 +47,7 @@ enum class KeySlideMode(val title: String, val summary: String) {
     HANDWRITING("键盘手写", "中文 26 键上直接手写认字，点按照常打字母，角标改为长按");
 
     companion object {
-        val selectableEntries: List<KeySlideMode> = listOf(CORNER_SYMBOL, FLICK, GLIDE, STROKE_ASSIST, HANDWRITING)
+        val selectableEntries: List<KeySlideMode> = listOf(CORNER_SYMBOL, FLICK, STROKE_ASSIST, HANDWRITING)
 
         fun fromName(name: String?): KeySlideMode? = entries.firstOrNull { it.name == name }
 
@@ -269,7 +269,7 @@ data class InputGestureLock(val option: Option, val lockedValue: Any, val by: St
 object InputGestureLocks {
     /** 九键滑行锁角标时写的名字；设置页据此只说九键的事（26 键字母键不受它影响，照自己的滑行开关）。 */
     const val T9_GLIDE_LOCK = "九键滑行"
-    /** 键盘手写锁角标、键盘滑动光标时写的名字（12-08 统一为五选一标题）。 */
+    /** 键盘手写锁角标、键盘滑动光标时写的名字（12-08 统一为四选一标题）。 */
     const val KEYBOARD_HANDWRITING_LOCK = "键盘手写"
     const val FLICK_SLIDE_LOCK = "拂动输入"
     const val STROKE_ASSIST_LOCK = "笔画辅助"

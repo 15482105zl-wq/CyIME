@@ -12,8 +12,10 @@ object LanguagePreferences {
         val prefs = SettingsPreferences.getPrefsPublic(context)
         val stored = prefs.getStringSet(KEY, null)
         // Imported profiles without language metadata remain usable, without pretending to be Chinese.
-        return (if (stored == null) setOf(InputLanguage.CHINESE, InputLanguage.ENGLISH)
-        else InputLanguage.entries.filterTo(mutableSetOf()) { it.id in stored } + InputLanguage.ENGLISH) + InputLanguage.UNSPECIFIED
+        // 日语整套随 2026-12-10 精简改版砍掉：已存的日语也不再算启用，语言键切不到日语方案。
+        return ((if (stored == null) setOf(InputLanguage.CHINESE, InputLanguage.ENGLISH)
+        else InputLanguage.entries.filterTo(mutableSetOf()) { it.id in stored } + InputLanguage.ENGLISH)
+            - InputLanguage.JAPANESE) + InputLanguage.UNSPECIFIED
     }
     /**
      * 语言列表里开着日语。没开时日语专用的设置项（日语语音、假名方向提示、长音键、布局管理的日语）都不显示，

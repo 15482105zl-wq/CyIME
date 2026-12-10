@@ -15,36 +15,16 @@ class LayoutGestureMenuItemsTest {
     private fun shown(kind: LayoutKind) = ToolbarButton.LAYOUT_GESTURES.filter { it.appliesTo(kind) }
 
     @Test fun eachLayoutShowsOnlyItsOwnToggles() {
-        assertEquals(listOf(ToolbarButton.GLIDE, ToolbarButton.T9_FLICK, ToolbarButton.FLICK_DISC), shown(LayoutKind.T9))
+        assertEquals(listOf(ToolbarButton.T9_FLICK, ToolbarButton.FLICK_DISC), shown(LayoutKind.T9))
         assertEquals(listOf(ToolbarButton.FLICK_DISC), shown(LayoutKind.MERGED))
-        assertEquals(listOf(ToolbarButton.KANA_HINTS, ToolbarButton.FLICK_DISC), shown(LayoutKind.KANA_KEYPAD))
-        assertEquals(listOf(ToolbarButton.GLIDE), shown(LayoutKind.ALPHABETIC))
-        for (kind in listOf(LayoutKind.HANDWRITING, LayoutKind.NUMBER, LayoutKind.STROKE_KEYPAD))
+        assertEquals(listOf(ToolbarButton.FLICK_DISC), shown(LayoutKind.KANA_KEYPAD))
+        for (kind in listOf(LayoutKind.ALPHABETIC, LayoutKind.HANDWRITING, LayoutKind.NUMBER, LayoutKind.STROKE_KEYPAD))
             assertTrue(shown(kind).isEmpty())
     }
 
     @Test fun stateFollowsSettings() {
-        assertEquals(listOf(true, true, true, false), ToolbarButton.LAYOUT_GESTURES.map { it.gestureOn(prefs) })
+        assertEquals(listOf(true, false), ToolbarButton.LAYOUT_GESTURES.map { it.gestureOn(prefs) })
         assertEquals(listOf("flick_direction_disc_v2", "flick_direction_disc"), ToolbarButton.FLICK_DISC.gestureKeys())
-    }
-
-    /** 用户 11-08：中文 26 键菜单里也要有滑行开关。中文键盘上它开关「中文滑行输入」，与英文滑行各管各的。 */
-    @Test fun glideToggleOnChineseKeyboardsFollowsChineseGlide() {
-        val english = prefs.copy(glideTyping = true, chineseGlideTyping = false)
-        assertTrue(ToolbarButton.GLIDE.gestureOn(english))
-        assertEquals(false, ToolbarButton.GLIDE.gestureOn(english, chinese = true))
-        assertTrue(ToolbarButton.GLIDE.gestureOn(english.copy(glideTyping = false, chineseGlideTyping = true), chinese = true))
-        assertEquals(listOf(KeyboardInputPreferences.CHINESE_GLIDE_KEY), ToolbarButton.GLIDE.gestureKeys(chinese = true))
-        assertEquals(listOf("glide_typing_v2", "glide_typing"), ToolbarButton.GLIDE.gestureKeys())
-    }
-
-    /** 用户 11-09：开了九键滑行，九键菜单里找不到地方关。九键上「滑行输入」开关的是「九键滑行」，不碰 26 键的两个。 */
-    @Test fun glideToggleOnNineKeyFollowsNineKeyGlide() {
-        val nine = prefs.copy(glideTyping = false, chineseGlideTyping = false, t9GlideTyping = true)
-        assertTrue(ToolbarButton.GLIDE.gestureOn(nine, nine = true))
-        assertEquals(false, ToolbarButton.GLIDE.gestureOn(nine.copy(t9GlideTyping = false, glideTyping = true), nine = true))
-        assertEquals(listOf("t9_glide_typing"), ToolbarButton.GLIDE.gestureKeys(nine = true))
-        assertEquals(listOf("t9_glide_typing"), ToolbarButton.GLIDE.gestureKeys(chinese = true, nine = true))
     }
 
     @Test fun nineKeyGlideOwnsDirectionalDragsAndRestoresPreviousFlickSetting() {
@@ -57,7 +37,7 @@ class LayoutGestureMenuItemsTest {
     @Test fun arrangeableTogglesInDefaultMenuAfterTheDoubaoSixteen() {
         assertTrue(ToolbarButton.LAYOUT_GESTURES.all { it in ToolbarButton.CUSTOMIZABLE && it in ToolbarButton.TOGGLES })
         val menu = QuickActionLayout.defaultMenu(emptyList())
-        assertEquals(ToolbarButton.LAYOUT_GESTURES.map { it.id }, menu.takeLast(4))
+        assertEquals(ToolbarButton.LAYOUT_GESTURES.map { it.id }, menu.takeLast(2))
         // 豆包式「定制工具栏」在 16 项里排第 7（第一页末尾），布局手势开关跟在 16 项后面，不打断豆包顺序。
         assertEquals(ToolbarButton.ARRANGE.id, menu[6])
     }

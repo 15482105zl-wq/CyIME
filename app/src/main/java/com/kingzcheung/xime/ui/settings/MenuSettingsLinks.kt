@@ -21,9 +21,7 @@ internal val MenuSettingsTitles: Map<ToolbarButton, String> = mapOf(
     ToolbarButton.SUPER_PREDICTION to "智能联想",
     ToolbarButton.SPEAK_SEND to "语音转文本",
     ToolbarButton.TRADITIONAL to "繁体输出",
-    ToolbarButton.GLIDE to "滑行输入",
     ToolbarButton.T9_FLICK to "拂动选字母",
-    ToolbarButton.KANA_HINTS to "假名方向提示",
     ToolbarButton.FLICK_DISC to "拂动时显示方向圆盘",
     ToolbarButton.FEEDBACK_LOG to "问题反馈",
 )

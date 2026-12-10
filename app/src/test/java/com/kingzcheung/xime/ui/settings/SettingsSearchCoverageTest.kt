@@ -55,8 +55,12 @@ class SettingsSearchCoverageTest {
         assertEquals("例外表里这些其实已经能搜到，删掉：", emptyList<String>(), alsoIndexed)
     }
 
+    /**
+     * 精简改版：辅助码入口已砍（第三轮），「笔画与声调辅助」那一页不再进搜索。
+     * 搜「笔画筛选」现在落到按键与手势页的「笔画辅助」；「声调筛选」不再有匹配项。
+     */
     @Test fun strokeFilterFindsTheStrokeAndToneSwitch() {
-        assertEquals("笔画与声调辅助", searchSettings("笔画筛选").first().title)
-        assertEquals("笔画与声调辅助", searchSettings("声调筛选").first().title)
+        assertEquals("笔画辅助", searchSettings("笔画筛选").first().title)
+        assertTrue(searchSettings("声调筛选").isEmpty())
     }
 }

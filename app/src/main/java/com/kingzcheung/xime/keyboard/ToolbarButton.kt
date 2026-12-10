@@ -25,6 +25,7 @@ import androidx.compose.material.icons.twotone.AutoAwesome
 import androidx.compose.material.icons.twotone.EmojiObjects
 import androidx.compose.material.icons.twotone.Send
 import androidx.compose.material.icons.twotone.HelpOutline
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class ToolbarButton(
@@ -49,15 +50,16 @@ enum class ToolbarButton(
     TRANSLATE("translate", "翻译", Icons.TwoTone.Translate),
     SPEAK_SEND("speak_send", "说完即发", Icons.TwoTone.Send),
     HELP("help", "帮助与反馈", Icons.TwoTone.HelpOutline),
+    // 通用扫码（2026-12-10 精简改版第三轮）：复用配对扫码的相机链路，链接用浏览器打开、其余复制。
+    // 豆包式面板两页 4×2 共 16 格已满，不进 DEFAULT_MENU；用户可在“定制工具栏”里加上。
+    SCAN("scan", "扫码", Icons.Outlined.QrCodeScanner),
     FLOATING("floating", "悬浮", Icons.TwoTone.PictureInPictureAlt),
     ONE_HANDED("one_handed", "单手模式", Icons.TwoTone.Smartphone),
     // 切换当前方案的输出字形；注音使用独立的简体设置。
     // 键盘上按当前状态显示“繁体”或“简体”（见 [stateLabel]）；图标随状态换「简」或「繁」（TraditionalGlyphIcons.kt、ToolbarButtonIcon）。
     TRADITIONAL("traditional", "简繁", SimplifiedGlyphIcon),
     // 布局手势开关：只在对应布局里出现（见 LayoutGestureMenuItems.kt），其他布局自动隐藏。
-    GLIDE("glide", "滑行输入", Icons.Outlined.Gesture),
     T9_FLICK("t9_flick", "九键拂动", Icons.TwoTone.SwipeRight),
-    KANA_HINTS("kana_hints", "假名提示", Icons.TwoTone.Translate),
     FLICK_DISC("flick_disc", "拂动圆盘", Icons.TwoTone.Explore),
     // 「问题反馈」：点一下开始录日志，再点结束并打开填问题的页面（feedback/Feedbacks）。
     // 不在默认菜单里；第一次在「问题反馈」页开始记录时放进菜单一次。
@@ -78,7 +80,7 @@ enum class ToolbarButton(
             SUPER_PREDICTION, TRANSLATE, TRADITIONAL, FLOAT, ONE_HANDED, SPEAK_SEND, SETTINGS, HELP,
         )
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
-        val LAYOUT_GESTURES = listOf(GLIDE, T9_FLICK, KANA_HINTS, FLICK_DISC)
+        val LAYOUT_GESTURES = listOf(T9_FLICK, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
         val TOGGLES = setOf(FLOATING, ONE_HANDED, TRADITIONAL, SPEAK_SEND) + LAYOUT_GESTURES
 

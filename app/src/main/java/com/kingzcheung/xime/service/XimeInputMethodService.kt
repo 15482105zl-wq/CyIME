@@ -2028,12 +2028,10 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     /**
      * 剪贴板长按「翻译」用的插件：装着并开着的 AI 改写（它的「翻译」动作，用户自己的接口）。
-     * 没有就返回 null，长按菜单里不显示「翻译」。横屏、悬浮也能开（矮屏幕用一行的面板，见 toolPanelCompact）。
+     * 在线翻译自填 key 随 2026-12-10 精简改版砍掉：这里永远返回 null，长按菜单里不再显示「翻译」。
+     * 离线翻译走工具栏「翻译」（plugin.translate），不受影响。
      */
-    internal fun clipboardTranslatePluginId(): String? = CLIPBOARD_TRANSLATE_PLUGIN_ID.takeIf { id ->
-        SettingsPreferences.isPluginEnabled(this, id) &&
-            ExtensionManager.getAllInstalledPlugins().any { it.id == id }
-    }
+    internal fun clipboardTranslatePluginId(): String? = null
 
     /** 剪贴板长按「翻译」：打开 AI 改写，原文是这条记录，自动翻译；点译文插到光标处。 */
     internal fun translateClipboardText(text: String) {
@@ -3861,8 +3859,9 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         )
         if (enabled) closeToolPanel()
         // 悬浮键盘切换提示（豆包式，2026-12-10 精简改版）：刚切到悬浮时提示一句怎么移、怎么调大小；
-        // 本来就是悬浮（尺寸/位置微调）不重复提示。
-        if (enabled && !before.isFloatingMode) {
+        // 本来就是悬浮（尺寸/位置微调）不重复提示；第三轮起只提示一次。
+        if (enabled && !before.isFloatingMode && !SettingsPreferences.hasShownFloatingHint(this)) {
+            SettingsPreferences.setFloatingHintShown(this)
             android.widget.Toast.makeText(this, "已切换到悬浮键盘，拖动可移动位置", android.widget.Toast.LENGTH_SHORT).show()
         }
         refreshKeyboardGeometry()

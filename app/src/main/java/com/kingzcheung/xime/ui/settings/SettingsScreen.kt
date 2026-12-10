@@ -119,7 +119,6 @@ fun SettingsScreen(
                     onNavigateToDictionary = { navController.navigate(SettingsRoutes.Dictionary) },
                     onNavigateToPlugins = { navController.navigate(SettingsRoutes.Plugins) },
                     onNavigateToModelLocal = { navController.navigate(SettingsRoutes.ModelLocal) },
-                    onNavigateToHandwritingTraining = { navController.navigate(SettingsRoutes.HandwritingTraining) },
                     onNavigateToSmartPrediction = { navController.navigate(SettingsRoutes.SmartPrediction) },
                     onNavigateToSpeechToText = { navController.navigate(SettingsRoutes.SpeechToText) },
                     onNavigateToInputMode = { navController.navigate(SettingsRoutes.InputMode) },
@@ -135,16 +134,13 @@ fun SettingsScreen(
         composable("languages") {
             LanguageSettingsContent(onBack = { navController.popBackStack() },
                 onOpenSchemaResources = { navController.navigate(SettingsRoutes.Schema) },
-                onImportSchema = { navController.navigate(SettingsRoutes.SchemaImport) },
                 onOpenDoublePinyin = { navController.navigate(SettingsRoutes.DoublePinyin) },
-                onOpenAuxCode = { navController.navigate(SettingsRoutes.AuxCode) },
                 onOpenChineseInput = { navController.navigate(SettingsRoutes.ChineseInput) },
                 onOpenEnglishInput = { navController.navigate(SettingsRoutes.EnglishInput) })
         }
         composable(SettingsRoutes.ChineseInput) { ChineseInputSettingsContent { navController.popBackStack() } }
         composable(SettingsRoutes.EnglishInput) { EnglishInputSettingsContent { navController.popBackStack() } }
         composable(SettingsRoutes.DoublePinyin) { DoublePinyinSettingsContent { navController.popBackStack() } }
-        composable(SettingsRoutes.AuxCode) { AuxCodeSettingsContent { navController.popBackStack() } }
         composable(SettingsRoutes.Schema) {
             val leaveSchema = {
                 if (initialRoute == "schema") {
@@ -159,14 +155,6 @@ fun SettingsScreen(
             BackHandler(enabled = initialRoute == "schema", onBack = leaveSchema)
             SchemaSettingsContent(
                 onBack = leaveSchema,
-                onNavigateToRimeFileBrowser = { navController.navigate(SettingsRoutes.RimeFileBrowser) },
-            )
-        }
-        composable(SettingsRoutes.SchemaImport) {
-            SchemaSettingsContent(
-                onBack = { navController.popBackStack() },
-                onNavigateToRimeFileBrowser = { navController.navigate(SettingsRoutes.RimeFileBrowser) },
-                startImport = true,
             )
         }
         composable(
@@ -249,7 +237,6 @@ fun SettingsScreen(
                 },
                 onNavigateToPluginDetail = { pluginId -> openInstalledPlugin(navController, pluginId) },
                 onNavigateToSpeechToText = { navController.navigate(SettingsRoutes.SpeechToText) },
-                onNavigateToClipboardSync = { navController.navigate(SettingsRoutes.ClipboardSync) }
             )
         }
         composable(
@@ -285,9 +272,6 @@ fun SettingsScreen(
                     onNavigate = { navController.navigate(it) })
             }
         }
-        composable(SettingsRoutes.GlideContribute) {
-            GlideContributeScreen(onBack = { navController.popBackStack() })
-        }
         composable(SettingsRoutes.SmartPrediction) {
             SmartPredictionSettingsContent(onBack = { navController.popBackStack() })
         }
@@ -306,23 +290,10 @@ fun SettingsScreen(
         composable(SettingsRoutes.Dictionary) {
             DictionarySettingsContent(
                 onBack = { navController.popBackStack() },
-                onCellDictionaries = { navController.navigate(SettingsRoutes.CellDictionaries) },
-                onContribute = { navController.navigate(SettingsRoutes.DictContribute) }
             )
-        }
-        composable(SettingsRoutes.DictContribute) {
-            DictContributeScreen(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoutes.TypoReport) {
             TypoReportScreen(onBack = { navController.popBackStack() })
-        }
-        composable(SettingsRoutes.CellDictionaries) {
-            CellDictionarySettingsContent(onBack = { navController.popBackStack() })
-        }
-        composable(SettingsRoutes.RimeFileBrowser) {
-            RimeFileBrowserContent(
-                onBack = { navController.popBackStack() }
-            )
         }
         composable(SettingsRoutes.ClipboardSync) {
             ClipboardSyncSettingsContent(
@@ -334,12 +305,7 @@ fun SettingsScreen(
         composable(SettingsRoutes.ClipboardPanel) {
             ClipboardPanelSettingsContent(
                 onBack = { navController.popBackStack() },
-                onNavigateToGroups = { navController.navigate(SettingsRoutes.ClipboardGroups) },
-                onNavigateToSync = { navController.navigate(SettingsRoutes.ClipboardSync) },
             )
-        }
-        composable(SettingsRoutes.ClipboardGroups) {
-            ClipboardGroupSettingsContent(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoutes.KeyboardResize) {
             KeyboardPanelSettingsContent(com.kingzcheung.xime.keyboard.KeyboardPanelLaunch.Panel.RESIZE) { navController.popBackStack() }
@@ -368,22 +334,13 @@ fun SettingsScreen(
                 onNavigateToCredits = { navController.navigate(SettingsRoutes.Credits) },
                 onNavigateToReleaseNotes = { navController.navigate(SettingsRoutes.ReleaseNotes) },
                 onNavigateToLogViewer = { navController.navigate(SettingsRoutes.LogViewer) },
-                onNavigateToFeedback = { navController.navigate(SettingsRoutes.Feedback) },
-                onNavigateToStorageSpace = { navController.navigate(SettingsRoutes.StorageSpace) }
+                onNavigateToFeedback = { navController.navigate(SettingsRoutes.Feedback) }
             )
         }
         composable(SettingsRoutes.SetupGuide) {
             SetupGuideScreen(firstRun = false, onDone = { navController.popBackStack() },
                 onOpenPerformance = { navController.navigate(SettingsRoutes.Performance) },
                 onOpenRoute = { navController.navigate(it) })
-        }
-        composable(SettingsRoutes.StorageSpace) {
-            StorageSpaceScreen(
-                onBack = { navController.popBackStack() },
-                onNavigateToPlugins = { navController.navigate(SettingsRoutes.Plugins) },
-                onNavigateToModels = { navController.navigate(SettingsRoutes.ModelLocal) },
-                onNavigateToPerformance = { navController.navigate(SettingsRoutes.Performance) }
-            )
         }
         composable(SettingsRoutes.Feedback) {
             FeedbackScreen(onBack = { navController.popBackStack() })
@@ -395,25 +352,7 @@ fun SettingsScreen(
         }
         composable(SettingsRoutes.Handwriting) {
             HandwritingSettingsContent(onBack = { navController.popBackStack() },
-                onOpenModels = { navController.navigate(SettingsRoutes.ModelLocal) },
-                onOpenTraining = { navController.navigate(SettingsRoutes.HandwritingTraining) },
-                onOpenContribute = { navController.navigate(SettingsRoutes.HandwritingContribute) })
-        }
-        composable(SettingsRoutes.HandwritingContribute) {
-            HandwritingTrainingScreen(
-                onBack = { navController.popBackStack() },
-                contribute = true,
-            )
-        }
-        composable(SettingsRoutes.HandwritingTraining) {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            HandwritingTrainingScreen(
-                onBack = { navController.popBackStack() },
-                // 上次停在贡献题就接着写贡献题
-                contribute = androidx.compose.runtime.remember {
-                    com.kingzcheung.xime.handwriting.training.HandwritingContribution.lastOpened(context)
-                },
-            )
+                onOpenModels = { navController.navigate(SettingsRoutes.ModelLocal) })
         }
         composable(SettingsRoutes.Privacy) {
             PrivacyPolicyContent(

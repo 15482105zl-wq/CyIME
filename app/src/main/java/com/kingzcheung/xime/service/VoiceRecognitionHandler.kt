@@ -265,6 +265,8 @@ class VoiceRecognitionHandler(
     private var inputSession: Long? = null
     private var inputLanguages: VoiceKeyboardLanguages? = null
     private var requestedRecordingLanguage: InputLanguage? = null
+    /** 语音连续失败次数（豆包式自动下载，2026-12-10 精简改版第三轮）：成功一次清零，满 3 次触发检查。 */
+    private var consecutiveVoiceFailures = 0
     private val inputLanguage: InputLanguage? get() = inputLanguages?.recognitionLanguage
     // Keep Chinese dictated-punctuation editing across its English keyboard side.
     // This text convention must never select or constrain the acoustic recognizer.
@@ -585,6 +587,8 @@ class VoiceRecognitionHandler(
 
     private fun receiveFinal(text: String, parts: List<SpeechSegment>?) {
         if (!acceptsInputSession() || sessionAbandoned) return
+        // 收到一次有效的最终结果，连续失败计数清零（自动下载的另一半）。
+        if (text.isNotBlank()) consecutiveVoiceFailures = 0
         if (pendingCorrection != null) return
 
         val corrector = sessionCorrector
@@ -896,6 +900,9 @@ class VoiceRecognitionHandler(
         FileLogger.e(TAG, "Speech recognition failed")
         clearCorrection()
         sessionCorrector = null
+        // 连续失败 3 次：模型没下好、WiFi 下，后台自动下载当次语音的模型（豆包式，2026-12-10 精简改版第三轮）。
+        consecutiveVoiceFailures++
+        maybeAutoDownloadVoiceModel()
         val wasFinishing = finishing
         if (toolbarSession || remoteSink != null) commitPendingOnRelease()
         finishing = false
@@ -918,6 +925,29 @@ class VoiceRecognitionHandler(
         }
         onVoiceComplete()
         if (userVisible && error.isNotBlank()) showVoiceNotice(error)
+    }
+
+    /** 语音连续失败满 3 次：当次语言的模型还没下好、且在 WiFi 下，后台自动下载（豆包式）。模型已下好、没 WiFi、语言未定时什么都不做；触发后计数清零，下 3 次失败再检查。 */
+    private fun maybeAutoDownloadVoiceModel() {
+        if (consecutiveVoiceFailures < 3) return
+        consecutiveVoiceFailures = 0
+        val language = requestedRecordingLanguage ?: getState().voiceKeyboardLanguages.recognitionLanguage
+        if (language == InputLanguage.UNSPECIFIED) return
+        val modelId = runCatching {
+            com.kingzcheung.xime.speech.AsrModelManager(context).getSelectedModelId(language)
+        }.getOrNull() ?: return
+        val model = com.kingzcheung.xime.model.ModelManager.getModel(modelId) ?: return
+        if (com.kingzcheung.xime.model.ModelManager.isModelDownloaded(context, model)) return
+        if (!isWifiConnected()) return
+        FileLogger.i(TAG, "Voice failed 3 times, auto-downloading model $modelId on WiFi")
+        com.kingzcheung.xime.model.ModelManager.downloadModelInBackground(context, model)
+    }
+
+    private fun isWifiConnected(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+            ?: return false
+        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) } ?: return false
+        return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
     }
 
     private val clearVoiceNotice = Runnable { onStateChanged(getState().copy(voiceNotice = null)) }

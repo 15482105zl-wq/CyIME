@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsControllerCompat
 import com.kingzcheung.xime.rime.RimeEngine
-import com.kingzcheung.xime.settings.ImportManager
 import com.kingzcheung.xime.settings.KeysConfigHelper
 import com.kingzcheung.xime.settings.SchemaManager
 import com.kingzcheung.xime.settings.SettingsPreferences
@@ -340,52 +339,14 @@ class MainActivity : ComponentActivity() {
                     if (mime?.startsWith("image/") == true) {
                         importThemeImage(uri, mime)
                     } else {
-                        importSchema(uri)
+                        // 自定义方案导入已随精简改版停掉：分享方案文件过来不再导入。
+                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(this, "暂不支持导入方案", Toast.LENGTH_LONG).show()
                     }
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                val uris = intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM)
-                if (uris != null) {
-                    for (uri in uris) {
-                        importSchema(uri)
-                    }
-                }
-            }
-        }
-    }
-    
-    private fun importSchema(uri: android.net.Uri) {
-        prewarmScope.launch {
-            when (val result = ImportManager.import(this@MainActivity, uri)) {
-                is ImportManager.ImportResult.Content -> {
-                    launch(Dispatchers.Main) {
-                        // 同名文件确认在「已安装的方案」页；装好的方案由 ImportManager 自动应用（#340）。
-                        val msg = if (result.pendingPackageId != null) "${result.message}：到「已安装的方案」页确认"
-                            else result.message
-                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
-                    }
-                }
-                is ImportManager.ImportResult.Plugin -> {
-                    com.kingzcheung.xime.plugin.core.runtime.PluginManager.loadEnabledPlugins()
-                    launch(Dispatchers.Main) {
-                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(
-                            this@MainActivity,
-                            "插件「${result.pluginInfo?.name}」安装成功",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-                is ImportManager.ImportResult.Failed -> {
-                    launch(Dispatchers.Main) {
-                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(this@MainActivity, "导入失败：${result.reason}", Toast.LENGTH_LONG).show()
-                    }
-                }
-                is ImportManager.ImportResult.Unsupported -> {
-                    launch(Dispatchers.Main) {
-                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(this@MainActivity, "不支持的文件类型", Toast.LENGTH_LONG).show()
-                    }
-                }
+                // 多文件分享也不再导入方案（同上）。
+                com.kingzcheung.xime.ui.i18n.UiToast.makeText(this, "暂不支持导入方案", Toast.LENGTH_LONG).show()
             }
         }
     }
