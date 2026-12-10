@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
-import com.kingzcheung.xime.keyboard.ToolbarButton
 import com.kingzcheung.xime.plugin.core.runtime.PluginManager
 import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.settings.XimeIndexSource
@@ -22,8 +21,8 @@ import kotlinx.coroutines.withContext
 object CaptionPlugin {
     const val ID = "com.kingzcheung.xime.plugin.caption"
 
-    /** 键盘菜单里的字幕按钮沿用内置的 caption：老用户放在工具栏或菜单里的位置不变。 */
-    val BUTTON_ID: String = ToolbarButton.CAPTION.id
+    /** 键盘菜单里的字幕按钮沿用内置的 caption id：老用户放在工具栏或菜单里的位置按 id 找，找不到就不再出现。 */
+    val BUTTON_ID: String = "caption"
 
     private const val TAG = "CaptionPlugin"
     private const val KEY_ACTIVE = "caption_plugin_active"

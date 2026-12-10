@@ -1,7 +1,5 @@
 package com.kingzcheung.xime.ui.settings
 
-import android.content.Intent
-import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,16 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.twotone.AppSettingsAlt
 import androidx.compose.material.icons.twotone.Draw
 import androidx.compose.material.icons.twotone.Info
-import androidx.compose.material.icons.twotone.KeyboardAlt
 import androidx.compose.material.icons.twotone.Language
 import androidx.compose.material.icons.twotone.MenuBook
 import androidx.compose.material.icons.twotone.MoreHoriz
 import androidx.compose.material.icons.twotone.Palette
-import androidx.compose.material.icons.twotone.QueryStats
-import androidx.compose.material.icons.twotone.Storefront
 import androidx.compose.material.icons.twotone.Swipe
 import androidx.compose.material.icons.twotone.TableChart
 import androidx.compose.material.icons.twotone.ToggleOn
@@ -57,7 +51,8 @@ import kotlinx.coroutines.delay
 /**
  * 设置首页的「更多设置」（2026-12-10 精简改版，照豆包 7 入口重排）：
  * 首页只留 7 个入口（输入模式、语音设置、离线语音、按键反馈、键盘布局、剪贴板设置、联想推荐），
- * 其余的都折到这里。启用/选择输入法也在这里：向导只在首次出现（一次性标志），
+ * 其余的都折到这里。启用输入法挪到设置首页去了（boss 2026-12-10 19:43 定），
+ * 选择输入法挪到下面“扩展”那一行上面；向导只在首次出现（一次性标志），
  * 删了入口、老用户后来禁用输入法就回不来了，功能不能丢。
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,39 +102,6 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
                         .visualMaterial(VisualStyles.current, 12.dp, level = com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED)
                 ) {
                     SettingsItem(
-                        icon = Icons.TwoTone.AppSettingsAlt,
-                        title = stringResource(R.string.item_enable_ime_title), searchKey = "启用输入法",
-                        subtitle = stringResource(R.string.item_enable_ime_summary),
-                        status = if (entryStatus.imeEnabled) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
-                        statusTone = if (entryStatus.imeEnabled) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
-                        onClick = {
-                            val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
-                            context.startActivity(intent)
-                        }
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                    SettingsItem(
-                        icon = Icons.TwoTone.ToggleOn,
-                        title = stringResource(R.string.item_select_ime_title), searchKey = "选择输入法",
-                        subtitle = stringResource(R.string.item_select_ime_summary),
-                        status = if (entryStatus.imeSelected) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
-                        statusTone = if (entryStatus.imeSelected) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
-                        onClick = {
-                            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
-                                as InputMethodManager
-                            imm.showInputMethodPicker()
-                        }
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                    SettingsItem(
                         icon = Icons.TwoTone.Tune,
                         title = stringResource(R.string.item_setup_guide_title), searchKey = "按设备推荐配置",
                         subtitle = stringResource(R.string.item_setup_guide_summary),
@@ -176,19 +138,6 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     SettingsItem(
-                        icon = Icons.TwoTone.KeyboardAlt,
-                        title = stringResource(R.string.item_hardware_title), searchKey = "物理键盘",
-                        subtitle = stringResource(R.string.item_hardware_summary),
-                        onClick = { onNavigateToRoute(SettingsRoutes.HardwareKeyboard) },
-                        status = if (entryStatus.keyboardConnected) stringResource(R.string.status_connected) else stringResource(R.string.status_not_connected),
-                        statusTone = if (entryStatus.keyboardConnected) SettingsStatusTone.OK else SettingsStatusTone.NEUTRAL
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                    SettingsItem(
                         icon = Icons.TwoTone.Palette,
                         title = stringResource(R.string.item_theme_title), searchKey = "主题与外观",
                         subtitle = stringResource(R.string.item_theme_summary),
@@ -214,7 +163,7 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     SettingsItem(
-                        icon = Icons.AutoMirrored.TwoTone.MenuBook,
+                        icon = Icons.TwoTone.MenuBook,
                         title = stringResource(R.string.item_dictionary_title), searchKey = "词库",
                         subtitle = stringResource(R.string.item_dictionary_summary),
                         onClick = { onNavigateToRoute(SettingsRoutes.Dictionary) },
@@ -237,18 +186,19 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
                         thickness = 0.5.dp,
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
-                    TypingStatsSmartRow { onNavigateToRoute(SettingsRoutes.TypingStats) }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 56.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                    // 选择输入法（boss 2026-12-10 19:43 定：放扩展栏里，这里是“扩展”那一行上面）：
+                    // 点开系统输入法选择器，选当前用的输入法；只是位置挪动，功能没变。
                     SettingsItem(
-                        icon = Icons.TwoTone.Storefront,
-                        title = stringResource(R.string.item_extensions_title), searchKey = "扩展",
-                        subtitle = stringResource(R.string.item_extensions_summary),
-                        onClick = { onNavigateToRoute(SettingsRoutes.Market) },
-                        showArrow = true
+                        icon = Icons.TwoTone.ToggleOn,
+                        title = stringResource(R.string.item_select_ime_title), searchKey = "选择输入法",
+                        subtitle = stringResource(R.string.item_select_ime_summary),
+                        status = if (entryStatus.imeSelected) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
+                        statusTone = if (entryStatus.imeSelected) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
+                        onClick = {
+                            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                                as InputMethodManager
+                            imm.showInputMethodPicker()
+                        }
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 56.dp),
@@ -281,33 +231,3 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
     }
 }
 
-/**
- * 「更多设置」里的打字统计：开关一直在。标题栏那行小字关掉统计后就不显示了，原来关了只能靠搜索找回
- * （搜索又写着在「智能」里，智能里却没有，用户 11-13）。点行进统计页，点开关直接开关，同语音转文本那一行。
- */
-@androidx.compose.runtime.Composable
-private fun TypingStatsSmartRow(onClick: () -> Unit) {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var enabled by remember { mutableStateOf(com.kingzcheung.xime.stats.TypingStats.isEnabled(context)) }
-    LaunchedEffect(lifecycle) {
-        // 在统计页里开关后回到首页要跟着变。
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            enabled = com.kingzcheung.xime.stats.TypingStats.isEnabled(context)
-        }
-    }
-    SettingsToggleItem(
-        icon = Icons.TwoTone.QueryStats,
-        title = "打字统计", searchKey = "打字统计",
-        subtitle = "只在本机记字数、速度和码长，不记内容",
-        checked = enabled,
-        showArrow = true,
-        onClick = onClick,
-        onCheckedChange = {
-            enabled = it
-            com.kingzcheung.xime.stats.TypingStats.setEnabled(context, it)
-            typingStatsSwitched.intValue++
-        },
-        costItem = com.kingzcheung.xime.settings.PerformanceCosts.Item.TYPING_STATS,
-    )
-}

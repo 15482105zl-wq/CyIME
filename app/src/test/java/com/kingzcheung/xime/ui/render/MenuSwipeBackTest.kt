@@ -157,21 +157,21 @@ class MenuSwipeBackTest {
 
     /** 11-03：在「声音振动」上往右划直接算点了。划不动的方向、没压到右边缘的格子，横划都不算点。 */
     @Test fun horizontalSwipesOnAMenuItemNeverCountAsATap() {
-        val buttons = listOf(ToolbarButton.SOUND, ToolbarButton.EMOJI, ToolbarButton.CLIPBOARD, ToolbarButton.SCHEMA)
+        val buttons = listOf(ToolbarButton.VOICE, ToolbarButton.EMOJI, ToolbarButton.CLIPBOARD, ToolbarButton.SCHEMA)
         var taps = 0
         val actions = buttons.map { ToolbarAction(ToolbarButtonItem.Builtin(it)) { taps++ } }
         rule.setContent {
             MenuBar(MenuBarState(true, false, backgroundColor = Color.LightGray), actions,
                 Modifier.width(360.dp).height(230.dp).testTag("menu-body"))
         }
-        val sound = rule.onNodeWithTag("menu-item:${ToolbarButton.SOUND.id}")
+        val voice = rule.onNodeWithTag("menu-item:${ToolbarButton.VOICE.id}")
         // 只有一页：往右划翻不了页，什么也不做
-        sound.performTouchInput { swipe(Offset(width * .2f, centerY), Offset(width * .9f, centerY), 300) }
+        voice.performTouchInput { swipe(Offset(width * .2f, centerY), Offset(width * .9f, centerY), 300) }
         rule.runOnIdle { assertEquals(0, taps) }
         // 往左划也翻不了页：不算点，菜单也还在
-        sound.performTouchInput { swipe(Offset(width * .8f, centerY), Offset(width * .8f - 150f, centerY), 300) }
+        voice.performTouchInput { swipe(Offset(width * .8f, centerY), Offset(width * .8f - 150f, centerY), 300) }
         rule.runOnIdle { assertEquals(0, taps) }
-        sound.assertIsDisplayed()
+        voice.assertIsDisplayed()
         sound.performClick()
         rule.runOnIdle { assertEquals(1, taps) }
     }
@@ -179,7 +179,7 @@ class MenuSwipeBackTest {
     /** 平板：网格在宽面板里居中，从网格外的空白起手往左划，也不算点、不退出。 */
     @Test fun lastPageSwipeFromOutsideTheCenteredGridDoesNothing() {
         // 两项时网格 296dp 宽、在 336dp 里居中，两边各空 20dp
-        val buttons = listOf(ToolbarButton.SOUND, ToolbarButton.EMOJI)
+        val buttons = listOf(ToolbarButton.VOICE, ToolbarButton.EMOJI)
         var taps = 0
         val actions = buttons.map { ToolbarAction(ToolbarButtonItem.Builtin(it)) { taps++ } }
         rule.setContent {
@@ -190,7 +190,7 @@ class MenuSwipeBackTest {
         body.performTouchInput { swipe(Offset(width - 22f, centerY), Offset(width - 92f, centerY), 250) }
         body.performTouchInput { swipe(Offset(width * .5f, centerY), Offset(width * .5f - 40f, centerY), 250) }
         rule.runOnIdle { assertEquals(0, taps) }
-        rule.onNodeWithTag("menu-item:${ToolbarButton.SOUND.id}").assertIsDisplayed()
+        rule.onNodeWithTag("menu-item:${ToolbarButton.VOICE.id}").assertIsDisplayed()
     }
 
     /** 11-03 平板：翻到最后一页以后往右划回不到前一页，只能关了菜单重开。 */

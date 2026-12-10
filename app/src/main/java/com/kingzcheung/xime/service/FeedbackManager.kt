@@ -339,11 +339,26 @@ class FeedbackManager(private val context: Context) {
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
     }
 
+    /**
+     * Rain75 音色分键增益（2026-12-10 精简改版音量微调，真机试听后再定数）：
+     * 源文件实测 RMS 与经典音色差：普通键轻 7.6 dB（×2.4）、回车轻 5.1 dB（×1.8）、
+     * 空格响 2.1 dB（×0.8）、删除基本一致（×1.0）；经典音色与语音/手写提示音不动。
+     */
+    private fun keySoundGain(style: String, keyType: String): Float {
+        if (style != "mahjong") return 1f
+        return when (keyType) {
+            "standard" -> 2.4f
+            "space" -> 0.8f
+            "enter" -> 1.8f
+            else -> 1f
+        }
+    }
+
     fun playKeySound(keyType: String = "standard", hardware: Boolean = false) {
         if (!soundEnabled) return
         if (soundPool == null) return
         val style = resolveKeySoundStyle(keySoundStyle, hardware)
-        val volume = soundVolume / 100f
+        val volume = (soundVolume / 100f * keySoundGain(style, keyType)).coerceIn(0f, 1f)
         val capturable = soundCapturable
         val postedAt = android.os.SystemClock.uptimeMillis()
         // 查勿扰 / 静音模式也是跨进程调用，一起放到声音线程。

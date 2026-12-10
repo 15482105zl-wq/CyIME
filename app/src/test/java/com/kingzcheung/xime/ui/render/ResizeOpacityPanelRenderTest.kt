@@ -247,7 +247,7 @@ class ResizeOpacityPanelRenderTest {
                     Box(Modifier.size(width.dp, height.dp).background(palette.background).testTag("preview")) {
                         Column {
                             CandidateBar(CandidateBarState.Idle,
-                                toolbarActions = listOf(ToolbarButton.EMOJI, ToolbarButton.EDIT, ToolbarButton.CLIPBOARD,
+                                toolbarActions = listOf(ToolbarButton.EMOJI, ToolbarButton.SCHEMA, ToolbarButton.CLIPBOARD,
                                     ToolbarButton.VOICE).map { ToolbarAction(ToolbarButtonItem.Builtin(it)) {} },
                                 visuals = CandidateBarVisuals(palette.background, palette.text, palette.function,
                                     palette.accent, isDarkTheme = true), callbacks = CandidateBarCallbacks({}))

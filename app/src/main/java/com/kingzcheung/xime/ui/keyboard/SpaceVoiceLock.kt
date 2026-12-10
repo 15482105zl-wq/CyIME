@@ -58,7 +58,7 @@ internal class SpaceVoiceLockState {
     var metrics: SpaceVoiceLockMetrics? = null
     /** 这次长按开了麦、手指还按着：两把锁浮出来。 */
     var holding by mutableStateOf(false)
-    /** 按住说话滑到两边大按钮（豆包式面板，2026-12-10 精简改版）：-1 左“撤回输入”、1 右“换行”、0 都不在。面板按它高亮，松手按它结算。 */
+    /** 按住说话滑到两边大按钮（豆包式面板，2026-12-10 精简改版；boss 2026-12-10 19:41 定右按钮为锁定）：-1 左“撤回输入”、1 右“锁定”、0 都不在。面板按它高亮，松手按它结算。 */
     var holdAction by mutableIntStateOf(0)
     /** 手指在某一把锁上：松手就锁定。 */
     var armed by mutableStateOf(false)

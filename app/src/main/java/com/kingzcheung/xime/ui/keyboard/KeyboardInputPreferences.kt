@@ -229,8 +229,8 @@ data class KeyboardInputPreferences(
     val traditionalOutput: Boolean = false,
     /** 打出“时间、日期、星期”时紧跟着给当前时间和日期（15:35、2026-10-31），默认关（更新不改原有习惯，要用在 语言与方案 › 中文输出 打开）；Rime 滤镜 cyime_datetime（librime-t9 datetime_filter.h）。 */
     val datetimeCandidates: Boolean = false,
-    /** 英文选词后自动加空格（别人请求，默认关）；见 service/EnglishAutoSpace.kt。 */
-    val englishAutoSpace: Boolean = false,
+    /** 英文选词后自动加空格（别人请求；豆包默认开，2026-12-10 精简改版对齐默认值）；见 service/EnglishAutoSpace.kt。 */
+    val englishAutoSpace: Boolean = true,
     /** 英文键盘打 , . ? ! : ; 后自动补一个空格（别人请求，默认关）；见 service/EnglishAutoSpace.kt。 */
     val englishPunctuationSpace: Boolean = false,
     /** 英文直接输入打的不是词时给只差一处的常用词（teh → the），默认关；见 association/TypoCorrection.kt。 */
@@ -640,7 +640,7 @@ data class KeyboardInputPreferences(
                 cantoneseCharacters = splitFromRare(prefs, CANTONESE_CHARACTERS_KEY),
                 traditionalOutput = prefs.getBoolean(TRADITIONAL_OUTPUT_KEY, false),
                 datetimeCandidates = prefs.getBoolean(DATETIME_CANDIDATES_KEY, false),
-                englishAutoSpace = prefs.getBoolean(ENGLISH_AUTO_SPACE_KEY, false),
+                englishAutoSpace = prefs.getBoolean(ENGLISH_AUTO_SPACE_KEY, true),
                 englishPunctuationSpace = prefs.getBoolean(ENGLISH_PUNCTUATION_SPACE_KEY, false),
                 englishTypoCorrection = prefs.getBoolean(ENGLISH_TYPO_CORRECTION_KEY, false),
                 englishCapitalI = prefs.getBoolean(ENGLISH_CAPITAL_I_KEY, false),

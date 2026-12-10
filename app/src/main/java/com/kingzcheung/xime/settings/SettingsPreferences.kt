@@ -389,15 +389,13 @@ object SettingsPreferences {
                 com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_VISIBLE.joinToString(",") { it.id })
             .putString(KEY_MENU_BUTTONS,
                 com.kingzcheung.xime.keyboard.ToolbarButton.DEFAULT_MENU.joinToString(",") { it.id })
-        // 旧的“插进菜单一次”不再执行，否则悬浮、深色模式、布局手势开关会重新插进新的 16 项面板。
-        editor.putBoolean(KEY_FULL_SHAPE_MENU_RESTORED, true)
+        // 旧的“插进菜单一次”不再执行，否则悬浮、布局手势开关会重新插进新的 16 项面板。
         com.kingzcheung.xime.keyboard.QuickActionLayout.MENU_TOGGLES_1031.forEach {
             editor.putBoolean("quick_actions_${it.id}_inserted", true)
         }
         com.kingzcheung.xime.keyboard.ToolbarButton.LAYOUT_GESTURES.forEach {
             editor.putBoolean("quick_actions_${it.id}_inserted", true)
         }
-        editor.putBoolean("quick_actions_day_night_inserted", true)
         editor.putBoolean("quick_actions_one_handed_inserted", true)
         editor.apply()
     }
@@ -408,9 +406,8 @@ object SettingsPreferences {
     fun getMenuButtons(context: Context): List<String> {
         migrateToDoubaoToolbarOnce(context)
         val toolbar = getToolbarButtons(context)
-        restoreFullShapeMenuItemOnce(context, toolbar)
-        // 悬浮、简繁：放在全角/半角后面（不在菜单里就放在“排列”前），与新装默认菜单同一位置。
-        var after = com.kingzcheung.xime.keyboard.ToolbarButton.FULL_SHAPE.id
+        // 悬浮、简繁：放在繁体后面（不在菜单里就放在“排列”前），与新装默认菜单同一位置。
+        var after = com.kingzcheung.xime.keyboard.ToolbarButton.TRADITIONAL.id
         com.kingzcheung.xime.keyboard.QuickActionLayout.MENU_TOGGLES_1031.forEach {
             insertMenuItemOnce(context, toolbar, it.id, "quick_actions_${it.id}_inserted", after)
             after = it.id
@@ -418,9 +415,6 @@ object SettingsPreferences {
         com.kingzcheung.xime.keyboard.ToolbarButton.LAYOUT_GESTURES.forEach {
             insertMenuItemOnce(context, toolbar, it.id, "quick_actions_${it.id}_inserted")
         }
-        // 深色模式（12-08）：已保存过的菜单也放进去一次，紧跟玻璃；之后拿掉就不再放回。
-        insertMenuItemOnce(context, toolbar, com.kingzcheung.xime.keyboard.ToolbarButton.DAY_NIGHT.id,
-            "quick_actions_day_night_inserted", com.kingzcheung.xime.keyboard.ToolbarButton.GLASS.id)
         insertMenuItemOnce(context, toolbar, com.kingzcheung.xime.keyboard.ToolbarButton.ONE_HANDED.id,
             "quick_actions_one_handed_inserted", com.kingzcheung.xime.keyboard.ToolbarButton.FLOATING.id)
         val raw = getPrefs(context).getString(KEY_MENU_BUTTONS, null)
@@ -474,28 +468,6 @@ object SettingsPreferences {
         }
         editor.apply()
     }
-
-    /**
-     * The menu/toolbar merge left 全角／半角 out of the default menu, so saved layouts from that
-     * time hide it. Put it back once, before 排列; a later choice to remove it is kept.
-     */
-    private fun restoreFullShapeMenuItemOnce(context: Context, toolbar: List<String>) {
-        val prefs = getPrefs(context)
-        if (prefs.getBoolean(KEY_FULL_SHAPE_MENU_RESTORED, false)) return
-        val id = com.kingzcheung.xime.keyboard.ToolbarButton.FULL_SHAPE.id
-        val raw = prefs.getString(KEY_MENU_BUTTONS, null)
-        val editor = prefs.edit().putBoolean(KEY_FULL_SHAPE_MENU_RESTORED, true)
-        if (raw != null && id !in toolbar) {
-            val menu = raw.split(",").filter { it.isNotEmpty() }
-            if (id !in menu) {
-                val arrange = com.kingzcheung.xime.keyboard.ToolbarButton.ARRANGE.id
-                val at = menu.indexOf(arrange).takeIf { it >= 0 } ?: menu.size
-                editor.putString(KEY_MENU_BUTTONS, (menu.take(at) + id + menu.drop(at)).joinToString(","))
-            }
-        }
-        editor.apply()
-    }
-    private const val KEY_FULL_SHAPE_MENU_RESTORED = "quick_actions_full_shape_restored"
 
     /**
      * A new built-in entry joins an already saved menu once, right after [after] when that is in

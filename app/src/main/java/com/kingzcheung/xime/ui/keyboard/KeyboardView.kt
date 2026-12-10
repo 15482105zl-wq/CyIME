@@ -1220,9 +1220,6 @@ fun KeyboardView(
 
         // 工具栏与菜单共用一组入口：动作、开/关状态和按键反馈相同，放在哪一处都一样。
         val quickContext = LocalContext.current
-        val quickToggles = rememberQuickToggleStates()
-        // 开无痕前先确认：菜单里一碰就开，之后复制的内容不再进剪贴板，用户不知道为什么。关掉不用确认。
-        var incognitoConfirm by remember(state.inputSessionId) { mutableStateOf(false) }
         // 中文全拼、双拼 26 键：菜单里的「滑行输入」开关的是「中文滑行输入」（其他中文键盘不滑行，不出现）。
         val chineseGlideMenu = !state.isAsciiMode &&
             com.kingzcheung.xime.glide.chineseGlideSupported(state.inputProfile, state.currentSchemaId,
@@ -1236,7 +1233,6 @@ fun KeyboardView(
                 com.kingzcheung.xime.settings.InputScheme.ZHUYIN)
         fun quickAction(id: String): ToolbarAction? {
             val item = resolveToolbarButtonItem(id, state.toolbarPluginButtons) ?: return null
-            val widthSwitch = if (state.isAsciiMode) null else state.schemaSwitches.firstOrNull { it.name == "full_shape" }
             val onClick: () -> Unit = when (item) {
                 is ToolbarButtonItem.Builtin -> when (item.button) {
                     ToolbarButton.EMOJI -> ({ viewModel.toggleOverlay(OverlayRoute.Emoji) })
@@ -1251,10 +1247,6 @@ fun KeyboardView(
                         // 打开时落在排在最前的分组（没有分组就是「全部」）；常用语开着时点它收起，剪贴板开着时点它切到常用语（#874）。
                         viewModel.toggleOverlay(OverlayRoute.Clipboard(0, phrases = true))
                     })
-                    ToolbarButton.OCR -> ({
-                        com.kingzcheung.xime.ocr.OcrGallerySelection.uri.value = null
-                        viewModel.toggleOverlay(OverlayRoute.Ocr)
-                    })
                     ToolbarButton.SCHEMA -> ({ viewModel.toggleOverlay(OverlayRoute.SchemaList) })
                     ToolbarButton.SYMBOL -> ({ viewModel.toggleOverlay(OverlayRoute.Symbol) })
                     ToolbarButton.FLOAT -> ({ viewModel.closeOverlay(); callbacks.onKeyboardResize?.invoke() })
@@ -1265,16 +1257,11 @@ fun KeyboardView(
                         }
                         callbacks.onHandwritingToggle?.invoke()
                     })
-                    ToolbarButton.EDIT -> ({ viewModel.toggleOverlay(OverlayRoute.Edit) })
                     ToolbarButton.SETTINGS -> ({ callbacks.onSettings?.invoke(); viewModel.closeOverlay() })
-                    // 字幕是独立全屏页面，键盘随之收起，麦克风交给字幕页。没装「字幕」插件就不出现（排列页也不列）。
-                    ToolbarButton.CAPTION -> if (com.kingzcheung.xime.ui.caption.CaptionPlugin.isActive(quickContext))
-                        ({ viewModel.closeOverlay(); com.kingzcheung.xime.ui.caption.CaptionActivity.open(quickContext) }) else return null
                     ToolbarButton.ARRANGE -> ({ viewModel.showOverlay(OverlayRoute.ToolbarCustomize) })
-                    ToolbarButton.TYPO_REPORT -> ({ viewModel.closeOverlay(); callbacks.onTypoReport?.invoke() })
                     ToolbarButton.FEEDBACK_LOG -> ({ viewModel.closeOverlay(); callbacks.onFeedbackLog?.invoke() })
                     // 布局手势开关只在适用的布局出现；排列页用同一规则（[quickAction] 为 null 即不列出）。
-                    ToolbarButton.GLIDE, ToolbarButton.T9_FLICK, ToolbarButton.FOURTEEN_SWIPE,
+                    ToolbarButton.GLIDE, ToolbarButton.T9_FLICK,
                     ToolbarButton.KANA_HINTS, ToolbarButton.FLICK_DISC ->
                         if (item.button.appliesTo(state.inputProfile.layout.kind) &&
                             // 滑行开关：英文 26 键开关英文滑行，中文全拼、双拼 26 键开关中文滑行，九键开关九键滑行；
@@ -1282,9 +1269,6 @@ fun KeyboardView(
                             (item.button != ToolbarButton.GLIDE ||
                                 ((nineGlideMenu || state.isAsciiMode || chineseGlideMenu) && inputPreferences.cursorGesture != CursorGestureMode.KEYBOARD)))
                             ({ item.button.flipGesture(quickContext, inputPreferences, chineseGlideMenu, nineGlideMenu) }) else return null
-                    ToolbarButton.SOUND -> ({
-                        SettingsPreferences.setSoundAndVibrationEnabled(quickContext, !(quickToggles.sound || quickToggles.vibration))
-                    })
                     ToolbarButton.FLOATING -> ({
                         viewModel.closeOverlay()
                         callbacks.onFloatingModeChange?.invoke(!state.isFloatingMode)
@@ -1293,20 +1277,6 @@ fun KeyboardView(
                         viewModel.closeOverlay()
                         callbacks.onOneHandedToggle?.invoke()
                     })
-                    ToolbarButton.GLASS -> ({
-                        val glass = com.kingzcheung.xime.settings.FrostedGlassPreferences.read(quickContext)
-                        com.kingzcheung.xime.settings.FrostedGlassPreferences.save(quickContext, glass.copy(enabled = !glass.enabled))
-                    })
-                    // 深色模式：现在是深色就换成浅色，反之亦然；跟随系统时改成固定的另一种（service.toggleDarkMode）。
-                    // 设置页里的键盘预览没有服务回调，直接改同一项设置。
-                    ToolbarButton.DAY_NIGHT -> callbacks.onToggleDarkMode
-                        ?: ({ SettingsPreferences.setDarkMode(quickContext, if (state.isDarkTheme) 0 else 1) })
-                    ToolbarButton.INCOGNITO -> ({
-                        if (quickToggles.incognito) SettingsPreferences.setIncognito(quickContext, false)
-                        else incognitoConfirm = true
-                    })
-                    // 英文状态标点固定半角，入口不出现，避免“点了看不到变化，实际却改了状态”。
-                    ToolbarButton.FULL_SHAPE -> widthSwitch?.let { sw -> { callbacks.onToggleSchemaSwitch?.invoke(sw) } } ?: return null
                     // 拼音、双拼、仓颉、注音共用一个简繁开关。
                     ToolbarButton.TRADITIONAL -> if (traditionalSwitchApplies) ({
                         inputPreferences.copy(traditionalOutput = !inputPreferences.traditionalOutput).save(quickContext)
@@ -1398,18 +1368,15 @@ fun KeyboardView(
             return ToolbarAction(item, onLongClick = openSettings, pressMenu = pressMenu, active = if (item is ToolbarButtonItem.Plugin)
                 item.action == "open_panel" && toolPanelOpenFor(state.toolPanelVisible, state.toolPanelPluginId, item.pluginId)
                 else item is ToolbarButtonItem.Builtin && when (item.button) {
-                ToolbarButton.EDIT -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Edit
                 ToolbarButton.EMOJI -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Emoji
                 ToolbarButton.CLIPBOARD -> ((page as? KeyboardPage.Overlay)?.route as? OverlayRoute.Clipboard)?.phrases == false
                 ToolbarButton.PHRASES -> ((page as? KeyboardPage.Overlay)?.route as? OverlayRoute.Clipboard)?.phrases == true
-                ToolbarButton.OCR -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Ocr
                 ToolbarButton.SYMBOL -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.Symbol
                 ToolbarButton.SCHEMA -> (page as? KeyboardPage.Overlay)?.route == OverlayRoute.SchemaList
                 // 表情、剪贴板等面板盖住手写板时只亮面板那个按钮（#185）
                 ToolbarButton.HANDWRITING_LOOKUP -> handwritingToolbarActive(page,
                     state.isHandwritingMode || viewModel.hasTemporaryHandwriting)
                 ToolbarButton.VOICE -> state.voiceSticky
-                ToolbarButton.SOUND -> quickToggles.sound || quickToggles.vibration
                 ToolbarButton.FLOATING -> state.isFloatingMode
                 ToolbarButton.ONE_HANDED -> {
                     val splitActive = inputPreferences.splitKeyboardEnabled &&
@@ -1429,11 +1396,7 @@ fun KeyboardView(
                         ).mode != OneHandedEmptySideMode.NONE
                     }
                 }
-                ToolbarButton.GLASS -> inputPreferences.frostedGlass.enabled
-                ToolbarButton.DAY_NIGHT -> state.isDarkTheme
-                ToolbarButton.INCOGNITO -> quickToggles.incognito
                 in ToolbarButton.LAYOUT_GESTURES -> item.button.gestureOn(inputPreferences, chineseGlideMenu, nineGlideMenu)
-                ToolbarButton.FULL_SHAPE -> widthSwitch?.let { it.states.getOrNull(it.currentIndex) == "全角" } == true
                 ToolbarButton.TRADITIONAL -> inputPreferences.traditionalOutput
                 ToolbarButton.SPEAK_SEND -> com.kingzcheung.xime.settings.SettingsPreferences.isSpeakSendEnabled(quickContext)
                 ToolbarButton.TRANSLATE -> toolPanelOpenFor(state.toolPanelVisible, state.toolPanelPluginId,
@@ -1444,7 +1407,6 @@ fun KeyboardView(
                 onClick()
             }
         }
-        // 无痕只在它自己的位置（工具栏或菜单）显示开启状态，不额外插入图标。
         val toolbarQuickActions = (if (inlineEditor.active) inlineEditor.toolbar else state.toolbarButtons).mapNotNull(::quickAction)
         // 底部按钮栏开着却显示不出来（横屏、悬浮、高度不够）时，那几个按钮放进菜单「排列」前面；直接编辑时不放（底部那排原样保留）。
         val menuQuickActions = (if (inlineEditor.active) inlineEditor.menu
@@ -3369,22 +3331,6 @@ fun KeyboardView(
         }
         InlineQuickActionOverlay(inlineEditor, toolbarQuickActions + menuQuickActions, showInlineSaveHint,
             keyBgColor, keyTextColor, accentColor)
-        // 画在面板之后：从菜单或打开着的面板上点「无痕」时，确认卡也在最上面。
-        if (incognitoConfirm) {
-            KeyboardConfirmCard(
-                title = "开启无痕模式？",
-                message = "开启后打字不学新词、不调选词顺序，新复制的内容不会记进剪贴板；已有的剪贴板记录照常能用。再点一次「无痕」就关闭。",
-                confirmLabel = "开启",
-                destructive = false,
-                tag = "incognito-confirm",
-                modifier = Modifier.matchParentSize(),
-                onCancel = { onHapticFeedback?.invoke(); incognitoConfirm = false },
-                onConfirm = {
-                    onHapticFeedback?.invoke()
-                    incognitoConfirm = false
-                    SettingsPreferences.setIncognito(quickContext, true)
-                })
-        }
     }
     } // FloatingKeyboardContainer: resize overlay must stay outside the floating card.
     resizeOverlay?.let { controls ->

@@ -1030,6 +1030,9 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             pendingVoiceAction = null
             action?.invoke()
 
+            // 说完即发（豆包式，2026-12-10 精简改版）：这次说了话、最终结果已上屏，
+            // 开关开着就发出去；没说话、取消、隔空输入（话发到电脑）都不发。
+            voiceSpeakSendPending = uiState.value.voiceRecognizedText.isNotBlank()
             restoreAfterVoiceFinish()
         },
         onAmplitudeChanged = { amplitude ->
@@ -1086,6 +1089,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     /** 按住空格说话上滑取消：停麦，撤掉这次已经写进输入框的字，迟到的识别结果也不再写。 */
     internal fun cancelVoiceSession() {
         voiceNewlineAfterFinish = false
+        voiceSpeakSendPending = false
         voiceRecognitionHandler.discardSession()
         voiceRecognitionHandler.cancelPreStart()
         restoreAfterVoiceFinish()
@@ -1093,6 +1097,9 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行（见 [restoreAfterVoiceFinish]）。 */
     private var voiceNewlineAfterFinish = false
+
+    /** 说完即发待发送：只在语音正常完成、有识别文本时由 onVoiceComplete 置 true，取消/无话时为 false。 */
+    private var voiceSpeakSendPending = false
 
     internal fun endVoiceSessionWithNewline() {
         voiceNewlineAfterFinish = true
@@ -1105,6 +1112,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         if (voiceNewlineAfterFinish) {
             voiceNewlineAfterFinish = false
             runCatching { currentInputConnection?.commitText("\n", 1) }
+        }
+        // 说完即发：开关开着、这次说了话，最终结果已上屏就执行「发送」动作（同 Ctrl+回车那条路，
+        // TIM、微信实测能发）；没说话、取消、无话、隔空输入（话发到电脑）都不发。
+        if (voiceSpeakSendPending) {
+            voiceSpeakSendPending = false
+            if (com.kingzcheung.xime.settings.SettingsPreferences.isSpeakSendEnabled(this) &&
+                !(com.kingzcheung.xime.settings.SettingsPreferences.isSttRemoteTyping(this) &&
+                    com.kingzcheung.xime.clipboard.sync.RemoteTyping.available())) {
+                runCatching { currentInputConnection?.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEND) }
+            }
         }
         if (uiState.value.isVoiceMode && uiState.value.voiceSticky) feedbackManager.playKeySound("voice_end")
         // 兜底：会话结束的任何路径都确保录音已请求停止（幂等，正常松手路径
@@ -2026,7 +2043,9 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     }
 
     /**
-     * 智能整理（豆包式面板入口）：只做最保守的本地文本整理（见 [cleanupText]），不联网。
+     * 智能整理（豆包式面板入口，boss 2026-12-10 19:44 定）：目标是“把一段话用 AI 优化”——
+     * 点一下先判断：有实质改动就替换成整理后的，没改动或改动极小就提示“表达很清晰，无需整理”，原文不动。
+     * 现在本地没有改写段落的生成模型，先按规则版做（见 [cleanupText]），不联网。
      * 有选区只整理选区、整理完选区留在整理后的文本上；没选区整理整个输入框，
      * 输入框太长读不全（[readWholeField] 拿不到完整文本）时只提示、不动手。
      * 打字中的拼音先上屏，避免整理把未上屏的拼音态冲掉。
@@ -2040,8 +2059,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         val selected = runCatching { ic.getSelectedText(0)?.toString().orEmpty() }.getOrNull().orEmpty()
         if (selected.isNotEmpty()) {
             val cleaned = com.kingzcheung.xime.keyboard.cleanupText(selected)
-            if (cleaned == selected) {
-                android.widget.Toast.makeText(this, "已经很干净了", android.widget.Toast.LENGTH_SHORT).show()
+            if (!com.kingzcheung.xime.keyboard.hasSubstantiveChange(selected, cleaned)) {
+                android.widget.Toast.makeText(this, "表达很清晰，无需整理", android.widget.Toast.LENGTH_SHORT).show()
                 return
             }
             val start = runCatching {
@@ -2065,8 +2084,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             return
         }
         val cleaned = com.kingzcheung.xime.keyboard.cleanupText(whole)
-        if (cleaned == whole) {
-            android.widget.Toast.makeText(this, "已经很干净了", android.widget.Toast.LENGTH_SHORT).show()
+        if (!com.kingzcheung.xime.keyboard.hasSubstantiveChange(whole, cleaned)) {
+            android.widget.Toast.makeText(this, "表达很清晰，无需整理", android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         ic.beginBatchEdit()
@@ -3841,6 +3860,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
             floatingRotation = SettingsPreferences.getFloatingRotation(this, landscape),
         )
         if (enabled) closeToolPanel()
+        // 悬浮键盘切换提示（豆包式，2026-12-10 精简改版）：刚切到悬浮时提示一句怎么移、怎么调大小；
+        // 本来就是悬浮（尺寸/位置微调）不重复提示。
+        if (enabled && !before.isFloatingMode) {
+            android.widget.Toast.makeText(this, "已切换到悬浮键盘，拖动可移动位置", android.widget.Toast.LENGTH_SHORT).show()
+        }
         refreshKeyboardGeometry()
         applyWindowBackground()
     }

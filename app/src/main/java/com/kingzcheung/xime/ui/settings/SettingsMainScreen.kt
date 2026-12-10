@@ -72,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -324,6 +325,33 @@ fun SettingsMainContent(
                             subtitle = stringResource(R.string.item_more_settings_summary),
                             onClick = { onNavigateToRoute(SettingsRoutes.MoreSettings) },
                             showArrow = true
+                        )
+                    }
+                }
+            }
+
+            // 启用输入法（boss 2026-12-10 19:43 定：放设置首页，官方网站上面一行）：
+            // 就是在系统设置里把这个输入法打开，不打开系统不让用；只是位置挪动，功能没变。
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shadowElevation = 0.dp
+                ) {
+                    Column(
+                        Modifier.visualMaterial(VisualStyles.current, 12.dp, level = com.kingzcheung.xime.ui.theme.MaterialLevel.RAISED)
+                    ) {
+                        SettingsItem(
+                            icon = Icons.TwoTone.AppSettingsAlt,
+                            title = stringResource(R.string.item_enable_ime_title), searchKey = "启用输入法",
+                            subtitle = stringResource(R.string.item_enable_ime_summary),
+                            status = if (entryStatus.imeEnabled) stringResource(R.string.status_set) else stringResource(R.string.status_not_set),
+                            statusTone = if (entryStatus.imeEnabled) SettingsStatusTone.OK else SettingsStatusTone.WARNING,
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                                context.startActivity(intent)
+                            }
                         )
                     }
                 }

@@ -214,26 +214,39 @@ class SpaceVoiceHoldHintTest {
         }
     }
 
-    @Test fun `sliding to the top-right arms newline and letting go ends voice with a newline`() {
+    @Test fun `sliding to the top-right arms lock and letting go locks the voice session`() {
         setKeyWithPanel(swipeCancel = false)
-        // 滑出空格右边、到了顶边以上：右“换行”按钮。
+        // 滑出空格右边、到了顶边以上：右“锁定”按钮（boss 2026-12-10 19:41 定，右边改成锁定）。
         holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 0.4f) }
-        assertEquals(state(), listOf("松手换行"), hint())
-        rule.onNodeWithTag("space-voice-hold-newline").assertExists()
-        rule.onNodeWithTag("space-voice-hold-release-hint").assertTextEquals("松手结束")
+        assertEquals(state(), listOf("松手锁定"), hint())
+        rule.onNodeWithTag("space-voice-hold-lock").assertExists()
+        rule.onNodeWithTag("space-voice-hold-release-hint").assertTextEquals("松手锁定")
         rule.onNodeWithTag("space").performTouchInput { up() }
         settle()
-        assertTrue("letting go on the newline button ends voice with a newline\n${state()}", newlineCalled && !listening && !cancelled)
+        assertTrue("letting go on the lock button locks the session and keeps listening\n${state()}",
+            lock.locked && listening && !cancelled && !newlineCalled)
     }
 
-    @Test fun `the newline button wins over swipe-up cancel even above the cancel line`() {
-        setKeyWithPanel(swipeCancel = true)
-        // 高过取消线（空格顶边以上一个键高），但在右“换行”按钮上：换行，不取消。
-        holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 1.3f) }
-        assertEquals(state(), listOf("松手换行", "松手取消"), hint())
+    @Test fun `after locking, tapping space ends the locked session`() {
+        setKeyWithPanel(swipeCancel = false)
+        holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 0.4f) }
         rule.onNodeWithTag("space").performTouchInput { up() }
         settle()
-        assertTrue("the button wins instead of cancelling\n${state()}", newlineCalled && !listening && !cancelled)
+        assertTrue("session locked\n${state()}", lock.locked && listening)
+        // 再点一下空格：结束锁定（endsLock 那条路），松手不再上屏。
+        rule.onNodeWithTag("space").performTouchInput { down(center); up() }
+        settle()
+        assertTrue("tapping space ends the locked session\n${state()}", !lock.locked && !listening)
+    }
+
+    @Test fun `the lock button wins over swipe-up cancel even above the cancel line`() {
+        setKeyWithPanel(swipeCancel = true)
+        // 高过取消线（空格顶边以上一个键高），但在右“锁定”按钮上：锁定，不取消。
+        holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 1.3f) }
+        assertEquals(state(), listOf("松手锁定", "松手取消"), hint())
+        rule.onNodeWithTag("space").performTouchInput { up() }
+        settle()
+        assertTrue("the button wins instead of cancelling\n${state()}", lock.locked && listening && !cancelled && !newlineCalled)
     }
 
     // 用户 11-22：右上一把锁不对称，左右各一把、中间取消。

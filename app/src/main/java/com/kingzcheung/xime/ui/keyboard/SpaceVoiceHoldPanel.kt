@@ -30,11 +30,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 
 /**
- * 按住说话的面板（豆包式，2026-12-10 精简改版；设计板第 2 帧）：
- * 顶部是跟随音量的波形，中间是两个大按钮——左“撤回输入”、右“换行”，下面居中写“松手结束”。
+ * 按住说话的面板（豆包式，2026-12-10 精简改版；设计板第 2 帧；boss 2026-12-10 19:41 定右按钮为锁定）：
+ * 顶部是跟随音量的波形，中间是两个大按钮——左“撤回输入”、右“锁定”，下面居中写提示（滑到哪边就写哪边的松手提示）。
  * 面板盖住键区、不接触摸：手指已经按在空格上，手势照旧由空格键自己算（滑到哪边按钮、松手结算）；
- * 锁定入口这次拿掉（板子上没有）：锁的状态机、几何函数和 [SpaceVoiceLockLayer] 都保留在代码里，
- * 恢复只需在 KeyboardView 里把这一层换回 SpaceVoiceLockLayer，并把空格键手势里的锁区判定接回去。
+ * 右“锁定”接到保留的锁状态机（SpaceVoiceLockState.locked）：滑到右边松手就锁定，手指离开也一直听，
+ * 再点一下空格结束。左撤回不动。换行链路（onVoiceHoldNewline 那条）留着备用，这里面不再调它。
  *
  * 两个按钮是滑过去松手触发，不是点按：按住说话时手指本来就在空格上，点按够不着。
  * 滑到按钮上时按钮高亮（强调色填满），松手按它结算；中间直上是取消，按钮优先。
@@ -52,7 +52,7 @@ internal fun SpaceVoiceHoldPanel(
     val shown by animateFloatAsState(if (state.holding) 1f else 0f,
         tween(140), label = "voiceHoldPanelShown")
     if (!state.holding && shown <= 0.01f) return
-    Box(modifier.then(Modifier.matchParentSize().zIndex(30f)
+    Box(modifier.then(Modifier.fillMaxSize().zIndex(30f)
         .background(surface.copy(alpha = 0.88f * shown))
         .graphicsLayer { alpha = shown }
         .testTag("space-voice-hold-panel")),
@@ -68,12 +68,16 @@ internal fun SpaceVoiceHoldPanel(
                 HoldActionButton("撤回输入", armed = state.holdAction == -1, tiltDegrees = -5f,
                     accent = accent, textColor = textColor, isDark = isDark,
                     modifier = Modifier.weight(1f).testTag("space-voice-hold-retract"))
-                HoldActionButton("换行", armed = state.holdAction == 1, tiltDegrees = 5f,
+                HoldActionButton("锁定", armed = state.holdAction == 1, tiltDegrees = 5f,
                     accent = accent, textColor = textColor, isDark = isDark,
-                    modifier = Modifier.weight(1f).testTag("space-voice-hold-newline"))
+                    modifier = Modifier.weight(1f).testTag("space-voice-hold-lock"))
             }
             Spacer(Modifier.height(22.dp))
-            Text("松手结束", color = if (isDark) Color(0xFF9AA3AD) else Color(0xFF8B939E),
+            Text(when (state.holdAction) {
+                -1 -> "松手撤回"
+                1 -> "松手锁定"
+                else -> "松手结束"
+            }, color = if (isDark) Color(0xFF9AA3AD) else Color(0xFF8B939E),
                 fontSize = 15.sp, lineHeight = (15 * 1.2f).sp,
                 modifier = Modifier.testTag("space-voice-hold-release-hint"))
             Spacer(Modifier.weight(1f))
