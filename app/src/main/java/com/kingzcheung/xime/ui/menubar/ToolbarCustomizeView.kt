@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,6 +40,29 @@ import com.kingzcheung.xime.keyboard.ToolbarBlanks
 import com.kingzcheung.xime.keyboard.ToolbarButton
 import com.kingzcheung.xime.keyboard.ToolbarButtonItem
 import com.kingzcheung.xime.ui.keyboard.ToolbarButtonIcon
+
+/**
+ * 排列列表行的唯一 key：同一个入口可以同时在工具栏和菜单（豆包式，见 QuickActionLayout 的
+ * 类注释），order 里会出现重复 id；只拿 id 当 key，LazyColumn 在面板拉高、多一行被组合
+ * 出来时就崩（Key "emoji" was already used，默认配置下工具栏和菜单都有表情/翻译/剪贴板/设置，
+ * 打开“定制工具栏”往下划一点就崩）。按所在区段加前缀区分；区内 id 唯一。分隔条本身 id 唯一，不加前缀。
+ * （拖动中被拖的行保持拖起时的 key，见 DragOrderState.keyAt；跨区拖动落下后 key 才按新区段算。）
+ */
+private fun toolbarCustomizeRowKey(order: List<String>, index: Int): String {
+    val id = order[index]
+    if (id == QuickActionLayout.MENU_DIVIDER || id == QuickActionLayout.BOTTOM_DIVIDER ||
+        id == QuickActionLayout.UNUSED_DIVIDER) return id
+    val menuAt = order.indexOf(QuickActionLayout.MENU_DIVIDER)
+    val bottomAt = order.indexOf(QuickActionLayout.BOTTOM_DIVIDER)
+    val unusedAt = order.indexOf(QuickActionLayout.UNUSED_DIVIDER)
+    val section = when {
+        unusedAt >= 0 && index > unusedAt -> "unused"
+        bottomAt >= 0 && index > bottomAt -> "bottom"
+        menuAt >= 0 && index > menuAt -> "menu"
+        else -> "toolbar"
+    }
+    return "$section:$id"
+}
 
 /**
  * 工具栏与菜单的统一排列：一个列表，长按拖动即可在“工具栏 / 菜单 / 不使用”之间移动和排序。
@@ -77,7 +100,8 @@ fun ToolbarCustomizeView(
     // 空位：已经放出去的照列，「不使用」里只列一个；拖出去保存后下一个顶上来（rememberDragOrder 跟着新列表换）。
     val pool = ToolbarBlanks.keepOneFree(allButtons.map { it.id }.filterNot { it in hidden },
         saved.toolbar + saved.menu + saved.bottom)
-    val dragOrder = rememberDragOrder(layout.editorOrder(pool, withBottom = bottomRowEnabled)) { order ->
+    val dragOrder = rememberDragOrder(layout.editorOrder(pool, withBottom = bottomRowEnabled),
+        keyForIndex = ::toolbarCustomizeRowKey) { order ->
         onUpdateQuickActions?.invoke(QuickActionLayout.restoreHidden(QuickActionLayout.fromEditorOrder(order), saved, hidden))
     }
     val order = dragOrder.order
@@ -104,24 +128,26 @@ fun ToolbarCustomizeView(
             item(key = "#toolbar") {
                 SectionHeader("工具栏", "长按并拖动按钮可调整顺序，拖过分隔线可更改显示区域。添加“空位”可调整按钮间距。", keyTextColor)
             }
-            items(order, key = { it }) { id ->
+            itemsIndexed(order, key = { index, _ -> dragOrder.keyAt(index) }) { index, id ->
+                // 行的 key 按所在区段区分（见 toolbarCustomizeRowKey），拖动中被拖的行保持原 key。
+                val key = dragOrder.keyAt(index)
                 when (id) {
-                    QuickActionLayout.MENU_DIVIDER -> Box(dragOrderItem(dragOrder, id, enabled = false)) {
+                    QuickActionLayout.MENU_DIVIDER -> Box(dragOrderItem(dragOrder, key, enabled = false)) {
                         SectionHeader("菜单", if (menuCount > 8) "共 $menuCount 项，超过 8 项会分页" else "打开工具栏右侧的菜单后显示",
                             keyTextColor)
                     }
-                    QuickActionLayout.BOTTOM_DIVIDER -> Box(dragOrderItem(dragOrder, id, enabled = false)) {
+                    QuickActionLayout.BOTTOM_DIVIDER -> Box(dragOrderItem(dragOrder, key, enabled = false)) {
                         SectionHeader("键盘底部按钮", "可添加“空位”调整间距。开启底部留白滑动移光标后，在按钮间的空白处滑动即可。横屏、悬浮或高度不足时，按钮移至菜单。",
                             keyTextColor)
                     }
-                    QuickActionLayout.UNUSED_DIVIDER -> Box(dragOrderItem(dragOrder, id, enabled = false)) {
+                    QuickActionLayout.UNUSED_DIVIDER -> Box(dragOrderItem(dragOrder, key, enabled = false)) {
                         SectionHeader("不使用", if (bottomRowEnabled) "请在工具栏、菜单或键盘底部按钮中保留“设置”"
                             else "请在工具栏或菜单中保留“设置”", keyTextColor)
                     }
                     else -> {
-                        val item = itemById[id] ?: return@items
-                        val dragging = dragOrder.dragging == id
-                        Row(Modifier.fillMaxWidth().then(dragOrderItem(dragOrder, id))
+                        val item = itemById[id] ?: return@itemsIndexed
+                        val dragging = dragOrder.dragging == key
+                        Row(Modifier.fillMaxWidth().then(dragOrderItem(dragOrder, key))
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (dragging) lerp(rowColor, accentColor, .2f) else rowColor)
                             .border(if (dragging) 2.dp else 0.dp, if (dragging) accentColor else Color.Transparent, RoundedCornerShape(12.dp))

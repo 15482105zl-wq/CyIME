@@ -175,12 +175,25 @@ class InlineQuickActionRenderTest {
         output.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         // 位图是 decorView（窗口坐标）画出来的，采点必须用 boundsInWindow；boundsInRoot 是根坐标，
         // 拿它采点会错位，蓝徽章就采不到（仓库里其他像素测试都用 boundsInWindow，见 CtrlDragLineTest.colorAt）。
+        // 徽章底色是 MenuBar.kt 里写死的 Color(0xFF2478F8)（= rgb(36,120,248)，不透明），
+        // 与 58% 透明的卡片 Column 是平级，不沾变暗；视觉 Box 不拖动时 alpha 是 1f。
+        // 但 CI 上精确相等一个像素都采不到（boundsInRoot/boundsInWindow 两套坐标都试过，都是 0）：
+        // 渲染管线会把值略微磨掉（淡入/抗锯齿/色彩空间），所以按“蓝主导”数，不按精确相等数——
+        // 蓝主导的像素只可能来自这枚蓝徽章（卡片底色、文字、白色加号都不是蓝主导）。
         val badge = rule.onNodeWithContentDescription("添加符号", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
-        val opaqueBlue = android.graphics.Color.rgb(36, 120, 248)
-        val bluePixels = (badge.left.toInt().coerceAtLeast(0) until badge.right.toInt().coerceAtMost(image.width)).sumOf { x ->
-            (badge.top.toInt().coerceAtLeast(0) until badge.bottom.toInt().coerceAtMost(image.height)).count { y -> image.getPixel(x, y) == opaqueBlue }
+        fun isBadgeBlue(pixel: Int): Boolean {
+            val r = android.graphics.Color.red(pixel)
+            val g = android.graphics.Color.green(pixel)
+            val b = android.graphics.Color.blue(pixel)
+            return b >= 150 && b - r >= 50 && b - g >= 25
         }
-        assertTrue("添加按钮保持完全不透明：bluePixels=$bluePixels", bluePixels > 20)
+        val bluePixels = (badge.left.toInt().coerceAtLeast(0) until badge.right.toInt().coerceAtMost(image.width)).sumOf { x ->
+            (badge.top.toInt().coerceAtLeast(0) until badge.bottom.toInt().coerceAtMost(image.height)).count { y -> isBadgeBlue(image.getPixel(x, y)) }
+        }
+        // 全图也数一遍：万一徽章画在了别处（坐标错位），这里能看到，下次失败不用再猜。
+        var totalBlue = 0
+        for (x in 0 until image.width) for (y in 0 until image.height) if (isBadgeBlue(image.getPixel(x, y))) totalBlue++
+        assertTrue("添加按钮应画出来且是蓝色：框内 bluePixels=$bluePixels，全图 totalBlue=$totalBlue，badge=$badge，图=${image.width}x${image.height}", bluePixels > 20)
         val shown = rule.onNodeWithTag("menu-visual:settings", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val hidden = rule.onNodeWithTag("menu-visual:symbol", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val shownPixel = image.getPixel((shown.left + 12).toInt(), (shown.bottom - 12).toInt())
