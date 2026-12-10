@@ -78,6 +78,9 @@ object Credits {
                 "MIT", "https://www.modelscope.cn/models/bikeand/ochwpro"),
             CreditItem("Firefox 翻译模型", "Mozilla", "离线翻译（中英互译）", "MPL-2.0", "https://github.com/mozilla/translations"),
         ),
+        "音效" to listOf(
+            CreditItem("kbsim", "Thomas Lai", "机械键盘按键音（Holy Pandas、NK Creams）", "MIT", "https://github.com/tplai/kbsim"),
+        ),
         "设计参考" to listOf(
             CreditItem("三星键盘", "Samsung", "键盘交互和外观", null, "https://www.samsung.com/"),
             CreditItem("Gboard", "Google", "键盘交互和外观", null,

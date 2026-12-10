@@ -122,6 +122,7 @@ fun SettingsScreen(
                     onNavigateToHandwritingTraining = { navController.navigate(SettingsRoutes.HandwritingTraining) },
                     onNavigateToSmartPrediction = { navController.navigate(SettingsRoutes.SmartPrediction) },
                     onNavigateToSpeechToText = { navController.navigate(SettingsRoutes.SpeechToText) },
+                    onNavigateToInputMode = { navController.navigate(SettingsRoutes.InputMode) },
                     onNavigateToAbout = { navController.navigate(SettingsRoutes.About) },
                     onNavigateToClipboard = { navController.navigate(SettingsRoutes.ClipboardPanel) },
                     onNavigateToBackup = { navController.navigate(SettingsRoutes.Backup) },
@@ -298,6 +299,9 @@ fun SettingsScreen(
                     navController.navigate("${SettingsRoutes.PluginSettings}/$pluginId")
                 },
             )
+        }
+        composable(SettingsRoutes.InputMode) {
+            InputModeSettingsContent(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoutes.Dictionary) {
             DictionarySettingsContent(

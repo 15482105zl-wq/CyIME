@@ -91,6 +91,7 @@ fun SettingsMainContent(
     onNavigateToHandwritingTraining: () -> Unit = {},
     onNavigateToSmartPrediction: () -> Unit,
     onNavigateToSpeechToText: () -> Unit,
+    onNavigateToInputMode: () -> Unit = {},
     onNavigateToAbout: () -> Unit,
     onNavigateToClipboard: () -> Unit = {},
     onNavigateToBackup: () -> Unit = {},
@@ -328,6 +329,18 @@ fun SettingsMainContent(
             item {
                 SettingsSection(title = stringResource(R.string.section_smart), searchKey = "智能", content = {
                     SettingsItem(
+                        icon = Icons.TwoTone.AppSettingsAlt,
+                        title = stringResource(R.string.item_input_mode_title), searchKey = "输入模式",
+                        subtitle = stringResource(R.string.item_input_mode_summary),
+                        onClick = onNavigateToInputMode,
+                        showArrow = true
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    SettingsItem(
                         icon = Icons.AutoMirrored.TwoTone.MenuBook,
                         title = stringResource(R.string.item_dictionary_title), searchKey = "词库",
                         subtitle = stringResource(R.string.item_dictionary_summary),
@@ -364,6 +377,18 @@ fun SettingsMainContent(
                             sttEnabled = enabled
                             SettingsPreferences.setSttEnabled(context, enabled)
                         }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    SettingsItem(
+                        icon = Icons.TwoTone.CloudDownload,
+                        title = stringResource(R.string.item_offline_voice_title), searchKey = "离线语音",
+                        subtitle = stringResource(R.string.item_offline_voice_summary),
+                        onClick = onNavigateToModelLocal,
+                        showArrow = true
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 56.dp),
