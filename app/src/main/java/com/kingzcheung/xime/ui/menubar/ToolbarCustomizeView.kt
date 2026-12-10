@@ -100,10 +100,12 @@ fun ToolbarCustomizeView(
     // 空位：已经放出去的照列，「不使用」里只列一个；拖出去保存后下一个顶上来（rememberDragOrder 跟着新列表换）。
     val pool = ToolbarBlanks.keepOneFree(allButtons.map { it.id }.filterNot { it in hidden },
         saved.toolbar + saved.menu + saved.bottom)
-    val dragOrder = rememberDragOrder(layout.editorOrder(pool, withBottom = bottomRowEnabled),
-        keyForIndex = ::toolbarCustomizeRowKey) { order ->
+    val dragOrder = rememberDragOrder(layout.editorOrder(pool, withBottom = bottomRowEnabled)) { order ->
         onUpdateQuickActions?.invoke(QuickActionLayout.restoreHidden(QuickActionLayout.fromEditorOrder(order), saved, hidden))
     }
+    // 行的 key 按区段区分（toolbar:emoji / menu:emoji），工具栏和菜单里有同一个入口时
+    // LazyColumn 的 key 不能重复，见 toolbarCustomizeRowKey。
+    dragOrder.keyForIndex = ::toolbarCustomizeRowKey
     val order = dragOrder.order
     val menuEnd = order.indexOf(QuickActionLayout.BOTTOM_DIVIDER).takeIf { it >= 0 } ?: order.indexOf(QuickActionLayout.UNUSED_DIVIDER)
     val menuCount = (menuEnd - order.indexOf(QuickActionLayout.MENU_DIVIDER) - 1).coerceAtLeast(0)

@@ -39,7 +39,8 @@ internal class DragOrderState(
     private val keys: List<String> get() = order.indices.map { keyAt(it) }
     fun keyAt(index: Int): String {
         val id = order.getOrNull(index) ?: return ""
-        if (dragging != null && index == draggingIndex) return dragging
+        val d = dragging
+        if (d != null && index == draggingIndex) return d
         return keyForIndex(order, index)
     }
 
@@ -95,12 +96,10 @@ internal class DragOrderState(
 internal fun rememberDragOrder(
     ids: List<String>,
     onSave: (List<String>) -> Unit,
-    keyForIndex: (List<String>, Int) -> String = { order, index -> order[index] },
 ): DragOrderState {
     val list = rememberLazyListState()
     val save by rememberUpdatedState(onSave)
-    val state = remember(list) { DragOrderState(list, ids) { save(it) } }
-    state.keyForIndex = keyForIndex
+    val state = remember(list) { DragOrderState(list, ids, save = { save(it) }) }
     LaunchedEffect(ids) {
         if (state.dragging != null && ids.toSet() != state.order.toSet()) state.cancel()
         if (state.dragging == null) state.order = ids
