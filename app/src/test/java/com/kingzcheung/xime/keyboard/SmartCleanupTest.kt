@@ -12,7 +12,7 @@ class SmartCleanupTest {
     }
 
     @Test fun collapsesInnerSpacesButKeepsIndentation() {
-        assertEquals("  缩进保留\n词  间  一个空格", cleanupText("  缩进保留\n词   间    一个空格"))
+        assertEquals("  缩进保留\n词 间 一个空格", cleanupText("  缩进保留\n词   间    一个空格"))
     }
 
     @Test fun leavesCleanTextUntouched() {

@@ -20,8 +20,9 @@ class InputModesTest {
     @Test fun languageMenuRestoresEachLanguageModeFromEnglish() {
         val choices = InputModes.languageChoices(modes, InputModes.ENGLISH,
             mapOf(InputLanguage.CHINESE to "double_pinyin_flypy", InputLanguage.JAPANESE to "japanese_kana"))
-        assertEquals(listOf("中文", "英文", "日语"), choices.map { it.name })
-        assertEquals(listOf("double_pinyin_flypy", InputModes.ENGLISH, "japanese_kana"), choices.map { it.schemaId })
+        // 日语整套已砍（2026-12-10 精简改版）：语言菜单只有中文、英文，记住的日语方案不再出现。
+        assertEquals(listOf("中文", "英文"), choices.map { it.name })
+        assertEquals(listOf("double_pinyin_flypy", InputModes.ENGLISH), choices.map { it.schemaId })
     }
     @Test fun addressFieldRemembersItsChineseLayoutWithoutChangingTheSavedProfile() {
         val saved = mapOf(InputLanguage.CHINESE to "rime_ice")
@@ -34,8 +35,8 @@ class InputModesTest {
     @Test fun currentModeWinsAndRemovedModeFallsBackWithinItsLanguage() {
         val choices = InputModes.languageChoices(modes, "rime_ice",
             mapOf(InputLanguage.CHINESE to "t9_pinyin", InputLanguage.JAPANESE to "removed"))
-        // 语言菜单和别处同一个先后：中文、英文、日语（6eddc7c4）。
-        assertEquals(listOf("rime_ice", InputModes.ENGLISH, "japanese"), choices.map { it.schemaId })
+        // 日语整套已砍（2026-12-10 精简改版）：语言菜单只有中文、英文，记住的日语方案不再出现。
+        assertEquals(listOf("rime_ice", InputModes.ENGLISH), choices.map { it.schemaId })
     }
     @Test fun newJapaneseModesCanDeclareTheirLanguageWithoutChangingTheMenu() {
         val extra = SchemaInfo("kana_flick", "假名滑行", "", "", "", language = InputLanguage.JAPANESE)
@@ -49,24 +50,26 @@ class InputModesTest {
 
     @Test fun independentLanguageOrderKeepsTheRememberedInputMode() {
         // 这是所有语言的排位（含未开启的），显示时 languageOrder(context) 再只留已开启的。
+        // 日语整套已砍（2026-12-10 精简改版）：日语不在 supported 里，"ja" 不占排位，记住的日语方案也不进菜单。
         val order = InputModes.languageOrder(listOf("en", "ja", "ja", "unknown"))
-        assertEquals(listOf(InputLanguage.ENGLISH, InputLanguage.JAPANESE, InputLanguage.CHINESE) +
+        assertEquals(listOf(InputLanguage.ENGLISH, InputLanguage.CHINESE) +
             LetterLanguage.entries.map { it.language }, order)
         val choices = InputModes.languageChoices(modes, "rime_ice", mapOf(InputLanguage.JAPANESE to "japanese_kana"), order)
-        assertEquals(listOf(InputModes.ENGLISH, "japanese_kana", "rime_ice"), choices.map { it.schemaId })
+        assertEquals(listOf(InputModes.ENGLISH, "rime_ice"), choices.map { it.schemaId })
         assertEquals(listOf("rime_ice", "t9_pinyin"), InputModes.available(modes, InputModes.defaultModeOrder).take(2).map { it.schemaId })
         assertEquals("t9_pinyin", InputModes.available(modes, listOf("t9_pinyin", "rime_ice")).first().schemaId)
     }
 
-    @Test fun japaneseComesAfterEnglishByDefaultAndWhenSwitchedOnLater() {
-        assertEquals(listOf(InputLanguage.CHINESE, InputLanguage.ENGLISH, InputLanguage.JAPANESE) +
+    @Test fun defaultOrderHasNoJapaneseAndSwitchedOnLanguageGoesLast() {
+        // 日语整套已砍（2026-12-10 精简改版）：默认排位里没有日语。
+        assertEquals(listOf(InputLanguage.CHINESE, InputLanguage.ENGLISH) +
             LetterLanguage.entries.map { it.language }, InputModes.languageOrder(emptyList()))
-        // A saved order from older versions put Japanese before English; switching Japanese on moves it last.
         // 未开启的西班牙、德、法、俄、韩语只占排位，开启时会再排到最后。
         val letters = LetterLanguage.entries.map { it.language.id }
+        // orderWithLanguageLast 本身不查 supported：显式传日语仍排到最后（旧存顺序里的 "ja" 照旧处理）。
         assertEquals(listOf("zh", "en") + letters + "ja", InputModes.orderWithLanguageLast(listOf("zh", "ja", "en"), InputLanguage.JAPANESE))
         // 德语后开启，同样排到已开启语言后面。
-        assertEquals(listOf("zh", "en", "ja") + (letters - "de") + "de",
+        assertEquals(listOf("zh", "en") + (letters - "de") + "de",
             InputModes.orderWithLanguageLast(listOf("zh", "en", "ja"), InputLanguage.GERMAN))
     }
 
@@ -104,13 +107,15 @@ class InputModesTest {
     /** 用户 11-19：有的页面日语排在英语上面。各页列语言用同一个先后：拖过的顺序优先，没排过的是中文、英文、日语。 */
     @Test fun everyLanguageListSharesOneOrder() {
         val zh = InputLanguage.CHINESE; val en = InputLanguage.ENGLISH; val ja = InputLanguage.JAPANESE
-        assertEquals(listOf(zh, en, ja), InputLanguage.supported.take(3))
-        assertEquals(listOf(zh, en, ja, InputLanguage.KOREAN), InputLanguage.speech)
+        // 日语整套已砍（2026-12-10 精简改版）：supported 与 speech 里都没有日语。
+        assertEquals(listOf(zh, en, InputLanguage.SPANISH), InputLanguage.supported.take(3))
+        assertEquals(listOf(zh, en, InputLanguage.KOREAN), InputLanguage.speech)
         val fresh = InputModes.languageRank(emptyList())
-        assertEquals(listOf(zh, en, ja, InputLanguage.SPANISH, InputLanguage.UNSPECIFIED),
+        // 日语不在排位里，和未标注语言一起排最后（稳定排序，und 在前）。
+        assertEquals(listOf(zh, en, InputLanguage.SPANISH, InputLanguage.UNSPECIFIED, ja),
             listOf(InputLanguage.UNSPECIFIED, ja, InputLanguage.SPANISH, en, zh).sortedBy(fresh))
         val dragged = InputModes.languageRank(listOf("ja", "zh"))
-        assertEquals(listOf(ja, zh, en), listOf(en, zh, ja).sortedBy(dragged))
-        assertEquals(listOf("中文", "英文", "日语"), InputModes.languageChoices(modes, "rime_ice", emptyMap()).map { it.name })
+        assertEquals(listOf(zh, en, ja), listOf(en, zh, ja).sortedBy(dragged))
+        assertEquals(listOf("中文", "英文"), InputModes.languageChoices(modes, "rime_ice", emptyMap()).map { it.name })
     }
 }

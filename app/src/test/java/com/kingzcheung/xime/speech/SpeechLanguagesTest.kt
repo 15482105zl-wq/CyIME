@@ -49,14 +49,15 @@ class SpeechLanguagesTest {
         manager.setRefinementEnabled(false, InputLanguage.CHINESE)
         assertEquals(SpeechModelCatalog.ZIPFORMER, manager.getSelectedModelId(InputLanguage.CHINESE))
         assertEquals(SpeechModelCatalog.PARAFORMER, manager.getSelectedModelId(InputLanguage.ENGLISH))
-        assertEquals(SpeechModelCatalog.ZIPFORMER_JA, manager.getSelectedModelId(InputLanguage.JAPANESE))
+        // 日语整套已砍（2026-12-10 精简改版）：按语言读日语选择直接拒绝，但上面那行写入的 selected_model_ja 还在（见末尾断言）。
+        assertThrows(IllegalArgumentException::class.java) { manager.getSelectedModelId(InputLanguage.JAPANESE) }
         assertEquals(SpeechModelCatalog.TWO_PASS, manager.getSelectedModelId())
         assertThrows(IllegalArgumentException::class.java) { manager.setModel(SpeechModelCatalog.ZIPFORMER, InputLanguage.JAPANESE) }
-        assertThrows(IllegalStateException::class.java) { manager.selectionForLanguage(InputLanguage.JAPANESE) }
+        assertThrows(IllegalArgumentException::class.java) { manager.selectionForLanguage(InputLanguage.JAPANESE) }
         assertEquals(SpeechModelCatalog.ZIPFORMER_JA, stored["selected_model_ja"])
     }
 
-    @Test fun japaneseWithNothingDownloadedPointsToTheLightModel() {
+    @Test fun japaneseSelectionIsRejectedWithNothingDownloaded() {
         val context = mock<Context>()
         val prefs = mock<SharedPreferences>()
         val stored = mutableMapOf("selected_model" to SpeechModelCatalog.TWO_PASS)
@@ -64,12 +65,12 @@ class SpeechLanguagesTest {
         whenever(context.getSharedPreferences(any(), any())).thenReturn(prefs)
         whenever(prefs.getString(any(), anyOrNull())).thenAnswer { stored[it.getArgument<String>(0)] ?: it.getArgument<String?>(1) }
         val manager = AsrModelManager(context)
-        assertEquals(SpeechModelCatalog.ZIPFORMER_JA_INT8, manager.getSelectedModelId(InputLanguage.JAPANESE))
-        // 只是没选时的指向，不写进设置；用户自己选的原版照旧保留（见上一个用例）。
+        // 日语整套已砍（2026-12-10 精简改版）：日语不在 speech 里，什么都没下载时也不再指向轻量模型，直接拒绝，且不写进设置。
+        assertThrows(IllegalArgumentException::class.java) { manager.getSelectedModelId(InputLanguage.JAPANESE) }
         assertNull(stored["selected_model_ja"])
     }
 
-    @Test fun installedJapaneseModelIsUsableEvenWhenLegacySenseVoiceIsMissing() {
+    @Test fun installedJapaneseModelIsNoLongerSelectable() {
         val context = mock<Context>()
         val prefs = mock<SharedPreferences>()
         val stored = mutableMapOf("selected_model" to SpeechModelCatalog.SENSEVOICE)
@@ -84,19 +85,10 @@ class SpeechLanguagesTest {
             SpeechModelCatalog.models.single { it.id == id }.files.forEach { File(dir, it.name).writeText("fixture") }
         }
         install(SpeechModelCatalog.ZIPFORMER_JA)
-        assertEquals(SpeechModelCatalog.ZIPFORMER_JA, manager.selectionForLanguage(ja).mode)
         install(SpeechModelCatalog.SENSEVOICE)
-        assertEquals(SpeechModelCatalog.SENSEVOICE, manager.selectionForLanguage(ja).mode)
-        stored["selected_model"] = SpeechModelCatalog.TWO_PASS
-        assertEquals(SpeechModelCatalog.ZIPFORMER_JA, manager.selectionForLanguage(ja).mode)
-        install(SpeechModelCatalog.ZIPFORMER_JA_INT8)
-        assertEquals(SpeechModelCatalog.ZIPFORMER_JA_INT8, manager.selectionForLanguage(ja).mode)
-        stored["selected_model_ja"] = SpeechModelCatalog.ZIPFORMER_JA
-        assertEquals(SpeechModelCatalog.ZIPFORMER_JA, manager.selectionForLanguage(ja).mode)
-        File(files.root, "models/${SpeechModelCatalog.ZIPFORMER_JA}/tokens.txt").writeText("")
-        val problem = assertThrows(IllegalStateException::class.java) { manager.selectionForLanguage(ja) }
-        assertTrue(problem.message!!.contains("日语轻量"))
-        assertTrue(SpeechStartProblems.opensSettings(problem.message!!))
+        // 日语整套已砍（2026-12-10 精简改版）：日语模型即使已下载，按语言选也直接拒绝（语言不在了，不是模型缺文件）。
+        val problem = assertThrows(IllegalArgumentException::class.java) { manager.selectionForLanguage(ja) }
+        assertTrue(problem.message!!.contains("日语"))
         verify(prefs, never()).edit()
     }
 
@@ -126,11 +118,13 @@ class SpeechLanguagesTest {
         assertTrue(error.message!!.contains("尚未完整下载"))
     }
 
-    @Test fun incompatibleLanguageSelectsAnInstalledRecognizerWithoutUsingAnUnsupportedFirstPass() {
+    @Test fun incompatibleChoiceFallsBackWithoutUsingAnUnsupportedFirstPass() {
         assertEquals(SpeechModelCatalog.PARAFORMER,
             SpeechLanguages.select(InputLanguage.CHINESE, SpeechModelCatalog.ZIPFORMER_JA) { true })
-        assertEquals(SpeechModelCatalog.SENSEVOICE,
-            SpeechLanguages.select(InputLanguage.JAPANESE, SpeechModelCatalog.ZIPFORMER_TWO_PASS) { it == SpeechModelCatalog.SENSEVOICE })
+        // 日语整套已砍（2026-12-10 精简改版）：日语不再选模型，即使 SenseVoice 已装也直接拒绝。
+        assertThrows(IllegalArgumentException::class.java) {
+            SpeechLanguages.select(InputLanguage.JAPANESE, SpeechModelCatalog.ZIPFORMER_TWO_PASS) { it == SpeechModelCatalog.SENSEVOICE }
+        }
         assertEquals(SpeechModelCatalog.PARAFORMER,
             SpeechLanguages.select(InputLanguage.ENGLISH, SpeechModelCatalog.ZIPFORMER) { it == SpeechModelCatalog.PARAFORMER })
         assertEquals(SpeechModelCatalog.SENSEVOICE,
@@ -143,14 +137,14 @@ class SpeechLanguagesTest {
         assertThrows(IllegalArgumentException::class.java) {
             SpeechLanguages.select(InputLanguage.UNSPECIFIED, SpeechModelCatalog.SENSEVOICE) { error("must not inspect resources") }
         }
-        val error = assertThrows(IllegalStateException::class.java) {
-            SpeechLanguages.select(InputLanguage.JAPANESE, SpeechModelCatalog.TWO_PASS) { false }
+        // 日语整套已砍（2026-12-10 精简改版）：日语不在 speech 里，直接报“暂时没有日语语音识别”，不再走到资源检查。
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            SpeechLanguages.select(InputLanguage.JAPANESE, SpeechModelCatalog.TWO_PASS) { error("must not inspect resources") }
         }
         assertTrue(error.message!!.contains("日语"))
-        assertTrue(error.message!!.contains("SenseVoice"))
     }
 
-    @Test fun multilingualSelectionPreservesPreferencesAndSharesLanguageDetectionModel() {
+    @Test fun englishFallsBackToInstalledSenseVoiceWithoutTouchingPreferences() {
         val context = mock<Context>()
         val prefs = mock<SharedPreferences>()
         whenever(context.filesDir).thenReturn(files.root)
@@ -162,17 +156,15 @@ class SpeechLanguagesTest {
         File(sense, "model.int8.onnx").writeBytes(byteArrayOf(1))
         File(sense, "tokens.txt").writeText("test fixture")
         val manager = AsrModelManager(context)
-        val japanese = manager.selectionForLanguage(InputLanguage.JAPANESE)
+        // 日语整套已砍（2026-12-10 精简改版）：多语言共享识别那半边随日语一起没了，只留英文回退到已装的 SenseVoice。
         val english = manager.selectionForLanguage(InputLanguage.ENGLISH)
-        assertEquals(SpeechModelCatalog.SENSEVOICE, japanese.mode)
-        assertNull(japanese.first)
-        assertEquals("auto", japanese.recognitionLanguage)
+        assertEquals(SpeechModelCatalog.SENSEVOICE, english.mode)
+        assertNull(english.first)
         assertEquals("auto", english.recognitionLanguage)
-        assertEquals(japanese.key, english.key)
         assertEquals(SpeechModelCatalog.ZIPFORMER_TWO_PASS, manager.getSelectedModelId())
         verify(prefs, never()).edit()
         File(sense, "tokens.txt").writeText("")
-        assertThrows(IllegalStateException::class.java) { manager.selectionForLanguage(InputLanguage.JAPANESE) }
+        assertThrows(IllegalStateException::class.java) { manager.selectionForLanguage(InputLanguage.ENGLISH) }
     }
 
     @Test fun incompatibleExplicitSelectionIsRejectedBeforeFileAccess() {

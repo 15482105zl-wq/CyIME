@@ -92,8 +92,9 @@ class KeyboardPaletteTest {
 
     @Test fun retiredThemeFallsBackToDayNightCapableDefault() {
         assertFalse(KeyboardThemes.themes.any { it.id == "858AdvanceColor" })
+        // 精简改版：回退主题从柔和蓝改成保留的默认黑白（PureBlack）。
         val theme = KeyboardThemes.getThemeById("858AdvanceColor")
-        assertEquals("soft_blue", theme.id)
+        assertEquals(PureBlackTheme.ID, theme.id)
         assertNotEquals(theme.keyboardBgLight, theme.keyboardBgDark)
     }
 }

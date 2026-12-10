@@ -80,7 +80,7 @@ class InlineQuickActionRenderTest {
         AppFonts.initialize(app)
         val vm = spy(KeyboardViewModel(app))
         vm.showOverlay(OverlayRoute.Menu)
-        val state = KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "sound"))
+        val state = KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "voice"))
         var saved: QuickActionLayout? = null
         val callbacks = KeyboardCallbacks(onKeyPress = { _, _ -> }, onCandidateSelect = {}, onUpdateQuickActions = { saved = it })
         doReturn(mock<T9InputController>()).whenever(vm).bindT9Controller(callbacks)
@@ -94,11 +94,11 @@ class InlineQuickActionRenderTest {
         val target = rule.onNodeWithTag("menu-item:settings").fetchSemanticsNode().boundsInRoot.center
         rule.onRoot().performTouchInput { down(source); advanceEventTime(700); moveTo(target); up() }
         rule.onNodeWithTag("menu-item:emoji").assertIsDisplayed()
-        rule.onNodeWithContentDescription("隐藏声音振动", useUnmergedTree = true).performClick()
+        rule.onNodeWithContentDescription("隐藏语音输入", useUnmergedTree = true).performClick()
         rule.onNodeWithContentDescription("返回").performClick()
         rule.runOnIdle { assertNull(saved) }
         rule.onNodeWithContentDescription("展开菜单").performClick()
-        rule.onNodeWithTag("menu-item:sound").assertIsDisplayed()
+        rule.onNodeWithTag("menu-item:voice").assertIsDisplayed()
         rule.onNodeWithContentDescription("表情").assertIsDisplayed()
         rule.onNodeWithTag("menu-item:emoji").assertDoesNotExist()
     }
@@ -147,7 +147,7 @@ class InlineQuickActionRenderTest {
         AppFonts.initialize(app)
         val vm = spy(KeyboardViewModel(app))
         vm.showOverlay(OverlayRoute.Menu)
-        var state by mutableStateOf(KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "sound")))
+        var state by mutableStateOf(KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "voice")))
         var saved: QuickActionLayout? = null
         val callbacks = KeyboardCallbacks(onKeyPress = { _, _ -> }, onCandidateSelect = {},
             onUpdateQuickActions = { saved = it; state = state.copy(toolbarButtons = it.toolbar, menuButtons = it.menu) })
@@ -165,36 +165,36 @@ class InlineQuickActionRenderTest {
         assertEquals(editSlot, rule.onNodeWithTag("toolbar-save").fetchSemanticsNode().boundsInRoot)
         val hint = rule.onNodeWithTag("quick-actions-save-hint").fetchSemanticsNode().boundsInRoot
         assertTrue("保存提示应位于对钩下方并留在键盘内", hint.top >= editSlot.bottom && hint.right <= 360f && hint.center.x > 180f)
-        rule.onNodeWithContentDescription("隐藏声音振动", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithContentDescription("添加拍照识别", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("隐藏语音输入", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("添加符号", useUnmergedTree = true).assertIsDisplayed()
         val view = rule.activity.window.decorView
         val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnIdle { view.draw(android.graphics.Canvas(image)) }
         val output = File("build/reports/inline-quick-action-visibility.png")
         output.parentFile?.mkdirs()
         output.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val badge = rule.onNodeWithContentDescription("添加拍照识别", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val badge = rule.onNodeWithContentDescription("添加符号", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val opaqueBlue = android.graphics.Color.rgb(36, 120, 248)
         val bluePixels = (badge.left.toInt().coerceAtLeast(0) until badge.right.toInt().coerceAtMost(image.width)).sumOf { x ->
             (badge.top.toInt().coerceAtLeast(0) until badge.bottom.toInt().coerceAtMost(image.height)).count { y -> image.getPixel(x, y) == opaqueBlue }
         }
         assertTrue("添加按钮保持完全不透明", bluePixels > 20)
         val shown = rule.onNodeWithTag("menu-visual:settings", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val hidden = rule.onNodeWithTag("menu-visual:ocr", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val hidden = rule.onNodeWithTag("menu-visual:symbol", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val shownPixel = image.getPixel((shown.left + 12).toInt(), (shown.bottom - 12).toInt())
         val hiddenPixel = image.getPixel((hidden.left + 12).toInt(), (hidden.bottom - 12).toInt())
         assertTrue("隐藏卡片应比显示卡片更透明", android.graphics.Color.red(hiddenPixel) < android.graphics.Color.red(shownPixel))
-        rule.onNodeWithContentDescription("隐藏声音振动", useUnmergedTree = true).performClick()
-        rule.onNodeWithContentDescription("添加拍照识别", useUnmergedTree = true).performClick()
-        rule.onNodeWithContentDescription("隐藏拍照识别", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("隐藏语音输入", useUnmergedTree = true).performClick()
+        rule.onNodeWithContentDescription("添加符号", useUnmergedTree = true).performClick()
+        rule.onNodeWithContentDescription("隐藏符号", useUnmergedTree = true).assertIsDisplayed()
         rule.runOnIdle { assertNull(saved) }
         rule.onNodeWithContentDescription("保存排列").performClick()
-        rule.runOnIdle { assertEquals(listOf("settings", "ocr"), saved?.menu) }
+        rule.runOnIdle { assertEquals(listOf("settings", "symbol"), saved?.menu) }
         rule.onNodeWithTag("toolbar-edit").assertIsDisplayed()
         rule.onNodeWithContentDescription("返回").assertIsDisplayed()
-        rule.onNodeWithTag("menu-item:sound").assertDoesNotExist()
-        rule.onNodeWithTag("menu-item:ocr").assertIsDisplayed()
-        rule.onNodeWithTag("quick-action-visibility:ocr", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("menu-item:voice").assertDoesNotExist()
+        rule.onNodeWithTag("menu-item:symbol").assertIsDisplayed()
+        rule.onNodeWithTag("quick-action-visibility:symbol", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test fun otherMenuCardsMoveThroughIntermediatePositionsWhileDragging() {
@@ -204,7 +204,7 @@ class InlineQuickActionRenderTest {
         AppFonts.initialize(app)
         val vm = spy(KeyboardViewModel(app))
         vm.showOverlay(OverlayRoute.Menu)
-        val state = KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "sound"))
+        val state = KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "voice"))
         val callbacks = KeyboardCallbacks(onKeyPress = { _, _ -> }, onCandidateSelect = {}, onUpdateQuickActions = {})
         doReturn(mock<T9InputController>()).whenever(vm).bindT9Controller(callbacks)
         rule.setContent {
@@ -214,13 +214,13 @@ class InlineQuickActionRenderTest {
         }
         rule.onNodeWithContentDescription("编辑排列").performClick()
         val source = rule.onNodeWithTag("menu-item:settings").fetchSemanticsNode().boundsInRoot.center
-        val target = rule.onNodeWithTag("menu-item:sound").fetchSemanticsNode().boundsInRoot.center
-        val soundBefore = rule.onNodeWithTag("menu-visual:sound", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
+        val target = rule.onNodeWithTag("menu-item:voice").fetchSemanticsNode().boundsInRoot.center
+        val voiceBefore = rule.onNodeWithTag("menu-visual:voice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
         rule.mainClock.autoAdvance = false
         rule.onRoot().performTouchInput { down(source); advanceEventTime(700); moveTo(target) }
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeBy(70)
-        val soundDuring = rule.onNodeWithTag("menu-visual:sound", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
+        val voiceDuring = rule.onNodeWithTag("menu-visual:voice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
         val view = rule.activity.window.decorView
         val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnIdle { view.draw(android.graphics.Canvas(frame)) }
@@ -228,9 +228,9 @@ class InlineQuickActionRenderTest {
         frameFile.parentFile?.mkdirs()
         frameFile.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
         rule.mainClock.advanceTimeBy(300)
-        val soundAfter = rule.onNodeWithTag("menu-visual:sound", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
-        assertTrue("卡片应先从原位置滑出：$soundBefore → $soundDuring", soundDuring < soundBefore - 1f)
-        assertTrue("卡片应经过中间位置：$soundDuring → $soundAfter", soundDuring > soundAfter + 1f)
+        val voiceAfter = rule.onNodeWithTag("menu-visual:voice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
+        assertTrue("卡片应先从原位置滑出：$voiceBefore → $voiceDuring", voiceDuring < voiceBefore - 1f)
+        assertTrue("卡片应经过中间位置：$voiceDuring → $voiceAfter", voiceDuring > voiceAfter + 1f)
         rule.onRoot().performTouchInput { up() }
         rule.mainClock.advanceTimeBy(300)
         val toolbarSource = rule.onNodeWithContentDescription("表情").fetchSemanticsNode().boundsInRoot.center
@@ -255,7 +255,7 @@ class InlineQuickActionRenderTest {
         AppFonts.initialize(app)
         val vm = spy(KeyboardViewModel(app))
         vm.showOverlay(OverlayRoute.Menu)
-        var state by mutableStateOf(KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "sound")))
+        var state by mutableStateOf(KeyboardUiState(toolbarButtons = listOf("emoji", "clipboard"), menuButtons = listOf("settings", "voice")))
         var saved: QuickActionLayout? = null
         val callbacks = KeyboardCallbacks(onKeyPress = { _, _ -> }, onCandidateSelect = {},
             onUpdateQuickActions = { saved = it; state = state.copy(toolbarButtons = it.toolbar, menuButtons = it.menu) })
@@ -294,7 +294,7 @@ class InlineQuickActionRenderTest {
         assertTrue("松手前表情已插入设置前面", previewEmoji.left < previewSettings.left)
         rule.runOnIdle { assertNull(saved) }
         rule.onRoot().performTouchInput { up() }
-        val card = rule.onNodeWithTag("menu-item:sound").fetchSemanticsNode().boundsInRoot.center
+        val card = rule.onNodeWithTag("menu-item:voice").fetchSemanticsNode().boundsInRoot.center
         val toolbar = rule.onNodeWithContentDescription("剪贴板").fetchSemanticsNode().boundsInRoot.center
         val cardMiddle = Offset((card.x + toolbar.x) / 2, (card.y + toolbar.y) / 2)
         rule.onRoot().performTouchInput { down(card); advanceEventTime(700); moveTo(cardMiddle) }
@@ -303,7 +303,7 @@ class InlineQuickActionRenderTest {
         val dragImage = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnIdle { view.draw(android.graphics.Canvas(dragImage)) }
         File("build/reports/inline-quick-action-drag.png").outputStream().use { dragImage.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val placeholder = rule.onNodeWithTag("menu-item:sound").fetchSemanticsNode().boundsInRoot
+        val placeholder = rule.onNodeWithTag("menu-item:voice").fetchSemanticsNode().boundsInRoot
         val sampleY = (placeholder.bottom - 12f).toInt()
         assertEquals("拖动时原卡片的位置应完全透明", dragImage.getPixel(4, sampleY),
             dragImage.getPixel((placeholder.right - 12f).toInt(), sampleY))
@@ -311,12 +311,12 @@ class InlineQuickActionRenderTest {
         rule.onRoot().performTouchInput { moveTo(currentToolbar) }
         val roundPreview = rule.onNodeWithTag("quick-action-drag-preview").fetchSemanticsNode().boundsInRoot
         assertTrue("拖到工具栏时应变为圆形图标", kotlin.math.abs(roundPreview.width - roundPreview.height) < 1f)
-        rule.onNodeWithTag("menu-item:sound").assertDoesNotExist()
+        rule.onNodeWithTag("menu-item:voice").assertDoesNotExist()
         rule.runOnIdle { assertNull(saved) }
         rule.onRoot().performTouchInput { up() }
         rule.onNodeWithContentDescription("保存排列").performClick()
         rule.runOnIdle {
-            assertEquals(listOf("sound", "clipboard"), saved?.toolbar)
+            assertEquals(listOf("voice", "clipboard"), saved?.toolbar)
             assertEquals(listOf("emoji", "settings"), saved?.menu)
         }
     }

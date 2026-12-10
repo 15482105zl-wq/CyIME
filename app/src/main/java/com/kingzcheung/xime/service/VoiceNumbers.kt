@@ -208,8 +208,9 @@ private fun format(value: Long, run: String): String = when {
     else -> value.toString()
 }
 
-/** 数学表达式里的数：中文数字和阿拉伯数字都认，写成阿拉伯数字；读不通返回 null。 */
+/** 数学表达式里的数：中文数字和阿拉伯数字都认，写成阿拉伯数字；单个英文字母（x 的平方 → x²）原样留着；读不通返回 null。 */
 private fun mathNumberValue(span: String): String? {
+    if (span.length == 1 && (span[0] in 'a'..'z' || span[0] in 'A'..'Z')) return span
     if (span.all { it.isDigit() }) return span
     val dot = span.indexOf('点')
     if (dot >= 0) {

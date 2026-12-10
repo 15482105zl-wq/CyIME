@@ -16,10 +16,11 @@ class LanguagePreferencesTest {
             setOf(InputLanguage.JAPANESE, InputLanguage.ENGLISH)))
     }
 
-    @Test fun enablingAJapaneseSchemaEnablesJapanese() {
+    @Test fun japaneseSchemaNoLongerEnablesJapanese() {
         val fresh = setOf(InputLanguage.CHINESE, InputLanguage.ENGLISH)
-        assertEquals(fresh + InputLanguage.JAPANESE, LanguagePreferences.withSchemaLanguage(fresh, "japanese"))
-        assertEquals(fresh + InputLanguage.JAPANESE, LanguagePreferences.withSchemaLanguage(fresh, "japanese_kana"))
+        // 日语整套已砍（2026-12-10 精简改版）：日语不在 supported 里，启用日语方案也不再把日语加进启用语言。
+        assertEquals(fresh, LanguagePreferences.withSchemaLanguage(fresh, "japanese"))
+        assertEquals(fresh, LanguagePreferences.withSchemaLanguage(fresh, "japanese_kana"))
         // A Chinese schema or an already enabled language changes nothing.
         assertEquals(fresh, LanguagePreferences.withSchemaLanguage(fresh, "pinyin_14jian"))
     }

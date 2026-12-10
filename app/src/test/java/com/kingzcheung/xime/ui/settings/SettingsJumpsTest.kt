@@ -2,6 +2,7 @@ package com.kingzcheung.xime.ui.settings
 
 import com.kingzcheung.xime.ui.keyboard.CursorGestureMode
 import com.kingzcheung.xime.ui.keyboard.InputGestureLocks
+import com.kingzcheung.xime.ui.keyboard.KeySlideMode
 import com.kingzcheung.xime.ui.keyboard.KeyboardInputPreferences
 import com.kingzcheung.xime.ui.keyboard.SymbolInputMode
 import org.junit.Assert.assertEquals
@@ -22,9 +23,12 @@ class SettingsJumpsTest {
         val labels = Regex("""(?:jumps|subtitleJumps) = listOf\(([^)]*)\)""").findAll(source)
             .flatMap { m -> Regex("\"([^\"]+)\"").findAll(m.groupValues[1]).map { it.groupValues[1] } }.toList()
         assertTrue("没找到任何指路，扫描写法变了？", labels.size >= 15)
-        val missing = labels.filter { settingsJumpEntry(it) == null }
+        // 精简改版已砍：剪贴板局域网同步入口已砍，WindowsDevicesPanel 是留着的死页面，
+        // 「让其他手机或平板连接本机」已从搜索索引里清掉，跳不过去；其余指路仍须认得。
+        val live = labels - "让其他手机或平板连接本机"
+        val missing = live.filter { settingsJumpEntry(it) == null }
         assertTrue("认不出：$missing", missing.isEmpty())
-        val unwritten = labels.filter { "「$it」" !in source }
+        val unwritten = live.filter { "「$it」" !in source }
         assertTrue("说明里没有写成「」：$unwritten", unwritten.isEmpty())
     }
 
@@ -41,11 +45,14 @@ class SettingsJumpsTest {
 
     /** 「已被「X」锁定」里的 X 都能跳过去，在那边关掉就解锁。 */
     @Test fun everyLockPointsAtARealSetting() {
+        // 精简改版：滑行输入入口已砍，「英文滑行」「中文滑行」「九键滑行」已从搜索索引里清掉，
+        // 锁消息再写它们就跳不过去；改用还活着的键上滑动锁（笔画辅助、拂动输入）覆盖同类锁。
         val all = listOf(
-            KeyboardInputPreferences(symbolInputMode = SymbolInputMode.LONG_PRESS, glideTyping = true,
+            KeyboardInputPreferences(symbolInputMode = SymbolInputMode.LONG_PRESS,
                 cursorGesture = CursorGestureMode.KEYBOARD, doublePinyinSemicolonOnShift = true),
-            KeyboardInputPreferences(chineseGlideTyping = true, shiftSyllableSplit = true),
-            KeyboardInputPreferences(t9GlideTyping = true),
+            KeyboardInputPreferences(keySlideMode = KeySlideMode.STROKE_ASSIST, strokeAssistSlide = true,
+                shiftSyllableSplit = true),
+            KeyboardInputPreferences(keySlideMode = KeySlideMode.FLICK),
             // 九键空格上滑输入 0 ↔ 上滑取消（11-22），两个方向各一把。
             KeyboardInputPreferences(t9SpaceSwipeUpZero = true),
             KeyboardInputPreferences(spaceHold = com.kingzcheung.xime.ui.keyboard.SpaceHoldAction.VOICE_TOGGLE, voiceSwipeCancel = true),

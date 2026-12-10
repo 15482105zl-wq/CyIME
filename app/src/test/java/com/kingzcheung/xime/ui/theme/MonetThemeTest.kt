@@ -113,8 +113,9 @@ class MonetThemeOldAndroidTest {
         assertEquals(PureBlackTheme.ID, KeyboardThemes.getThemeById(DynamicThemes.THEME_ID).id)
     }
 
-    @Test fun storedMonetFallsBackToSoftBlue() {
+    // 精简改版：柔和蓝已不在皮肤列表里，存过的莫奈取色在 Android 12 以下回退到默认黑白。
+    @Test fun storedMonetFallsBackToPureBlack() {
         SettingsPreferences.getPrefsPublic(context).edit().putString("keyboard_theme", DynamicThemes.THEME_ID).commit()
-        assertEquals(SoftBlueTheme.ID, SettingsPreferences.getKeyboardTheme(context))
+        assertEquals(PureBlackTheme.ID, SettingsPreferences.getKeyboardTheme(context))
     }
 }

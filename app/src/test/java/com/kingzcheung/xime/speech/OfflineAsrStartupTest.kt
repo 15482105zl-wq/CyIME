@@ -196,15 +196,16 @@ class OfflineAsrStartupTest {
         val selectedLanguages = mutableListOf<InputLanguage>()
         withBackend({ language ->
             selectedLanguages += language
-            // Retain the real compatibility policy: a Chinese two-pass model cannot recognize Japanese.
+            // Retain the real compatibility policy: a Chinese two-pass model cannot recognize Korean
+            // （原日语段：日语随 2026-12-10 精简改版砍掉，不在 InputLanguage.speech 里；改用同样只走 SenseVoice 的韩语跑同一条回退路）。
             selection(SpeechLanguages.select(language, preferredModel) { true })
         }) { backend, client, managers ->
             assertTrue(backend.initialize(InputLanguage.CHINESE))
-            assertTrue(backend.start(InputLanguage.JAPANESE))
+            assertTrue(backend.start(InputLanguage.KOREAN))
             preferredModel = SpeechModelCatalog.PARAFORMER
             assertTrue(backend.start(InputLanguage.CHINESE))
 
-            assertEquals(listOf(InputLanguage.CHINESE, InputLanguage.JAPANESE, InputLanguage.CHINESE), selectedLanguages)
+            assertEquals(listOf(InputLanguage.CHINESE, InputLanguage.KOREAN, InputLanguage.CHINESE), selectedLanguages)
             assertEquals(3, managers.constructed().size)
             managers.constructed().zip(selectedLanguages).forEach { (manager, language) ->
                 verify(manager).selectionForLanguage(language)
@@ -212,7 +213,7 @@ class OfflineAsrStartupTest {
             val ordered = inOrder(client)
             runBlocking {
                 ordered.verify(client).startAsr(eq(SpeechModelCatalog.ZIPFORMER_TWO_PASS), any(), eq(InputLanguage.CHINESE))
-                ordered.verify(client).startAsr(eq(SpeechModelCatalog.SENSEVOICE), any(), eq(InputLanguage.JAPANESE))
+                ordered.verify(client).startAsr(eq(SpeechModelCatalog.SENSEVOICE), any(), eq(InputLanguage.KOREAN))
                 ordered.verify(client).startAsr(eq(SpeechModelCatalog.PARAFORMER), any(), eq(InputLanguage.CHINESE))
                 verify(client, times(3)).startAsr(any(), any(), anyOrNull())
                 verify(client, never()).startAsr(any(), any(), isNull())

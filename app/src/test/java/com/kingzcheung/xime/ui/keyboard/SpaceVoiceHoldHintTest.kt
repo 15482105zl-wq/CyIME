@@ -242,8 +242,9 @@ class SpaceVoiceHoldHintTest {
     @Test fun `the lock button wins over swipe-up cancel even above the cancel line`() {
         setKeyWithPanel(swipeCancel = true)
         // 高过取消线（空格顶边以上一个键高），但在右“锁定”按钮上：锁定，不取消。
+        // 空格上只有一个提示位，落在锁定按钮上就只写“松手锁定”（面板底部的提示也是这句），不跟“松手取消”并列。
         holdAndSlide { androidx.compose.ui.geometry.Offset(width + 40f, -height * 1.3f) }
-        assertEquals(state(), listOf("松手锁定", "松手取消"), hint())
+        assertEquals(state(), listOf("松手锁定"), hint())
         rule.onNodeWithTag("space").performTouchInput { up() }
         settle()
         assertTrue("the button wins instead of cancelling\n${state()}", lock.locked && listening && !cancelled && !newlineCalled)

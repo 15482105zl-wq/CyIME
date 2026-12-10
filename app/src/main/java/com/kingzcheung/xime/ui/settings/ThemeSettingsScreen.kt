@@ -260,9 +260,16 @@ private fun ThemeSettingsPage(
             
             item {
                 // 动态背景只对图片背景起作用：当前主题有背景图（我的图片、大漠流金等）时才放出来。
-                val imageTheme = (uiState.colorThemes.firstOrNull { it.id == uiState.colorTheme }
-                    ?: com.kingzcheung.xime.ui.theme.KeyboardThemes.getThemeById(uiState.colorTheme))
-                    .keyboardBackground?.type == "image"
+                // 「我的图片」不在主题缓存里（精简版只留 3 个内置皮肤），缓存里查不到、getThemeById 又回退纯黑，
+                // 所以当前主题是「我的图片」时直接按存的图片拼出来再看背景类型，否则动态背景一节永远出不来。
+                val imageTheme = if (uiState.colorTheme == com.kingzcheung.xime.ui.theme.CustomImageTheme.ID) {
+                    com.kingzcheung.xime.ui.theme.CustomImageTheme.build(context, com.kingzcheung.xime.ui.theme.KeyboardThemes.themes)
+                        ?.keyboardBackground?.type == "image"
+                } else {
+                    (uiState.colorThemes.firstOrNull { it.id == uiState.colorTheme }
+                        ?: com.kingzcheung.xime.ui.theme.KeyboardThemes.getThemeById(uiState.colorTheme))
+                        .keyboardBackground?.type == "image"
+                }
                 CustomImageThemeSection(currentThemeId = uiState.colorTheme, imageTheme = imageTheme, onUseImage = { on ->
                     changeAppearance(context, onThemeChanged) {
                         if (on) {

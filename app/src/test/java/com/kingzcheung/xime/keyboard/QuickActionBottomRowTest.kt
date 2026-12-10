@@ -47,10 +47,11 @@ class QuickActionBottomRowTest {
     }
 
     @Test fun firstTimeSeedSkipsWhatIsAlreadyOnTheToolbar() {
-        // 默认工具栏（豆包快览行）已有简繁、剪贴板、智能整理、常用语、翻译、表情
-        assertEquals(listOf("ocr", "edit", "symbol"),
+        // 默认工具栏（豆包快览行）已有简繁、剪贴板、智能整理、常用语、翻译、表情；
+        // 底部种子只剩符号还没上工具栏（拍照识别、编辑面板已随精简改版砍掉，不再进种子）
+        assertEquals(listOf("symbol"),
             QuickActionLayout.seedBottom(ToolbarButton.DEFAULT_VISIBLE.map { it.id }))
-        assertEquals(listOf("ocr", "phrases", "edit", "clipboard"), QuickActionLayout.seedBottom(listOf("voice")))
+        assertEquals(listOf("phrases", "clipboard", "symbol", "emoji"), QuickActionLayout.seedBottom(listOf("voice")))
     }
 
     @Test fun turningTheRowOffPutsItsButtonsBackIntoTheMenu() {

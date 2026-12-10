@@ -133,8 +133,7 @@ class DeviceModelDefaultsTest {
         install(SpeechModelCatalog.PARAFORMER, "decoder.int8.onnx", "encoder.int8.onnx", "tokens.txt")
         assertEquals(SpeechModelCatalog.TWO_PASS, manager.getSelectedModelId(com.kingzcheung.xime.settings.InputLanguage.CHINESE))
         assertEquals(SpeechModelCatalog.TWO_PASS, manager.getSelectedModelId(com.kingzcheung.xime.settings.InputLanguage.ENGLISH))
-        // Paraformer has no Japanese; an explicit choice is never upgraded.
-        assertEquals(SpeechModelCatalog.SENSEVOICE, manager.getSelectedModelId(com.kingzcheung.xime.settings.InputLanguage.JAPANESE))
+        // 日语语音随 2026-12-10 精简改版砍掉：日语不在 InputLanguage.speech 里，getSelectedModelId(JAPANESE) 会抛，不再断言。
         manager.setModel(SpeechModelCatalog.SENSEVOICE, com.kingzcheung.xime.settings.InputLanguage.CHINESE)
         assertEquals(SpeechModelCatalog.SENSEVOICE, manager.getSelectedModelId(com.kingzcheung.xime.settings.InputLanguage.CHINESE))
     }

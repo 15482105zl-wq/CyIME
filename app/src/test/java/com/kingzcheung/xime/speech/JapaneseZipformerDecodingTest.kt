@@ -32,12 +32,16 @@ class JapaneseZipformerDecodingTest {
         assertEquals(output.text, spaced.replace(" ", ""))
         assertEquals(output.text, JapaneseZipformerDecoding.spaced(output.copy(tokens = listOf("unknown"))))
     }
-    @Test fun japaneseIsStandaloneAndCannotBecomeChineseOrUseCorrection() {
+    @Test fun japaneseZipformerIsStandaloneButNoLongerSelectable() {
         val ja = SpeechModelCatalog.ZIPFORMER_JA
         assertTrue(SpeechLanguages.supports(ja, com.kingzcheung.xime.settings.InputLanguage.JAPANESE))
         assertFalse(SpeechLanguages.supports(ja, com.kingzcheung.xime.settings.InputLanguage.CHINESE))
         assertEquals(ja, SpeechModelSelection.withCorrection(ja, true))
-        assertEquals(ja, SpeechLanguages.select(com.kingzcheung.xime.settings.InputLanguage.JAPANESE, ja) { true })
+        // 日语整套已砍（2026-12-10 精简改版）：日语不在 speech 里，按语言选模型直接拒绝，不再走到资源检查。
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            SpeechLanguages.select(com.kingzcheung.xime.settings.InputLanguage.JAPANESE, ja) { error("must not inspect resources") }
+        }
+        assertTrue(error.message!!.contains("日语"))
     }
     @Test fun quietVoiceIsKeptWhenVadDetectsItWithoutAnEnergyGate() {
         val captured = mutableListOf<Float>()

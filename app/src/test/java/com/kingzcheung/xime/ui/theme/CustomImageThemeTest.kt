@@ -103,8 +103,9 @@ class CustomImageThemeTest {
 
     /** 删掉第一张而后面还有图：下一张顶上来，铺满居中；配色和其余的顺序不变，文件改成主图的名字。 */
     @Test fun removingTheFirstImagePromotesTheNextOne() {
-        val old = choose("mint_green")
-        CustomImageTheme.commit(context, "themes/custom-keyboard-bg-1.jpg", "mint_green",
+        // 精简改版：薄荷绿已不在皮肤列表里，改用保留的夜光机械做底；顶图逻辑本身没变。
+        val old = choose("dustan_glow")
+        CustomImageTheme.commit(context, "themes/custom-keyboard-bg-1.jpg", "dustan_glow",
             ThemeImagePlacement("fit_height", 1.4f, 0.2f, 0.5f))
         val dir = old.parentFile!!
         val slides = listOf("a", "b").map { name ->
@@ -121,7 +122,7 @@ class CustomImageThemeTest {
         assertEquals(listOf("themes/custom-keyboard-bg-slide-b.jpg"),
             com.kingzcheung.xime.settings.BackgroundMotionPreferences.read(context).slides)
         assertEquals(ThemeImagePlacement.DEFAULT, CustomImageTheme.placement(context))
-        assertEquals(themes.first { it.id == "mint_green" }.keyBgLight, CustomImageTheme.build(context, themes)!!.keyBgLight)
+        assertEquals(themes.first { it.id == "dustan_glow" }.keyBgLight, CustomImageTheme.build(context, themes)!!.keyBgLight)
 
         assertTrue(CustomImageTheme.promoteNextSlide(context))
         assertEquals(emptyList<String>(), com.kingzcheung.xime.settings.BackgroundMotionPreferences.read(context).slides)
@@ -172,22 +173,25 @@ class CustomImageThemeTest {
         val base = themes.first { it.id == PureBlackTheme.ID }
         assertEquals(base.keyBgDark, KeyboardThemes.getKeyBgColorOverride(id, true))
         assertEquals(base.keyTextColorDark, KeyboardThemes.getKeyTextColorOverride(id, true))
-        assertEquals(SoftBlueTheme.ID, CustomImageTheme.previewColorThemeId(themes, TransparentGlassTheme.ID))
+        // 精简改版：玻璃底找不到时不再回退到柔和蓝，改回保留的默认黑白。
+        assertEquals(PureBlackTheme.ID, CustomImageTheme.previewColorThemeId(themes, TransparentGlassTheme.ID))
     }
 
     /** 11-09 用户：图片和配色是两个系统。开着图片换配色，只换图片下面的颜色，图片和摆放不动。 */
     @Test fun changingTheSchemeKeepsTheImage() {
-        choose("mint_green")
-        CustomImageTheme.setBase(context, SoftBlueTheme.ID)
+        // 精简改版：柔和蓝已不在皮肤列表里，改用保留的 iOS 做新底；换配色只换底、图片不动的行为没变。
+        choose("dustan_glow")
+        CustomImageTheme.setBase(context, "ios")
         val custom = CustomImageTheme.build(context, themes)!!
-        val blue = themes.first { it.id == SoftBlueTheme.ID }
-        assertEquals(blue.keyBgLight, custom.keyBgLight)
+        val ios = themes.first { it.id == "ios" }
+        assertEquals(ios.keyBgLight, custom.keyBgLight)
         assertEquals("themes/custom-keyboard-bg-1.jpg", custom.keyboardBackground!!.src)
-        assertEquals(SoftBlueTheme.ID, CustomImageTheme.baseFor(context, CustomImageTheme.ID))
+        assertEquals("ios", CustomImageTheme.baseFor(context, CustomImageTheme.ID))
     }
 
     @Test fun iosGradientCannotSitUnderTheImage() {
-        assertFalse(CustomImageTheme.canUnderlay(themes.first { it.id == TransparentGlassTheme.ID }))
-        assertTrue(CustomImageTheme.canUnderlay(themes.first { it.id == SoftBlueTheme.ID }))
+        // 精简改版：透明玻璃与柔和蓝已不在皮肤列表里，不再从列表里取，直接按定义构造再测。
+        assertFalse(CustomImageTheme.canUnderlay(TransparentGlassTheme.create()))
+        assertTrue(CustomImageTheme.canUnderlay(PureBlackTheme.create()))
     }
 }

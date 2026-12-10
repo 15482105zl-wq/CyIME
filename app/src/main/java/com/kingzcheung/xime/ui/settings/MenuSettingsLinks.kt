@@ -10,20 +10,22 @@ import com.kingzcheung.xime.keyboard.ToolbarButtonItem
  */
 internal val MenuSettingsTitles: Map<ToolbarButton, String> = mapOf(
     ToolbarButton.SCHEMA to "语言与方案",
-    ToolbarButton.CLIPBOARD to "剪贴板",
-    ToolbarButton.PHRASES to "剪贴板",
+    ToolbarButton.CLIPBOARD to "剪贴板设置",
+    ToolbarButton.PHRASES to "剪贴板设置",
     ToolbarButton.FLOAT to "键盘尺寸与位置",
     ToolbarButton.FLOATING to "键盘尺寸与位置",
     ToolbarButton.ONE_HANDED to "键盘尺寸与位置",
     ToolbarButton.ARRANGE to "工具栏与菜单排列",
     ToolbarButton.HANDWRITING_LOOKUP to "手写",
-    ToolbarButton.VOICE to "语音转文本",
-    ToolbarButton.SUPER_PREDICTION to "智能联想",
-    ToolbarButton.SPEAK_SEND to "语音转文本",
+    ToolbarButton.VOICE to "语音设置",
+    ToolbarButton.SUPER_PREDICTION to "联想推荐",
+    ToolbarButton.SPEAK_SEND to "语音设置",
     ToolbarButton.TRADITIONAL to "繁体输出",
     ToolbarButton.T9_FLICK to "拂动选字母",
     ToolbarButton.FLICK_DISC to "拂动时显示方向圆盘",
     ToolbarButton.FEEDBACK_LOG to "问题反馈",
+    // HELP 点开也是问题反馈页（KeyboardView.kt），长按同去。
+    ToolbarButton.HELP to "问题反馈",
 )
 
 /** [item] 长按要去的设置；插件按钮去这个插件的那一页（[pluginPageRoute]）。没有对应设置时为 null。 */

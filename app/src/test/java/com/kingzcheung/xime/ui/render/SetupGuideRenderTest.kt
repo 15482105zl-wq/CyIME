@@ -300,7 +300,8 @@ class SetupGuideRenderTest {
         rule.onNodeWithTag("setup-more-space:VOICE_TOGGLE").assertIsSelected()
         rule.onNodeWithTag("setup-more-space:CURSOR").assertIsNotSelected()
         rule.onNodeWithTag("setup-more-apply").performScrollTo().assertTextEquals("完成")
-        rule.onNodeWithTag("setup-more-open:clipboard_sync").assertExists()
+        // 精简改版：剪贴板同步与性能与省电跳转行已砍，「其他设置」只剩键盘尺寸与位置一行。
+        rule.onNodeWithTag("setup-more-open:keyboard_resize").assertExists()
         val out = System.getenv("CYIME_RENDER_OUT")
         if (!out.isNullOrEmpty()) { File(out).mkdirs(); shot(out, "more") }
     }

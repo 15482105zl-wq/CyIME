@@ -48,7 +48,8 @@ class PortablePreferencesTest {
             "FontSize":22,"PairedSymbols":true,"PreeditPosition":"inline","CandidateComments":"hide",
             "CandidateEmoji":false,"LearnedMarkPen":true,"BackupIncludePersonal":true},"phrases":[]}""")
         PortableBackupIO.merge(context, desktop.select(false, true, false))
-        assertEquals("soft_blue", SettingsPreferences.getKeyboardTheme(context))
+        // 桌面备份的 Accent 蓝对应已砍的 soft_blue：不在皮肤列表里，合并时不应用，主题保持默认黑白不变。
+        assertEquals("pure_black", SettingsPreferences.getKeyboardTheme(context))
         assertEquals(2, SettingsPreferences.getDarkMode(context))
         assertEquals(22, SettingsPreferences.getCandidateTextSize(context))
         assertEquals(SettingsPreferences.INPUT_TEXT_INPUT_BOX, SettingsPreferences.getInputTextLocation(context))

@@ -61,7 +61,8 @@ class SettingsSearchTest {
 
     /** 11-02 整理：中文输出、拼音纠错、模糊音收进「中文输入」页，英文输入单独一页；搜到的都去那一页。 */
     @Test fun chineseAndEnglishInputItemsOpenTheirOwnPages() {
-        val chinese = listOf("繁体输出", "生僻字", "日文汉字", "韩文汉字", "粤语字", "时间日期候选", "候选里显示表情", "打符号名出符号", "化学式", "希腊字母",
+        // 精简改版：日语整套已砍，「日文汉字」行已从索引里删掉，不再断言它。
+        val chinese = listOf("繁体输出", "生僻字", "韩文汉字", "粤语字", "时间日期候选", "候选里显示表情", "打符号名出符号", "化学式", "希腊字母",
             "邻键纠错", "双拼邻键纠错", "九键按数字也模糊", "模糊音也用于双拼", "模糊音")
         val english = listOf("网址、邮箱框自动切英文", "选词后自动加空格", "标点后自动加空格", "拼错时给正确的词", "单独的 i 改成 I",
             "打 @ 时给邮箱后缀")
@@ -87,8 +88,9 @@ class SettingsSearchTest {
     }
 
     @Test fun allTermsMustMatchAndBlankFindsNothing() {
-        assertEquals("假名方向提示", titles("假名 方向").first())
-        assertTrue(titles("假名 方向").none { it == "按键反馈" })
+        // 精简改版：日语整套已砍，「假名方向提示」行已从索引里删掉；改用还在的两词查询验“每个词都要匹配上”。
+        assertEquals("模糊音", titles("中文 模糊音").first())
+        assertTrue(titles("中文 模糊音").none { it == "按键反馈" })
         assertTrue(titles("   ").isEmpty())
         assertTrue(titles("不存在的设置词").isEmpty())
     }
@@ -131,7 +133,7 @@ class SettingsSearchTest {
         assertTrue("点按振动" in titles("按键振动振幅"))
         assertTrue("空格两侧的标点" in titles("拳角"))
         assertTrue("空格两侧的标点" in titles("板角"))
-        assertTrue("靠边停靠" in titles("扶窗"))
+        // 精简改版：物理键盘页入口已砍，「靠边停靠」已从索引里清掉（豁免表 SettingsSearchExempt.kt），搜“扶窗”不再有它。
         assertTrue("显示模式" in titles("夜间模式"))
         assertTrue("玻璃效果" in titles("毛玻璃"))
         assertTrue("剪贴板排列" in titles("剪切板"))

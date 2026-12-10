@@ -39,7 +39,9 @@ import kotlin.math.roundToInt
 
 /**
  * 键盘卡片底边和下面导航区那条在接缝两边必须同色（2026-10-30 用户反馈：换了主题后底下悬空 1 厘米）。
- * 渐变主题逐个检查接缝上下两行像素；同时用旧画法（这条按自身尺寸重新铺）画一份，确认这项检查能抓到原来的断层。
+ * 剩余 3 个皮肤逐个检查接缝上下两行像素。
+ * 精简改版后渐变皮肤已砍（只留默认黑白、iOS、夜光机械），旧画法的断层对照随之作废：渐变主题
+ * 不在列表里，getRenderingScheme 会回退到纯黑，旧画法画出来也是纯色、没有断层可对照，故只验新画法。
  * 设了 CYIME_RENDER_OUT=<目录> 时另出一张对照图 navigation-strip-seam.png（含图片主题，左旧右新）。
  */
 @RunWith(AndroidJUnit4::class)
@@ -55,8 +57,8 @@ class NavigationStripSeamRenderTest {
         val out = System.getenv("CYIME_RENDER_OUT")
         val context = ApplicationProvider.getApplicationContext<Context>()
         KeyboardThemes.initFromConfig(context)
-        val gradients = listOf("sunset_gradient", "aurora_gradient", "transparent_glass")
-        val ids = gradients + if (out.isNullOrEmpty()) emptyList() else listOf("olivcelso_desert")
+        // 精简改版后只剩 3 个皮肤（默认黑白、iOS、夜光机械）；渐变皮肤已砍，不再列入。
+        val ids = listOf("pure_black", "ios", "dustan_glow")
         val cases = ids.flatMap { id -> listOf(false, true).map { dark -> Triple(id, dark, Sample("$id ${if (dark) "深" else "浅"}")) } }
         rule.setContent {
             Column(Modifier.background(Color(0xFF808080)).padding(4.dp)) {
@@ -99,13 +101,9 @@ class NavigationStripSeamRenderTest {
             File(out, "navigation-strip-seam.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
 
-        for ((id, _, sample) in cases) {
-            if (id !in gradients) continue
+        for ((_, _, sample) in cases) {
             val newGap = seamDifference(bitmap, sample.card.value!!)
-            val oldGap = seamDifference(bitmap, sample.oldCard.value!!)
             assertTrue("${sample.label}: 新画法接缝上下差 $newGap", newGap <= 6)
-            // 竖向渐变（落日余晖、极光青蓝）旧画法在卡片底下从头色重新开始；斜向的 iOS 渐变断层小一些，不拿来判。
-            if (id != "transparent_glass") assertTrue("${sample.label}: 旧画法本应有断层，差 $oldGap", oldGap >= 12)
         }
     }
 

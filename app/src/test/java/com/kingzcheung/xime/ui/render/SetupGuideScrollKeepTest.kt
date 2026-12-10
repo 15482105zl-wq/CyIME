@@ -34,7 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * 用户 11-19：「更多配置」选了几项、滑到下面点进剪贴板同步等页面再返回，选项变回去、页面拉回顶上。
+ * 用户 11-19：「更多配置」选了几项、滑到下面点进键盘尺寸等页面再返回，选项变回去、页面拉回顶上。
  * 离开这段界面再回来（跳转页、主页和更多配置互相切换），滚动位置和选过的回答都要接着原样。
  */
 @RunWith(AndroidJUnit4::class)
@@ -61,7 +61,8 @@ class SetupGuideScrollKeepTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("setup-more-glass:true").performScrollTo().performClick()
-        rule.onNodeWithTag("setup-more-open:clipboard_sync").performScrollTo()
+        // 精简改版：剪贴板同步跳转行已砍，改滚到剩下的键盘尺寸与位置行。
+        rule.onNodeWithTag("setup-more-open:keyboard_resize").performScrollTo()
         rule.waitForIdle()
         val at = draft.moreScroll.value
         assertTrue("没滚下去：$at", at > 0)
@@ -73,7 +74,7 @@ class SetupGuideScrollKeepTest {
         rule.waitForIdle()
 
         assertEquals(at, draft.moreScroll.value)
-        rule.onNodeWithTag("setup-more-open:clipboard_sync").assertIsDisplayed()
+        rule.onNodeWithTag("setup-more-open:keyboard_resize").assertIsDisplayed()
         rule.onNodeWithTag("setup-more-glass:true").performScrollTo().assertIsSelected()
     }
 }

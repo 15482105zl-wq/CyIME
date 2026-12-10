@@ -94,7 +94,7 @@ class SettingsStylePreviewTest {
         val vm = spy(KeyboardViewModel(app))
         var bounds = android.graphics.Rect()
         var expanded by mutableStateOf(false)
-        var ids by mutableStateOf(listOf("settings", "caption", "emoji", "edit", "clipboard"))
+        var ids by mutableStateOf(listOf("settings", "translate", "emoji", "symbol", "clipboard"))
         var launches = 0
         val callbacks = KeyboardCallbacks(onKeyPress = { _, _ -> }, onCandidateSelect = {},
             onSettings = { launches++ }, onUpdateToolbarButtons = { ids = it }, onUpdateQuickActions = {})
@@ -117,7 +117,7 @@ class SettingsStylePreviewTest {
         fun node(id: String) = rule.onNodeWithTag(id, useUnmergedTree = true)
         fun rect(id: String) = node(id).fetchSemanticsNode().boundsInWindow
         val start = rect("toolbar-visual:settings").center
-        val end = rect("toolbar-visual:edit").center
+        val end = rect("toolbar-visual:symbol").center
         val header = rect("quick-actions-header")
         assertTrue("service must admit touches on toolbar icons", bounds.contains(start.x.toInt(), start.y.toInt()))
         assertTrue(bounds.contains(header.center.x.toInt(), header.center.y.toInt()))
@@ -129,12 +129,12 @@ class SettingsStylePreviewTest {
             up()
         }
         rule.runOnIdle {
-            assertEquals(listOf("emoji", "caption", "edit", "settings", "clipboard"), ids)
+            assertEquals(listOf("emoji", "translate", "symbol", "settings", "clipboard"), ids)
             assertEquals(0, launches)
             assertFalse(expanded)
         }
         assertEquals(end.x, rect("toolbar-visual:settings").center.x, 1f)
-        assertTrue(rect("quick-action:emoji").top < rect("quick-action:edit").top)
+        assertTrue(rect("quick-action:emoji").top < rect("quick-action:symbol").top)
         node("toolbar-visual:emoji").performTouchInput {
             down(center)
             moveBy(androidx.compose.ui.geometry.Offset(0f, -120f))

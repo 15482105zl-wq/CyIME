@@ -58,7 +58,8 @@ class LetterLanguagesTest {
             assertEquals(fresh + letters.language, LanguagePreferences.withSchemaLanguage(fresh, letters.schemaId))
             assertFalse(letters.schemaId in CyimeInputDefaults.recommended)
         }
-        assertEquals(listOf(InputLanguage.CHINESE, InputLanguage.ENGLISH, InputLanguage.JAPANESE, InputLanguage.KOREAN), InputLanguage.speech)
+        // 日语随 2026-12-10 精简改版砍掉，不在 supported 里，speech 里也没了。
+        assertEquals(listOf(InputLanguage.CHINESE, InputLanguage.ENGLISH, InputLanguage.KOREAN), InputLanguage.speech)
     }
 
     @Test fun `schemas are bundled and only mark the language`() {
