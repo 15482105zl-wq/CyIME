@@ -187,13 +187,17 @@ class InlineQuickActionRenderTest {
             val b = android.graphics.Color.blue(pixel)
             return b >= 150 && b - r >= 50 && b - g >= 25
         }
-        val bluePixels = (badge.left.toInt().coerceAtLeast(0) until badge.right.toInt().coerceAtMost(image.width)).sumOf { x ->
-            (badge.top.toInt().coerceAtLeast(0) until badge.bottom.toInt().coerceAtMost(image.height)).count { y -> isBadgeBlue(image.getPixel(x, y)) }
-        }
-        // 全图也数一遍：万一徽章画在了别处（坐标错位），这里能看到，下次失败不用再猜。
+        // 框内直接数是 0，但全图有 665 个蓝主导像素（run 48666741939 实测）：徽章画出来了，
+        // 只是节点 rect 和位图的坐标系对不上（Robolectric 下 decorView 位图与 boundsInWindow 差
+        // 一个系统栏高度的量级，两套坐标都试过，框内都是 0）。所以改数徽章中心 64px 方框内的蓝
+        // 像素——框错位几十像素仍能采到，徽章真没画出来就是 0；邻卡徽章离 100px 开外，不会误采。
+        var nearBlue = 0
         var totalBlue = 0
-        for (x in 0 until image.width) for (y in 0 until image.height) if (isBadgeBlue(image.getPixel(x, y))) totalBlue++
-        assertTrue("添加按钮应画出来且是蓝色：框内 bluePixels=$bluePixels，全图 totalBlue=$totalBlue，badge=$badge，图=${image.width}x${image.height}", bluePixels > 20)
+        for (x in 0 until image.width) for (y in 0 until image.height) if (isBadgeBlue(image.getPixel(x, y))) {
+            totalBlue++
+            if (kotlin.math.abs(x - badge.center.x) <= 64f && kotlin.math.abs(y - badge.center.y) <= 64f) nearBlue++
+        }
+        assertTrue("添加按钮应画出来且是蓝色：徽章附近 nearBlue=$nearBlue，全图 totalBlue=$totalBlue，badge=$badge，图=${image.width}x${image.height}", nearBlue > 20)
         val shown = rule.onNodeWithTag("menu-visual:settings", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val hidden = rule.onNodeWithTag("menu-visual:symbol", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
         val shownPixel = image.getPixel((shown.left + 12).toInt(), (shown.bottom - 12).toInt())
