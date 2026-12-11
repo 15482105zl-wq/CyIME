@@ -234,7 +234,7 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
                     )
                     SettingsItem(
                         icon = Icons.TwoTone.Info,
-                        title = stringResource(R.string.item_about_title), searchKey = "关于 CyIME",
+                        title = stringResource(R.string.item_about_title), searchKey = "关于 DustOra",
                         subtitle = stringResource(R.string.item_about_summary),
                         onClick = { onNavigateToRoute(SettingsRoutes.About) },
                         showArrow = true

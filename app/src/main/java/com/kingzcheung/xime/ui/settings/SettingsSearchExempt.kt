@@ -40,6 +40,14 @@ internal object SettingsSearchExempt {
         "手柄操作" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
         "游戏直通" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
         "按应用直通" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        // 上游 1.16.10 物理键盘页新增的行，同样不进搜索（与上面同一批）。
+        "方向键" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        "显示屏幕键盘" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        "展开工具栏" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        "中英文标点" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        "设置按钮" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        "自定义符号" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
+        "收起时保留自定义符号" to "入口已砍（精简改版）：物理键盘页保留，暂不进搜索",
         "剪贴板" to "入口已砍（精简改版）：物理键盘页里工具栏按钮下的子开关，暂不进搜索",
         "记录打字统计" to "入口已砍（精简改版）：打字统计页保留，暂不进搜索",
         "包含词库和学习记录" to "入口已砍（精简改版）：备份页与 WebDAV 页保留，暂不进搜索",
@@ -52,10 +60,15 @@ internal object SettingsSearchExempt {
         "语音模型空闲后全部释放" to "入口已砍（精简改版）：性能与省电页保留，暂不进搜索",
         // 精简改版第三轮入口已砍、页面与路由保留的行：搜不到是故意的，页面还在、以后可能恢复。
         "双拼直接辅助" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
-        "笔画与声调辅助" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
+        // 上游 1.16.10 把「笔画与声调辅助」拆成下面 6 行，同样不进搜索；旧标题已不在页面上，随拆分删掉。
+        "大写字母输入形码" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
+        "笔画筛选" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
+        "键盘滑动筛笔画" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
+        "声调筛选" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
+        "分号键引导辅助码" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
+        "候选栏显示「辅」键" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
         "数字键直接打声调" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
         "形码" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
-        "辅助码" to "入口已砍（精简改版）：辅助码页保留，暂不进搜索",
         "自动更新词库" to "入口已砍（精简改版）：细胞词库页保留，暂不进搜索",
         "分类词库英文候选" to "入口已砍（精简改版）：细胞词库页保留，暂不进搜索",
         "新建分组" to "入口已砍（精简改版）：剪贴板分组页保留，暂不进搜索",
@@ -65,9 +78,6 @@ internal object SettingsSearchExempt {
         "WebDAV 同步与备份" to "入口已砍（精简改版）：剪贴板同步页保留，暂不进搜索",
         "拉取间隔" to "入口已砍（精简改版）：剪贴板同步页保留，暂不进搜索",
         "同步剪贴板" to "入口已砍（精简改版）：剪贴板同步页保留，暂不进搜索",
-        "自动贡献" to "入口已砍（精简改版）：滑行练习页保留，暂不进搜索",
-        "贡献滑行轨迹" to "入口已砍（精简改版）：滑行练习页保留，暂不进搜索",
-        "上面填的接口" to "在线语音服务列表里的一项（选哪一路），搜「在线语音」到那一组",
         "分组" to "剪贴板分组页的列表标题，整页「剪贴板分组」能搜到",
         "桌面图标" to "图标设置子页里的选择卡片，搜「桌面图标」走「图标设置」那一条",
         "表情" to "物理键盘「工具栏按钮」下的子开关，搜「工具栏按钮」定位到这一组",
@@ -79,6 +89,7 @@ internal object SettingsSearchExempt {
      */
     val dynamicTitles: Map<String, () -> List<String>> = mapOf(
         "LayoutInputSettingsScreen.kt: typo.title" to { com.kingzcheung.xime.settings.SpellingPatches.Typo.entries.map { it.title } },
+        "LayoutInputSettingsScreen.kt: title" to { listOf("邻键纠错强度", "九键纠错强度") },
         "LayoutDisplaySettingsScreen.kt: category.title" to { LayoutInputCategory.entries.map { it.title } },
         "LayoutDisplaySettingsScreen.kt: KEY_EDITOR_TITLE" to { listOf(KEY_EDITOR_TITLE) },
         "LayoutDisplaySettingsScreen.kt: keyboardPanelTitle(com.kingzcheung.xime.keyboard.KeyboardPanelLaunch.Panel.RESIZE)" to
@@ -91,11 +102,9 @@ internal object SettingsSearchExempt {
     val dynamicReasons: Map<String, String> = mapOf(
         "LayoutInputSettingsScreen.kt: item.title" to "模糊音每一对一行（z 和 zh…），搜「模糊音」或「zh」定位到模糊音那一组",
         "AppUpdateSettings.kt: \"改下\${editionName(other)}\"" to "版本更新里换另一种安装包的按钮，名字跟着当前版本变；搜「检查更新」到那一组",
-        "AppUpdateSettings.kt: \"CyIME \${release.version} 可以更新\"" to "有新版本时才出现的提示",
+        "AppUpdateSettings.kt: \"DustOra \${release.version} 可以更新\"" to "有新版本时才出现的提示",
         "LanguageSettingsScreen.kt: \"导入方案的语言:\${schema.schemaId}\"" to "每个导入的方案一行，名字是用户自己的方案；搜「导入方案的语言」到语言与方案页",
-        "SpeechToTextSettingsScreen.kt: pluginNames[id] ?: id" to "每个装了的语音插件一行，名字来自插件",
         "ClipboardGroupSettingsScreen.kt: tab.label" to "用户自己建的剪贴板分组，名字是用户起的",
         "ExternalGlideSettings.kt: \"导入方案滑行 \$id\"" to "每个导入方案一行，名字来自方案",
-        "GlidePractice.kt: mode.switchTitle" to "入口已砍（精简改版）：滑行练习页保留，滑行贡献的三个模式标题（英文滑行/中文滑行/九键滑行）暂不进搜索",
     )
 }

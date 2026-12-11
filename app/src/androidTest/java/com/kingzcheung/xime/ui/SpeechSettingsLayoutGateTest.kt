@@ -33,38 +33,6 @@ class SpeechSettingsLayoutGateTest {
         Viewport(800, 500, 1f),
     )
 
-    @Test fun onlineSpeechPageFitsShortAndLargeTextViewports() = withUseLocal(false) {
-        val viewport = mutableStateOf(viewports.first())
-        rule.setContent {
-            val v = viewport.value
-            CompositionLocalProvider(LocalDensity provides Density(1f, v.font)) {
-                MaterialTheme {
-                    Box(Modifier.requiredSize(v.width.dp, v.height.dp).testTag("speech-settings-host")) {
-                        key(v) { SpeechToTextSettingsContent(onBack = {}) }
-                    }
-                }
-            }
-        }
-        for (v in viewports) {
-            rule.runOnIdle { viewport.value = v }
-            rule.assertGeometry("speech-settings-host", "在线语音设置 $v")
-            val title = rule.onNodeWithText("语音转文本")
-            if (fitsDevice(v)) title.assertIsDisplayed()
-            else assertInsideHost("speech-settings-host", title, "标题 $v")
-            val engine = rule.onNodeWithText("使用本地模型").performScrollTo()
-            if (fitsDevice(v)) engine.assertIsDisplayed()
-            else assertInsideHost("speech-settings-host", engine, "本地模型开关 $v")
-            val footerNode = rule.onNodeWithText("在线服务需要网络连接", substring = true)
-                .performScrollTo()
-            if (fitsDevice(v)) footerNode.assertIsDisplayed()
-            else assertInsideHost("speech-settings-host", footerNode, "在线说明 $v")
-            val footer = footerNode.fetchSemanticsNode().boundsInRoot
-            val host = rule.onNodeWithTag("speech-settings-host").fetchSemanticsNode().boundsInRoot
-            org.junit.Assert.assertTrue("在线语音页末项超出 $v: $footer / $host", footer.bottom <= host.bottom + 1f)
-            rule.assertGeometry("speech-settings-host", "在线语音说明末项 $v")
-        }
-    }
-
     @Test fun localSpeechPageCanReachLastModelOptionAtEverySize() = withUseLocal(true) {
         val viewport = mutableStateOf(viewports.first())
         rule.setContent {

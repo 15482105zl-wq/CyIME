@@ -97,7 +97,6 @@ internal fun AppUpdateSection() {
     val uriHandler = LocalUriHandler.current
     val state by AppUpdater.state.collectAsState()
     var autoCheck by remember { mutableStateOf(AppUpdater.isAutoCheckEnabled(context)) }
-    var notesPrompt by remember { mutableStateOf(ReleaseNotes.isPromptEnabled(context)) }
     val prompt = rememberAppUpdatePrompt()
     // 点「检查更新」查到新版本时直接弹出更新内容；自动检查查到的不弹，只在首页和这一行提示。
     var checkingByHand by remember { mutableStateOf(false) }
@@ -126,7 +125,7 @@ internal fun AppUpdateSection() {
                     is AppUpdateState.Available -> { prompt.notesFor = current.release }
                     is AppUpdateState.Downloading -> AppUpdater.cancelDownload()
                     is AppUpdateState.ReadyToInstall -> if (!AppUpdater.install(context, current.file)) {
-                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(context, "请允许 CyIME 安装应用，然后重新点击「检查更新」", Toast.LENGTH_LONG).show()
+                        com.kingzcheung.xime.ui.i18n.UiToast.makeText(context, "请允许 DustOra 安装应用，然后重新点击「检查更新」", Toast.LENGTH_LONG).show()
                     }
                     is AppUpdateState.Failed -> current.release?.let { prompt.startDownload(context, uriHandler, it) } ?: AppUpdater.check(context)
                     else -> AppUpdater.check(context)
@@ -163,21 +162,6 @@ internal fun AppUpdateSection() {
             onCheckedChange = { enabled ->
                 autoCheck = enabled
                 AppUpdater.setAutoCheckEnabled(context, enabled)
-            },
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 56.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-        SettingsToggleItem(
-            icon = Icons.TwoTone.NewReleases,
-            title = "更新后提示更新内容",
-            subtitle = "更新后在设置首页提示一次",
-            checked = notesPrompt,
-            onCheckedChange = { enabled ->
-                notesPrompt = enabled
-                ReleaseNotes.setPromptEnabled(context, enabled)
             },
         )
     }
@@ -251,7 +235,7 @@ private fun AppUpdateNotesDialog(release: AppRelease, onUpdate: () -> Unit, onLa
     val notes = release.notes
     AlertDialog(
         onDismissRequest = onLater,
-        title = { Text("CyIME ${release.version} 可以更新") },
+        title = { Text("DustOra ${release.version} 可以更新") },
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
@@ -306,7 +290,7 @@ internal fun AppUpdateHomeNotice(state: AppUpdateState, release: AppRelease, onS
     SettingsSection(title = "版本更新") {
         SettingsItem(
             icon = Icons.TwoTone.SystemUpdate,
-            title = "CyIME ${release.version} 可以更新",
+            title = "DustOra ${release.version} 可以更新",
             subtitle = subtitle,
             status = "新版本",
             statusTone = SettingsStatusTone.OK,
@@ -324,7 +308,7 @@ internal fun ReleaseNotesHomeNotice(onOpen: () -> Unit, onDismiss: () -> Unit) {
             Box(Modifier.weight(1f)) {
                 SettingsItem(
                     icon = Icons.TwoTone.NewReleases,
-                    title = "已更新到 CyIME ${BuildConfig.VERSION_NAME}",
+                    title = "已更新到 DustOra ${BuildConfig.VERSION_NAME}",
                     subtitle = "查看本次更新内容",
                     onClick = onOpen,
                     searchKey = "已更新提示",

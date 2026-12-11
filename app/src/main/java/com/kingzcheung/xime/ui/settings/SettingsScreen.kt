@@ -88,8 +88,8 @@ fun SettingsScreen(
         val current = navController.currentBackStackEntry
         if (target.target == SEARCH_TARGET_CUSTOM_LAYOUT) {
             context.startActivity(android.content.Intent(context, com.kingzcheung.xime.CustomLayoutActivity::class.java))
-        } else if (target.target == SEARCH_TARGET_KEY_EDITOR) {
-            openKeyEditor(context)
+        } else if (isKeyEditorTarget(target.target)) {
+            openKeyEditorTarget(context, target.target)
         } else if (!settingsPageMatches(current?.destination?.route, { current?.arguments?.getString(it) }, target.target)) {
             runCatching { navController.navigate(target.target) }
         }
@@ -331,7 +331,6 @@ fun SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onNavigateToPrivacy = { navController.navigate(SettingsRoutes.Privacy) },
                 onNavigateToLicenses = { navController.navigate(SettingsRoutes.Licenses) },
-                onNavigateToCredits = { navController.navigate(SettingsRoutes.Credits) },
                 onNavigateToReleaseNotes = { navController.navigate(SettingsRoutes.ReleaseNotes) },
                 onNavigateToLogViewer = { navController.navigate(SettingsRoutes.LogViewer) },
                 onNavigateToFeedback = { navController.navigate(SettingsRoutes.Feedback) }
@@ -363,9 +362,6 @@ fun SettingsScreen(
             LicensesContent(
                 onBack = { navController.popBackStack() }
             )
-        }
-        composable(SettingsRoutes.Credits) {
-            CreditsContent(onBack = { navController.popBackStack() })
         }
         composable(SettingsRoutes.ReleaseNotes) {
             ReleaseNotesContent(onBack = { navController.popBackStack() })

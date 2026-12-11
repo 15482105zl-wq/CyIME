@@ -33,5 +33,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ls -l apks/app/build/outputs/apk/debug/
-          cp apks/app/build/outputs/apk/debug/CyIME-1.16.9-debug-arm64-v8a.apk CyIME-1.16.9-arm64-v8a.apk
-          gh release upload "${{ inputs.tag }}" CyIME-1.16.9-arm64-v8a.apk --clobber
+          cp apks/app/build/outputs/apk/debug/DustOra-1.16.10-full-debug-arm64-v8a.apk DustOra-1.16.10-arm64-v8a.apk
+          gh release upload "${{ inputs.tag }}" DustOra-1.16.10-arm64-v8a.apk --repo 15482105zl-wq/DustOra --clobber

@@ -171,7 +171,6 @@ class SpeechRecognitionLanguageSessionTest {
             whenever(context.getSharedPreferences(any(), any())).thenReturn(prefs)
             whenever(prefs.getBoolean(any(), any())).thenAnswer { it.getArgument(1) }
             whenever(prefs.getBoolean(eq(SettingsPreferences.KEY_STT_USE_LOCAL), any())).thenAnswer { useLocal }
-            whenever(prefs.getString(eq(SettingsPreferences.KEY_STT_ONLINE_PLUGIN_ID), any())).thenAnswer { pluginId }
             whenever(prefs.getBoolean(eq(SettingsPreferences.KEY_STT_KEEP_ENGINE_ALIVE), any())).thenAnswer { keepAlive }
             // Residency is now read as idle minutes (0 = keep), defaulting from the old switch; an unstubbed getInt was 0 = always resident.
             whenever(prefs.getInt(any(), any())).thenAnswer { it.getArgument(1) }
@@ -771,22 +770,13 @@ class SpeechRecognitionLanguageSessionTest {
     }
 
     @Test fun localModeNeverFallsBackToOnlineAudioUploadWhenLocalBackendUnavailable() {
+        // 在线语音已移除：本地后端不可用时只能报错，绝不能把录音发往任何在线服务。
         val context = mock<Context>()
         val prefs = mock<SharedPreferences>()
-        val onlinePrefs = mock<SharedPreferences>()
         whenever(context.applicationContext).thenReturn(context)
-        whenever(context.getSharedPreferences(any(), any())).thenAnswer { inv ->
-            if (inv.getArgument<String>(0) == "online_speech_api") onlinePrefs else prefs
-        }
+        whenever(context.getSharedPreferences(any(), any())).thenReturn(prefs)
         whenever(prefs.getBoolean(any(), any())).thenAnswer { it.getArgument(1) }
         whenever(prefs.getBoolean(eq(SettingsPreferences.KEY_STT_USE_LOCAL), any())).thenReturn(true)
-        whenever(prefs.getBoolean(eq(SettingsPreferences.KEY_STT_ONLINE_CORRECTION), any())).thenReturn(true)
-        whenever(prefs.getString(eq(SettingsPreferences.KEY_STT_ONLINE_PLUGIN_ID), any())).thenReturn(OnlineSpeechApi.BUILTIN_ID)
-        // Configure OnlineSpeechApi credentials so an accidental fallback WOULD find a configured online ASR backend!
-        whenever(onlinePrefs.getBoolean(eq("plugin_migrated"), any())).thenReturn(true)
-        whenever(onlinePrefs.getString(eq("base_url"), any())).thenReturn("https://api.openai.com/v1")
-        whenever(onlinePrefs.getString(eq("api_key"), any())).thenReturn("sk-should-never-receive-audio")
-        whenever(onlinePrefs.getString(eq("model"), any())).thenReturn("whisper-1")
 
         val queue = LinkedBlockingQueue<Runnable>()
         val handler = mock<Handler>()

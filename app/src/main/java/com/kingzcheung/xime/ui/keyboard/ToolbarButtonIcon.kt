@@ -117,11 +117,10 @@ internal fun BlankSlotIcon(tint: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * 自家 AI 回复、AI 改写、翻译插件的按钮：用和内置按钮同一套 TwoTone 图标，
- * 不再显示插件 manifest 里的单字（应、改、译；用户 2026-11-11 嫌丑）。按按钮 id 认，别人的插件照旧。
+ * 自家 AI 改写、翻译插件的按钮：用和内置按钮同一套 TwoTone 图标，
+ * 不再显示插件 manifest 里的单字（改、译；用户 2026-11-11 嫌丑）。按按钮 id 认，别人的插件照旧。
  */
 internal fun ownPluginButtonIcon(buttonId: String): ImageVector? = when (buttonId) {
-    "com.kingzcheung.xime.plugin.ai_reply:open" -> Icons.TwoTone.Quickreply
     "com.kingzcheung.xime.plugin.ai_rewrite:open" -> Icons.TwoTone.AutoFixHigh
     "com.kingzcheung.xime.plugin.translate:open" -> Icons.TwoTone.Translate
     else -> null

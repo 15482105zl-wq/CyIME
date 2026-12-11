@@ -19,11 +19,9 @@ import java.util.concurrent.Executors
  * - 「打不出来」：打字时点菜单「打错了」，记下正在打的键和候选（不用开开关）。
  * - 「删了重打」「首选不对」：打开「自动记下打错的句子」（默认关）后自动记，规则见 [TypoCapture]。
  * - 都只存在这台手机上（files/typo_reports.jsonl，最多 [MAX_KEPT] 条、[KEEP_DAYS] 天），
- *   在「打错的句子」页看过、勾选、点上传才发出去；上传完就从手机上删掉。
+ *   在「打错的句子」页看过、勾选、点分享才发出去。上传已移除。
  * - 不记：无痕、密码框和不学习的输入框、剪贴板搜索、输入法自己的输入框、粘贴、语音、手写；
  *   像电话、卡号、验证码、邮箱、网址的句子（[TypoPrivacy]）。不记输入框前后文字、哪个应用、几点。
- * - 上传和贡献手写、贡献词库同一个接收端（魔搭），靠 `X-CyIME-Format` 区分；App 里不放任何密钥。
- *
  * 打字路径上只做内存里的配对；写盘在后台线程。
  */
 object TypoReports {
@@ -127,25 +125,13 @@ object TypoReports {
         return id
     }
 
-    fun uploadAvailable(): Boolean = ContribUpload.available()
-
     /** 要上传或分享的内容：一行一条 JSON。 */
     fun encode(context: Context, reports: List<TypoReport>, appVersion: String): String {
         val writer = writerId(context)
         return reports.take(MAX_UPLOAD).joinToString("\n", postfix = "\n") { it.toUploadJson(writer, appVersion) }
     }
 
-    /** 上传选中的几条，成功后从手机上删掉。在 IO 线程调用；接收端回 ok 才算成功，否则抛异常（页面提示改用分享）。 */
-    @WorkerThread
-    fun upload(context: Context, reports: List<TypoReport>, appVersion: String) {
-        check(consented(context)) { "还没同意" }
-        val body = ContribUpload.gzip(encode(context, reports, appVersion).toByteArray(Charsets.UTF_8))
-        check(body.size <= MAX_UPLOAD_BYTES) { "太多了，请分几次传" }
-        ContribUpload.post(body, "${TypoReport.FORMAT}/${TypoReport.VERSION}", writerId(context), appVersion)
-        remove(reports.map { it.id }.toSet())
-    }
-
-    /** 上传不了时分享成文件（发给作者或群里）；只留最新一份。 */
+    /** 分享成文件（发给作者或群里）；只留最新一份。 */
     fun writeShareFile(context: Context, reports: List<TypoReport>, appVersion: String): File {
         val dir = File(context.filesDir, "typo_report_share").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }

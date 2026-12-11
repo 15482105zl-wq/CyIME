@@ -47,6 +47,7 @@ internal fun ToolbarButton.flipGesture(context: Context, prefs: KeyboardInputPre
     }
     val edit = SettingsPreferences.getPrefsPublic(context).edit()
     gestureKeys(chinese, nine).forEach { edit.putBoolean(it, next) }
+    edit.remove(KeyboardInputPreferences.KEY_SLIDE_MODE_KEY)
     // 四选一（原五选一，12-08）：快捷菜单打开拂动时，同步切到对应的键盘滑动模式并关掉冲突滑动项。
     if (this == ToolbarButton.T9_FLICK && next && prefs.keySlideMode != null) {
         edit.putString(KeyboardInputPreferences.KEY_SLIDE_MODE_KEY, KeySlideMode.FLICK.name)

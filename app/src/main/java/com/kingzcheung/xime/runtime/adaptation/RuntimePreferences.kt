@@ -21,8 +21,7 @@ object RuntimePreferences {
             }
         }
         val correctionOrigin = if ((listOf("selected_model") + com.kingzcheung.xime.settings.InputLanguage.speech.map { "selected_model_${it.id}" }).any(asr::contains)) PreferenceOrigin.SAVED_UNATTRIBUTED else
-            origin(prefs, SettingsPreferences.KEY_STT_ENABLED, SettingsPreferences.KEY_STT_USE_LOCAL,
-                SettingsPreferences.KEY_STT_ONLINE_PLUGIN_ID)
+            origin(prefs, SettingsPreferences.KEY_STT_ENABLED, SettingsPreferences.KEY_STT_USE_LOCAL)
         return RuntimeRequests(
             animation = RuntimeRequest(if (KeyEffectPreferences.animationEnabled(prefs)) AnimationLevel.STANDARD
                 else AnimationLevel.OFF, origin(prefs, KeyEffectPreferences.ANIMATION, KeyEffectPreferences.GLOW)),

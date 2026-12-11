@@ -93,7 +93,7 @@ class ToolbarUiTest {
 
     @Test
     fun aFewToolbarButtonsSpreadAcrossTheBar() {
-        val buttons = listOf(ToolbarButton.CLIPBOARD, ToolbarButton.EDIT, ToolbarButton.SCHEMA)
+        val buttons = listOf(ToolbarButton.CLIPBOARD, ToolbarButton.TRANSLATE, ToolbarButton.SCHEMA)
         rule.setContent {
             MaterialTheme {
                 CandidateBar(
@@ -142,14 +142,14 @@ class ToolbarUiTest {
             MaterialTheme {
                 CandidateBar(
                     state = CandidateBarState.Idle,
-                    toolbarActions = listOf(ToolbarAction(ToolbarButtonItem.Builtin(ToolbarButton.EDIT)) {}),
+                    toolbarActions = listOf(ToolbarAction(ToolbarButtonItem.Builtin(ToolbarButton.SCHEMA)) {}),
                     visuals = CandidateBarVisuals(Color.White, Color.Black, Color.Gray),
                     callbacks = CandidateBarCallbacks(onCandidateSelect = {}),
                     modifier = Modifier.width(320.dp),
                 )
             }
         }
-        val button = rule.onNodeWithContentDescription(ToolbarButton.EDIT.label)
+        val button = rule.onNodeWithContentDescription(ToolbarButton.SCHEMA.label)
         fun edgeBrightness(): Float {
             val image = button.captureToImage().toPixelMap()
             return image[(image.width * 0.16f).toInt(), image.height / 2].red
@@ -354,7 +354,7 @@ class ToolbarUiTest {
     }
 
     @Test fun twoSecondToolbarHoldReordersWithoutOpeningTools() {
-        val buttons = listOf(ToolbarButton.CLIPBOARD, ToolbarButton.EDIT, ToolbarButton.SCHEMA)
+        val buttons = listOf(ToolbarButton.CLIPBOARD, ToolbarButton.SCHEMA, ToolbarButton.VOICE)
         val clicks = mutableListOf<String>()
         var saved = buttons.map { it.id }
         rule.setContent {

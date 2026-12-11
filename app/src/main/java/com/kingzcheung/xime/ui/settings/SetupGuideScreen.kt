@@ -561,7 +561,7 @@ private fun AnswerSection(facts: SetupFacts, answers: SetupAnswers, onAnswers: (
             }
         }
     }
-    if (answers.memorySaver) Text("占用情况见 设置 → 关于 → 存储空间。",
+    if (answers.memorySaver) Text("各功能占用多少内存，可在设置里按功能开关对照；已关的功能不再占内存。",
         style = GuideText.note(), color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

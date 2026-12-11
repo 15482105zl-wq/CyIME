@@ -153,10 +153,7 @@ object SettingsPreferences {
     private const val KEY_UNLEARN_REJECTED_COMMIT = "unlearn_rejected_commit"
     
     const val KEY_STT_ENABLED = "stt_enabled"
-    const val KEY_STT_ONLINE_PLUGIN_ID = "stt_online_plugin_id"
     const val KEY_STT_USE_LOCAL = "stt_use_local"
-    const val KEY_STT_ONLINE_CORRECTION = "stt_online_correction"
-    const val KEY_STT_ONLINE_CORRECTION_TIMEOUT_MS = "stt_online_correction_timeout_ms"
     const val KEY_STT_KEEP_ENGINE_ALIVE = "stt_keep_engine_alive"
     const val KEY_STT_REFINER_IDLE_MINUTES = "stt_refiner_idle_minutes"
     const val KEY_STT_ENGINE_IDLE_MINUTES = "stt_engine_idle_minutes"
@@ -212,7 +209,7 @@ object SettingsPreferences {
     }
 
     /**
-     * 这块屏幕上分体键盘是否真的分开：「分体键盘」开着，且不是手机竖屏（折叠屏展开除外）、屏幕够宽；
+     * 这块屏幕上分体键盘是否真的分开：「分体键盘」开着，且不是竖屏（折叠屏展开跨竖折痕除外）、屏幕够宽；
      * 不分时用完整键盘，存着的开关不改。规则见 SplitKeyboardGeometry.fitsScreen。
      */
     fun isSplitKeyboardShown(
@@ -370,13 +367,6 @@ object SettingsPreferences {
             com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(buttons).joinToString(","))
             // 新版里显式保存过的布局不再被豆包迁移覆盖。
             .putBoolean(KEY_DOUBAO_TOOLBAR_MIGRATED, true).apply()
-    }
-
-    /** 说完即发（豆包式）：语音识别结束后自动发送；默认关。开关在工具栏面板和语音设置里，行为见第 7 步。 */
-    private const val KEY_SPEAK_SEND = "voice_speak_send"
-    fun isSpeakSendEnabled(context: Context): Boolean = getPrefs(context).getBoolean(KEY_SPEAK_SEND, false)
-    fun setSpeakSendEnabled(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_SPEAK_SEND, enabled).apply()
     }
 
     /** 豆包式工具栏一次性迁移（2026-12-10 精简改版）：已保存过的工具栏/菜单按豆包顺序重排一次，之后用户自己调的不再动。 */
@@ -568,7 +558,6 @@ object SettingsPreferences {
      * 以前只删文件，重新装上时旧的「已启用」又回来了（11-03 平板查到 AI 改写、AI 翻译都是这样）。
      */
     fun forgetUninstalledPlugin(context: Context, pluginId: String, buttonIds: Collection<String>) {
-        if (getSttOnlinePluginId(context) == pluginId) setSttOnlinePluginId(context, "")
         if (getClipboardSyncPluginId(context) == pluginId) setClipboardSyncPluginId(context, "")
         val prefs = getPrefs(context)
         val editor = prefs.edit()
@@ -1383,22 +1372,9 @@ object SettingsPreferences {
         getPrefs(context).edit().putBoolean(KEY_STT_ENABLED, enabled).apply()
     }
 
-    fun getSttOnlinePluginId(context: Context): String {
-        return getPrefs(context).getString(KEY_STT_ONLINE_PLUGIN_ID, "") ?: ""
-    }
-
-    fun setSttOnlinePluginId(context: Context, pluginId: String) {
-        getPrefs(context).edit().putString(KEY_STT_ONLINE_PLUGIN_ID, pluginId).apply()
-    }
-
-    /** 语音转文本是否使用本地（离线）识别引擎。 */
-    /**
-     * 是否用本地模型识别。默认一律本地；只有在语音页选了在线语音插件并打开「优先使用在线语音」时才不是本地。
-     * 存的值为 false 但没选插件时仍算本地；选的插件被删或停用时由 SpeechRecognitionManager 退回本地模型。
-     */
+    /** 语音转文本是否使用本地（离线）识别引擎：在线语音已移除，一律本地。 */
     fun isSttUseLocal(context: Context): Boolean {
-        val stored = getPrefs(context).getBoolean(KEY_STT_USE_LOCAL, getSttOnlinePluginId(context).isBlank())
-        return stored || getSttOnlinePluginId(context).isBlank()
+        return getPrefs(context).getBoolean(KEY_STT_USE_LOCAL, true)
     }
 
     /** 1.15.7 及以前的「使用本地模型」开关已删掉：关过它的老用户升级后改回本地（只做一次）。 */
@@ -1412,34 +1388,10 @@ object SettingsPreferences {
         getPrefs(context).edit().putBoolean(KEY_STT_USE_LOCAL, useLocal).apply()
     }
 
-    /** 混合语音（#919）：本地识别定稿后是否调用在线模型做受限文本校正。默认关闭。 */
-    fun isSttOnlineCorrection(context: Context): Boolean =
-        getPrefs(context).getBoolean(KEY_STT_ONLINE_CORRECTION, false)
-
-    fun setSttOnlineCorrection(context: Context, enabled: Boolean) {
-        getPrefs(context).edit().putBoolean(KEY_STT_ONLINE_CORRECTION, enabled).apply()
-    }
-
-    /** 在线文本校正等待预算（毫秒）：默认 600ms，可选 200 / 600 / 1000ms。 */
-    fun getSttOnlineCorrectionTimeoutMs(context: Context): Int {
-        val raw = getPrefs(context).getInt(
-            KEY_STT_ONLINE_CORRECTION_TIMEOUT_MS,
-            com.kingzcheung.xime.speech.VoiceTextCorrectionApi.DEFAULT_TIMEOUT_MS,
-        )
-        return if (raw <= 0) com.kingzcheung.xime.speech.VoiceTextCorrectionApi.DEFAULT_TIMEOUT_MS
-        else com.kingzcheung.xime.speech.VoiceTextCorrectionApi.clampTimeoutMs(raw)
-    }
-
-    fun setSttOnlineCorrectionTimeoutMs(context: Context, timeoutMs: Int) {
-        val clamped = com.kingzcheung.xime.speech.VoiceTextCorrectionApi.clampTimeoutMs(timeoutMs)
-        getPrefs(context).edit().putInt(KEY_STT_ONLINE_CORRECTION_TIMEOUT_MS, clamped).apply()
-    }
-
     /**
      * 语音结束后是否保持识别引擎常驻（不随会话结束销毁）。
      * 开启后闲置一段时间再使用无需重新加载引擎，"开始聆听"响应快。
-     * 仅本地（离线）模式生效：模型本就常驻 :asr 进程，保留 wrapper 代价极小；
-     * 在线插件常驻需保持 WebSocket 长连接（耗电、占用服务端资源），不提供常驻。
+     * 模型本就常驻 :asr 进程，保留 wrapper 代价极小。
      */
     fun isSttKeepEngineAlive(context: Context): Boolean {
         return isSttUseLocal(context) && getSttEngineIdleMinutes(context) == 0

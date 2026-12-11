@@ -62,37 +62,14 @@ class PluginPageRenderTest {
         image.recycle()
     }
 
-    @Test fun aiReplyPageHasTestNetworkAndUninstallButNoSave() {
-        val plugin = XimeIndexSource.bundledPlugins(app).plugins.single { it.name == "AI 回复" }
-        rule.setContent { XimeTheme { PluginSettingsContent(pluginId = plugin.id, onBack = {}) } }
-        rule.onNodeWithText("版本", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("API 密钥").assertIsDisplayed()
-        shot("plugin-page-top.png")
-
-        val list = rule.onNode(hasScrollToIndexAction())
-        list.performScrollToNode(hasText("测试接口"))
-        rule.onNodeWithText("测试接口").performClick()
-        // 没填密钥：结果直接写在按钮下面，不跳页、不弹「成功」
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("结果：还没填 API 密钥").fetchSemanticsNodes().isNotEmpty() }
-        shot("plugin-page-test-result.png")
-
-        list.performScrollToNode(hasText("卸载"))
-        rule.onNodeWithText("联网").assertExists()
-        rule.onNodeWithText("仅连接指定的接口地址").assertExists()
-        rule.onNodeWithText("卸载").assertIsDisplayed()
-        rule.onAllNodesWithText("保存").assertCountEquals(0)
-        shot("plugin-page-bottom.png")
-    }
-
-    /** 插件管理一行只留图标、名字、说明、开关；点一行进那一页。设置、卸载、联网都在页里。 */
     @Test fun managementRowsOpenThePluginPage() {
         rule.setContent { XimeTheme { SettingsScreen(initialRoute = "plugins") } }
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("AI 回复").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("AI 改写").fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodesWithText("设置").assertCountEquals(0)
         rule.onAllNodesWithContentDescription("卸载").assertCountEquals(0)
         rule.onAllNodesWithText("提示: 安装插件后点击右上角刷新按钮生效").assertCountEquals(0)
         shot("plugin-management.png")
-        rule.onNodeWithText("AI 回复").performClick()
+        rule.onNodeWithText("AI 改写").performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithText("API 密钥").fetchSemanticsNodes().isNotEmpty() }
     }
 }

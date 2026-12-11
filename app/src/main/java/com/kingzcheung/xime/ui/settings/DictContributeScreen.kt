@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -54,8 +52,8 @@ import kotlinx.coroutines.withContext
 private const val TAG = "DictContribute"
 
 /**
- * 词库 › 贡献：列出 [DictContribution.load] 挑出的词，用户取消不想给的，再分享文件或上传。
- * 什么都不会自动发出去；第一次分享或上传前要先同意用途。
+ * 词库 › 贡献：列出 [DictContribution.load] 挑出的词，用户取消不想给的，再分享成文件。
+ * 什么都不会自动发出去；上传已移除。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,7 +66,6 @@ fun DictContributeScreen(onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(true) }
     var unchecked by remember { mutableStateOf(emptySet<DictContributionRules.Word>()) }
-    var consentFor by remember { mutableStateOf<(() -> Unit)?>(null) }
     var excluded by remember { mutableStateOf(DictContribution.excluded(app)) }
 
     LaunchedEffect(app) {
@@ -86,9 +83,6 @@ fun DictContributeScreen(onBack: () -> Unit) {
     val words = allWords.filter { DictContribution.excludedKey(it) !in excluded }
     val deletedCount = allWords.size - words.size
     val picked = words.filter { it !in unchecked }
-    fun withConsent(action: () -> Unit) {
-        if (DictContribution.consented(app)) action() else consentFor = action
-    }
     fun writePicked() = DictContribution.writeFile(app, picked, loaded?.schema.orEmpty(), BuildConfig.VERSION_NAME)
 
     Scaffold(
@@ -113,7 +107,7 @@ fun DictContributeScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(enabled = !busy && picked.isNotEmpty(), modifier = Modifier.weight(1f), onClick = {
-                    withConsent {
+                    run {
                         busy = true
                         scope.launch {
                             try {
@@ -135,26 +129,6 @@ fun DictContributeScreen(onBack: () -> Unit) {
                         }
                     }
                 }) { Text("分享") }
-                if (DictContribution.uploadAvailable()) OutlinedButton(enabled = !busy && picked.isNotEmpty(),
-                    modifier = Modifier.weight(1f), onClick = {
-                        withConsent {
-                            busy = true
-                            scope.launch {
-                                val message = try {
-                                    withContext(Dispatchers.IO) {
-                                        DictContribution.upload(app, writePicked(), BuildConfig.VERSION_NAME)
-                                    }
-                                    "已上传 ${picked.size} 个词"
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (e: Exception) {
-                                    FileLogger.e(TAG, "upload failed", e)
-                                    "上传失败：${e.message ?: "未知错误"}"
-                                } finally { busy = false }
-                                snackbarHostState.showSnackbar(com.kingzcheung.xime.ui.i18n.UiTexts.text(context, message))
-                            }
-                        }
-                    }) { Text("上传") }
             }
         }
     ) { innerPadding ->
@@ -202,19 +176,4 @@ fun DictContributeScreen(onBack: () -> Unit) {
         }
     }
 
-    consentFor?.let { pending ->
-        AlertDialog(
-            onDismissRequest = { consentFor = null },
-            title = { Text("词的用途") },
-            text = { Text(DictContribution.CONSENT_TEXT) },
-            confirmButton = {
-                TextButton(onClick = {
-                    DictContribution.setConsented(app)
-                    consentFor = null
-                    pending()
-                }) { Text("同意") }
-            },
-            dismissButton = { TextButton(onClick = { consentFor = null }) { Text("取消") } },
-        )
-    }
 }

@@ -195,7 +195,7 @@ object ChineseSchemas {
     fun displayName(id: String, original: String): String = CustomKeyboardLayouts.find(id)?.name ?: when (id) {
         "rime_ice" -> "中文26键"
         QwjrtkLayout.ID -> "QWJRTK（双拇指）"
-        Cyletix10Layout.ID -> "Cyletix10（实验）"
+        Cyletix10Layout.ID -> "DustOra10（实验）"
         "pinyin_simp" -> "旧版简体拼音"
         "t9_pinyin", "t9" -> "中文九键"
         "pinyin_14jian" -> "中文14键"

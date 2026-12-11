@@ -10,7 +10,6 @@ import android.os.Looper
 import android.util.Log
 
 import androidx.annotation.RequiresPermission
-import com.kingzcheung.xime.plugin.ExtensionManager
 import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.settings.InputLanguage
 import com.kingzcheung.xime.util.FileLogger
@@ -59,10 +58,9 @@ class SpeechRecognitionManager(
     @Volatile private var backend: AsrBackend? = null
     @Volatile private var backendConfiguration: String? = null
     private fun selectedBackendConfiguration(): String =
-        if (SettingsPreferences.isSttUseLocal(context)) "local:${AsrSupport.generation}"
-        else "online:${SettingsPreferences.getSttOnlinePluginId(context)}"
+        "local:${AsrSupport.generation}"
     @Volatile private var recordingThread: RecordingThread? = null
-    // 屏蔽外放音：开麦时压低或暂停别的应用的声音，关麦恢复（本地和在线语音都从这里的录音线程取音）
+    // 屏蔽外放音：开麦时压低或暂停别的应用的声音，关麦恢复（本地语音从这里的录音线程取音）
     private val audioFocus by lazy { VoiceAudioFocus(context) }
     @Volatile private var released = false
     @Volatile private var recognitionLanguage = InputLanguage.CHINESE
@@ -126,12 +124,9 @@ class SpeechRecognitionManager(
             FileLogger.w(TAG, "Recognition already running, ignoring start request")
             return
         }
-        if (language == InputLanguage.UNSPECIFIED ||
-            language != InputLanguage.CHINESE && !SettingsPreferences.isSttUseLocal(context) &&
-            !OnlineSpeechPlugin.supports(context, language) && backendFactory == null) {
+        if (language == InputLanguage.UNSPECIFIED) {
             releasePreStart()
-            errorCallback?.invoke(if (language == InputLanguage.UNSPECIFIED) "当前方案未标注语言，请在「已安装的方案」里给它选语言"
-                else "当前在线语音插件不支持${language.displayName}，请改用本机多语言模型", true)
+            errorCallback?.invoke("当前方案未标注语言，请在「已安装的方案」里给它选语言", true)
             setState(RecognitionState.ERROR)
             return
         }
@@ -466,39 +461,8 @@ class SpeechRecognitionManager(
 
     private fun createBackend(): AsrBackend? {
         backendFactory?.let { return it(context) }
-        // 用户开启"本地识别"时才使用离线后端，否则走在线插件
-        // 默认一律本地模型；只有选了「优先使用在线接口」（测试通过才有这个选项）才先走在线，失败时这段改用本地。
-        val useLocal = SettingsPreferences.isSttUseLocal(context)
-        return if (useLocal) {
-            // 严格音频隐私边界：本地识别与「本地识别 + 在线文本校正」在本地引擎不可用时绝不静默回退上传音频。
-            AsrBackendFactory.create(context)
-        } else {
-            // 优先在线：内置在线语音或选中的语音插件。整段上传失败时，这段录音改用本地模型并提示。
-            createOnlineAsrBackend() ?: AsrBackendFactory.create(context)
-        }
-    }
-
-    private fun createOnlineAsrBackend(): AsrBackend? {
-        // 1.15.40～1.15.50 装过「在线语音」插件的人：设置搬回内置（只搬一次）。
-        OnlineSpeechApi.migrateFromPlugin(context)
-        if (OnlineSpeechApi.isSelected(context) && OnlineSpeechApi.isConfigured(context)) {
-            return OnlineApiAsrBackend(context, localFallback = { AsrBackendFactory.create(context) },
-                onNotice = { message -> mainHandler.post { noticeCallback?.invoke(message) } })
-        }
-        val enabledPlugins = ExtensionManager.getEnabledAsrPlugins(context)
-        if (enabledPlugins.isEmpty()) return null
-
-        val selectedId = SettingsPreferences.getSttOnlinePluginId(context)
-        val selected = enabledPlugins.firstOrNull { it.first == selectedId }
-            ?: enabledPlugins.firstOrNull()
-        val (_, plugin) = selected ?: return null
-
-        val backend = plugin.createBackend(context.applicationContext)
-        val pluginName = ExtensionManager.getAllInstalledPlugins()
-            .firstOrNull { it.id == selected?.first }?.name ?: selected?.first ?: "语音识别"
-        return PluginAsrBackendAdapter(pluginName, backend, plugin.getCapabilities(),
-            localFallback = { AsrBackendFactory.create(context) },
-            onNotice = { message -> mainHandler.post { noticeCallback?.invoke(message) } })
+        // 只走本地模型：在线语音与在线语音插件已删（正式版）。
+        return AsrBackendFactory.create(context)
     }
 
     /** 录音实际走的麦和格式（不含声音）：来源、采样率、声道、路由到的输入设备、正在用的麦克风位置。 */
@@ -751,7 +715,7 @@ class SpeechRecognitionManager(
                     bluetoothRouted = headset != null
                     createAudioRecord(preferred = headset)
                 }
-                    ?: if (stopRequested) return else error("麦克风打不开：请检查 CyIME 的录音权限，或关掉正在用麦克风的应用")
+                    ?: if (stopRequested) return else error("麦克风打不开：请检查 DustOra 的录音权限，或关掉正在用麦克风的应用")
                 if (stopRequested) return
                 // 麦克风启动失败不能悄无声息地结束：报给用户（键盘上会显示）。
                 val started = microphone.start {

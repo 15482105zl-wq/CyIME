@@ -12,5 +12,5 @@ internal object Cyletix10Layout {
     // and punctuation gestures, so the seven letters retain usable key widths.
     val rows = listOf("qwdrf;jkyp", "asetghliou", "zxcvbnm").map { it.map(Char::toString) }
     val referenceRows = listOf("qwertyuiop", "asdfghjkl;", "zxcvbnm")
-    val preset = CustomKeyboardLayout(ID, "Cyletix10（实验）", rows)
+    val preset = CustomKeyboardLayout(ID, "DustOra10（实验）", rows)
 }

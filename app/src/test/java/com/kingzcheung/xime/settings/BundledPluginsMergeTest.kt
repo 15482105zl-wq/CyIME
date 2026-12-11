@@ -11,15 +11,15 @@ class BundledPluginsMergeTest {
     )
 
     private val bundled = PluginsDirectIndex(plugins = listOf(
-        plugin("ai_reply", "0.7.0", "0.6.0"), plugin("translate", "0.2.0", "0.1.0"), plugin("caption", "0.1.0"),
+        plugin("contacts", "0.2.0"), plugin("translate", "0.2.0", "0.1.0"), plugin("caption", "0.1.0"),
     ))
 
     @Test fun `线上缺的随包插件补在后面`() {
-        val remote = PluginsDirectIndex(plugins = listOf(plugin("ai_reply", "0.7.0")))
+        val remote = PluginsDirectIndex(plugins = listOf(plugin("contacts", "0.2.0")))
         val merged = XimeIndexSource.withBundledPlugins(remote, bundled)
-        assertEquals(listOf("ai_reply", "translate", "caption"), merged.plugins.map { it.name })
+        assertEquals(listOf("contacts", "translate", "caption"), merged.plugins.map { it.name })
         // 线上已有且不比随包旧：用线上那条。
-        assertEquals(listOf("0.7.0"), merged.plugins[0].versions.map { it.version })
+        assertEquals(listOf("0.2.0"), merged.plugins[0].versions.map { it.version })
     }
 
     @Test fun `随包版本更新时用随包那条，线上独有的旧版本留着`() {

@@ -1,15 +1,15 @@
-<h1 align="center">CyIME</h1>
+<h1 align="center">DustOra</h1>
 
 <p align="center">
   <a href="README.en.md">English</a> · <a href="README.md">简体中文</a>
 </p>
 
-**CyIME** 是 Cyletix 開發的 Android 輸入法，基於 [Rime](https://rime.im/) 引擎。中文拼音、雙拼、五筆、筆畫、倉頡、注音，日語、英文、西班牙語，手寫、語音、拍照識字都在本機完成，另有給聽障人士用的實時字幕。
+**DustOra** 是基於 Cyletix 的 [CyIME](https://github.com/Cyletix/CyIME) 修改的 Android 輸入法，基於 [Rime](https://rime.im/) 引擎。中文拼音、雙拼、五筆、筆畫、倉頡、注音，日語、英文、西班牙語，手寫、語音、拍照識字都在本機完成，另有給聽障人士用的實時字幕。
 
 ## 亮點
 
 - **不聯網也能全部用**：詞庫、手寫、語音識別、拍照識字、實時字幕都在手機上運行，完整版裝上就能離線用。
-- **自己訓練的九鍵模型**：九鍵用 CyIME 自己訓練的詞組模型，長句一口氣打完，逐鍵選詞。
+- **自己訓練的九鍵模型**：九鍵用 DustOra 自己訓練的詞組模型，長句一口氣打完，逐鍵選詞。
 - **一個鍵盤，多種打法**：全拼 26 鍵、九鍵、14 鍵；六種內置雙拼，還能自建方案；五筆、筆畫、倉頡、注音；日語、英文、西班牙語。
 - **手寫一次寫好幾個字**：中文、英文、日語連寫，數學公式直接識別成 LaTeX，支持 S Pen。
 - **給聽障人士的實時字幕**：把周圍的話轉成字幕，自動區分說話人，通話時也能用，有人叫你名字時振動。
@@ -19,15 +19,15 @@
 
 要求 Android 9.0（API 28）及以上，安裝包只有 ARM64。
 
-1. 在 [Releases](https://github.com/Cyletix/CyIME/releases) 或[魔搭](https://www.modelscope.cn/models/Cyletix/cyime-model/files)（中國大陸，`app/<版本>/` 資料夾）下載安裝包，兩個包源碼相同，只差帶不帶離線模型：
-   - **輕量版** `CyIME-<版本>-arm64-v8a.apk`：不帶語音、手寫、聯想模型，需要時在「擴展 › 模型」下載。
-   - **完整版** `CyIME-<版本>-full-arm64-v8a.apk`：內置 SenseVoice 語音、手寫、聲紋、聯想模型和九鍵詞組模型，裝上就能離線用。邊說邊出字的 Paraformer 不內置，需要時在應用裡下載。
-2. 安裝後在系統設置裡啟用 **CyIME**，並把它設為當前輸入法。
-3. 以後在「設置 › 關於 › 檢查更新」更新，會下載和現在同一種（輕量／完整）的安裝包交給系統安裝，中國大陸先從魔搭下載。
+1. 在 [Releases](https://github.com/15482105zl-wq/DustOra/releases) 下載安裝包，兩個包源碼相同，只差帶不帶離線模型：
+   - **輕量版** `DustOra-<版本>-arm64-v8a.apk`：不帶語音、手寫、聯想模型，需要時在「擴展 › 模型」下載。
+   - **完整版** `DustOra-<版本>-full-arm64-v8a.apk`：內置 SenseVoice 語音、手寫、聲紋、聯想模型和九鍵詞組模型，裝上就能離線用。邊說邊出字的 Paraformer 不內置，需要時在應用裡下載。
+2. 安裝後在系統設置裡啟用 **DustOra**，並把它設為當前輸入法。
+3. 以後在「設置 › 關於 › 檢查更新」更新，會從本倉庫的 Releases 下載和現在同一種（輕量／完整）的安裝包交給系統安裝。
 
 > 帶谷歌服務的手機（三星、海外版機型等）從 2027 年起安裝未在谷歌登記的應用要先開一次「高級安裝」，國行手機和 adb 安裝不受影響，見 [谷歌開發者驗證與安裝](docs/android-developer-verification.md)。
 
-> 從舊版 `com.kingzcheung.xime` 遷移：安裝身份已獨立為 `com.cyletix.cyime`，系統當作新應用，可以並存，舊版數據不會自動繼承。
+> 從舊版遷移：DustOra 的安裝身份是 `com.dustan.dustora`，系統當作新應用，可以和舊版 `com.kingzcheung.xime`、CyIME `com.cyletix.cyime` 並存，舊版數據不會自動繼承。
 
 ## 功能
 
@@ -53,7 +53,7 @@
 **手寫、語音、識字**
 
 - 手寫：中文、英文、日語（假名和漢字）、數學公式（識別成 LaTeX）；中文、英文、日語一次可以寫好幾個字，支持 S Pen。
-- 語音：本地離線識別，新裝默認 SenseVoice（帶標點、整句定稿）；下載 Paraformer 後邊說邊出字；另可下載 Zipformer、X-ASR、日語模型。長按空格按住說話。也可以填自己的在線識別接口，測試通過才會用。
+- 語音：本地離線識別，新裝默認 SenseVoice（帶標點、整句定稿）；下載 Paraformer 後邊說邊出字；另可下載 Zipformer、X-ASR、日語模型。長按空格按住說話。
 - 拍照識字：在剪貼板裡拍照或選圖，離線識別出文字。
 
 **字幕**
@@ -64,7 +64,7 @@
 **鍵盤與外觀**
 
 - 固定、懸浮、分體三种放法；懸浮鍵盤可以拖動、縮放、旋轉；平板固定鍵盤可以從頂邊把手拉成懸浮。
-- 字母排列：QWERTY、Colemak、QWJRTK、Cyletix10、Typewise 風格蜂窩六邊形，也可以自己排。
+- 字母排列：QWERTY、Colemak、QWJRTK、DustOra10、Typewise 風格蜂窩六邊形，也可以自己排。
 - 多套配色主題、玻璃效果、自己的圖片做背景，按鍵形狀可選圓角、方形、直角。
 - 工具欄和菜單可以拖動排列；按鍵音、振動、滑動手勢可調。
 - 實體鍵盤：浮動候選欄、快捷鍵切換語言。
@@ -72,20 +72,20 @@
 **剪貼板與同步**
 
 - 剪貼板歷史、固定、搜索、自定義分組，導出 TXT／Markdown／JSON；短信驗證碼在候選欄提示。
-- 和 Windows 版 CyIME（還沒公開）掃碼配對後，兩邊剪貼板互相同步。
+- 和電腦端 DustOra（還沒公開）掃碼配對後，兩邊剪貼板互相同步。
 - Android 換機可用手機 ZIP。與其他平台交換資料時，在「備份與恢復」選擇[跨端 JSON](docs/portable-backup.schema.json)，分別合併輸入偏好、外觀和個人資料。匯出詞庫、短語、聯想和選詞記錄前需開啟「包含詞庫和學習記錄」。
 - 跨端 JSON 也能透過 WebDAV 手動上傳和合併。檔案未加密，不含帳號、剪貼簿和本機配置。匯入新增的拼音詞庫後，到詞庫管理套用變更。
 
 **設置**
 
 - 設置搜索（認同義詞、錯別字、繁體字）、按設備推薦配置、性能檔位。
-- 擴展頁：下載輸入方案和模型；導入 Lua 插件（`.xipk`），倉庫 `plugins/` 裡有顏文字、在線語音識別、WebDAV 備份等示例。
+- 擴展頁：下載輸入方案和模型；AI 改寫、翻譯、實時字幕、通訊錄等插件已隨安裝包預裝，也可以從插件市場安裝，或導入 Lua 插件（`.xipk`）。
 
 ## 構建
 
 ```bash
 # 克隆項目（含子模塊）
-git clone --recursive https://github.com/Cyletix/CyIME.git
+git clone --recursive https://github.com/15482105zl-wq/DustOra.git
 
 # 已克隆過則初始化子模塊
 git submodule update --init --recursive
@@ -100,16 +100,16 @@ git submodule update --init --recursive
 
 需要 JDK 17 和 NDK `29.0.14206865`。構建時會聯網下載霧凇拼音、日語詞庫、筆畫、倉頡碼錶和 sherpa-onnx 運行庫，按記錄的 SHA-256 校驗後打進安裝包。日常出包用倉庫根目錄的 `packager.cmd`（雙擊打開圖形界面，帶參數是命令行），預設見 `scripts/packager/config.json`；版本規則見 [打包與版本規則](docs/packaging.md)。
 
-離線包 `assembleOffline` 在發佈包基礎上經 `app/src/offline/AndroidManifest.xml` 移除 `INTERNET` 權限，安裝後由系統禁止一切聯網：模型/詞庫下載、擴展商店、檢查更新、在線語音、樣本貢獻、剪貼板同步均不可用，請配合完整版離線模型內置包使用，適合高敏感環境。
+離線包 `assembleOffline` 在發佈包基礎上經 `app/src/offline/AndroidManifest.xml` 移除 `INTERNET` 權限，安裝後由系統禁止一切聯網：模型/詞庫下載、擴展商店、檢查更新、剪貼板同步均不可用，請配合完整版離線模型內置包使用，適合高敏感環境。
 
 技術棧：Kotlin · Jetpack Compose · Material 3 · librime（JNI / C++）· ONNX Runtime · sherpa-onnx · OpenCV
 
-源碼包名 `com.kingzcheung.xime`、插件標識、`xime.yaml` / `xime.custom.yaml` 和擴展商店協議沿用早期命名，安裝身份是 `com.cyletix.cyime`。取捨見 [命名與身份記錄](docs/cyime-identity.md)。
+源碼包名 `com.kingzcheung.xime`、插件標識、`xime.yaml` / `xime.custom.yaml` 和擴展商店協議沿用早期命名，安裝身份是 `com.dustan.dustora`。取捨見 [命名與身份記錄](docs/cyime-identity.md)。
 
 ## 相關項目
 
-- 作者自己的前作：[Cyletix-Keyboard](https://github.com/Cyletix/Cyletix-Keyboard)（2024 年的鍵盤佈局研究，Cyletix10 佈局出自這裡）、ASRInput（電腦上的語音字幕，字幕逐字出現的節奏沿用它）。
-- 社區 Linux 版：[tuxKOH/CyIME 的 linux-desktop-preview 分支](https://github.com/tuxKOH/CyIME/tree/feat/linux-desktop-preview)（IBus 拼音 + 電腦剪貼簿，tuxKOH 維護）。歡迎 Linux 版本的魔改，但由於本人精力有限，暫時不會維護 Linux 版本。
+- 上游作者的前作：[Cyletix-Keyboard](https://github.com/Cyletix/Cyletix-Keyboard)（2024 年的鍵盤佈局研究，DustOra10 佈局出自這裡）、ASRInput（電腦上的語音字幕，字幕逐字出現的節奏沿用它）。
+- 社區 Linux 版：[tuxKOH/CyIME 的 linux-desktop-preview 分支](https://github.com/tuxKOH/CyIME/tree/feat/linux-desktop-preview)（IBus 拼音 + 電腦剪貼簿，tuxKOH 維護）。歡迎 Linux 版本的魔改，上游暫時不會維護 Linux 版本。
 
 ## 貢獻
 
@@ -117,7 +117,7 @@ git submodule update --init --recursive
 
 ## 鳴謝
 
-CyIME 用到了下面這些項目、數據和模型，感謝作者們的工作。安裝包裡的許可證全文和版權聲明見 `app/src/main/assets/NOTICE.txt`、`app/src/main/assets/licenses/` 和各方案目錄下的 NOTICE 文件；應用裡在「設置 › 關於 › 鳴謝」和「開源許可證」。
+DustOra 用到了下面這些項目、數據和模型，感謝作者們的工作。安裝包裡的許可證全文和版權聲明見 `app/src/main/assets/NOTICE.txt`、`app/src/main/assets/licenses/` 和各方案目錄下的 NOTICE 文件；應用裡在「設置 › 關於 › 開源許可證」。
 
 ### 輸入引擎
 
@@ -150,7 +150,7 @@ CyIME 用到了下面這些項目、數據和模型，感謝作者們的工作�
 | [FrequencyWords](https://github.com/hermitdave/FrequencyWords) | Hermit Dave | 西班牙語補全詞表 | 代碼 MIT；詞表 CC BY-SA 4.0 |
 | [ChaiPUA 字體](https://github.com/tansongchen/input) | 譚淞宸（tansongchen） | 顯示五筆字根等擴展區字符 | 字體內未標明 |
 
-### 語料（訓練 CyIME 自己的模型）
+### 語料（訓練 DustOra 自己的模型）
 
 | 語料 | 作者 | 用在哪裡 | 許可證 |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ CyIME 用到了下面這些項目、數據和模型，感謝作者們的工作�
 
 ### 設計參考
 
-CyIME 的交互、外觀和鍵位參考過下面這些產品和方案：
+DustOra 的交互、外觀和鍵位參考過下面這些產品和方案：
 
 - [三星鍵盤](https://www.samsung.com/)：鍵盤整體的交互和外觀。
 - [Gboard](https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin)：鍵盤交互和外觀，比如大屏工具欄樣式。
@@ -199,4 +199,4 @@ CyIME 的交互、外觀和鍵位參考過下面這些產品和方案：
 
 ## 許可證
 
-[GPLv3](LICENSE)。CyIME 自 2026-09-21 起基於 [Xime](https://github.com/ximeiorg/Xime)（GPL-3.0）獨立開發，源文件中原有的版權聲明照常保留。第三方組件、數據和模型按各自的許可證分發，見上面的鳴謝和 `app/src/main/assets/NOTICE.txt`。注意智能聯想 base 模型（CC BY-NC-SA 4.0）和公式手寫模型（訓練數據 MathWriting 為 CC BY-NC-SA 4.0）不能用於商業用途。
+[GPLv3](LICENSE)。DustOra 基於 [CyIME](https://github.com/Cyletix/CyIME) 修改；CyIME 自 2026-09-21 起基於 [Xime](https://github.com/ximeiorg/Xime)（GPL-3.0）獨立開發，源文件中原有的版權聲明照常保留。第三方組件、數據和模型按各自的許可證分發，見上面的鳴謝和 `app/src/main/assets/NOTICE.txt`。注意智能聯想 base 模型（CC BY-NC-SA 4.0）和公式手寫模型（訓練數據 MathWriting 為 CC BY-NC-SA 4.0）不能用於商業用途。

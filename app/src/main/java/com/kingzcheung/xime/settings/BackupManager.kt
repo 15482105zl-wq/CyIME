@@ -64,7 +64,7 @@ object BackupManager {
     /** 描述本机部署/安装状态或指向未备份插件的键：导出不写，导入不覆盖（另含 `device_` 前缀的本机硬件判定）。 */
     internal val DEVICE_STATE_KEYS = setOf(
         "deployment_done", "builtin_schemas_merged", "deployment_hash", "rime_assets_version",
-        "setup_completed", "installed_market_ids", "stt_online_plugin_id",
+        "setup_completed", "installed_market_ids",
         "clipboard_sync_enabled", "clipboard_sync_plugin_id", "backup_plugin_id"
     )
 
@@ -257,7 +257,7 @@ object BackupManager {
     /** 从别处（WebDAV）下载的备份包：太大或不是 CyIME 备份时拒绝，和 [readBackup] 同一条规矩。 */
     fun checkDownloadedBackup(bytes: ByteArray): ByteArray {
         require(bytes.size <= MAX_ARCHIVE_BYTES) { "备份文件过大" }
-        require(isCyimeBackup(bytes)) { "此文件不是有效的 CyIME 备份" }
+        require(isCyimeBackup(bytes)) { "此文件不是有效的 DustOra 备份" }
         return bytes
     }
 
@@ -276,7 +276,7 @@ object BackupManager {
             }
             buffer.toByteArray()
         } ?: error("无法读取所选文件")
-        require(isCyimeBackup(bytes)) { "所选文件不是 CyIME 备份" }
+        require(isCyimeBackup(bytes)) { "所选文件不是 DustOra 备份" }
         bytes
     }
 

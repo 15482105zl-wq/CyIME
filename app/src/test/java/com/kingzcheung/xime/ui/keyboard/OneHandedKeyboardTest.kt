@@ -5,10 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingzcheung.xime.keyboard.QuickActionLayout
 import com.kingzcheung.xime.keyboard.ToolbarButton
-import com.kingzcheung.xime.keyboard.ToolbarButtonItem
 import com.kingzcheung.xime.settings.SettingsPreferences
-import com.kingzcheung.xime.ui.settings.SettingsRoutes
-import com.kingzcheung.xime.ui.settings.menuSettingsEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -109,9 +106,8 @@ class OneHandedKeyboardTest {
         assertEquals(OneHandedSide.RIGHT, rightSide)
     }
 
-    @Test fun toolbarButtonAndMenuMigrationWorkOnce() {
-        assertTrue(ToolbarButton.ONE_HANDED in ToolbarButton.TOGGLES)
-        assertTrue(ToolbarButton.ONE_HANDED in ToolbarButton.CUSTOMIZABLE)
+    @Test fun manualOneHandedToolbarButtonIsRemovedAndStrippedFromSavedMenus() {
+        assertNull(ToolbarButton.fromId("one_handed"))
         val defaultMenu = QuickActionLayout.defaultMenu(emptyList())
         assertEquals(defaultMenu.indexOf(ToolbarButton.FLOAT.id) + 1, defaultMenu.indexOf(ToolbarButton.ONE_HANDED.id))
         assertEquals(SettingsRoutes.KeyboardResize, menuSettingsEntry(ToolbarButtonItem.Builtin(ToolbarButton.ONE_HANDED))?.target)
@@ -128,5 +124,20 @@ class OneHandedKeyboardTest {
         // 迁移后用户再改，第二次读不再重排。
         SettingsPreferences.setQuickActions(app, QuickActionLayout(listOf("voice"), listOf("settings", "sound", "arrange")))
         assertEquals(listOf("settings", "sound", "arrange"), SettingsPreferences.getMenuButtons(app))
+    }
+
+    @Test fun fixedMoveSnapsNarrowKeyboardToLeftAndRightEdges() {
+        val bounds = ResizeRect(0f, 0f, 412f, 600f)
+        val initial = ResizeRect(41f, 200f, 371f, 490f)
+
+        val moveLeft = FixedKeyboardMoveGesture(initial, bounds, 12f)
+        val leftSnapped = moveLeft.move(-32f)
+        assertEquals(0f, leftSnapped.left, 0.001f)
+        assertEquals(330f, leftSnapped.right, 0.001f)
+
+        val moveRight = FixedKeyboardMoveGesture(initial, bounds, 12f)
+        val rightSnapped = moveRight.move(32f)
+        assertEquals(412f, rightSnapped.right, 0.001f)
+        assertEquals(82f, rightSnapped.left, 0.001f)
     }
 }

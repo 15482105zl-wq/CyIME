@@ -10,7 +10,7 @@ class ToolbarButtonItemTest {
 
     private val pluginItems = listOf(
         ToolbarButtonItem.Plugin(
-            id = "com.test.ai_reply",
+            id = "com.test.plugin_a",
             label = "AI 回复",
             icon = PluginIcon(text = "AI"),
             pluginId = "com.test",
@@ -34,7 +34,7 @@ class ToolbarButtonItemTest {
 
     @Test
     fun `插件 id 命中插件按钮`() {
-        val item = resolveToolbarButtonItem("com.test.ai_reply", pluginItems)
+        val item = resolveToolbarButtonItem("com.test.plugin_a", pluginItems)
         assertNotNull(item)
         val plugin = item as ToolbarButtonItem.Plugin
         assertEquals("com.test", plugin.pluginId)
@@ -67,8 +67,8 @@ class ToolbarButtonItemTest {
         assertEquals(ToolbarButton.EMOJI, (item as ToolbarButtonItem.Builtin).button)
     }
     @Test fun legacyPinnedShortcutMergesWithoutDroppingPlugins() {
-        assertEquals(listOf("voice", "clipboard", "com.test.ai_reply"),
-            ToolbarButton.normalizeIds(listOf("voice", "quick_phrase", "copy", "clipboard", "com.test.ai_reply")))
+        assertEquals(listOf("voice", "clipboard", "com.test.plugin_a"),
+            ToolbarButton.normalizeIds(listOf("voice", "quick_phrase", "copy", "clipboard", "com.test.plugin_a")))
     }
 
     /** 全选、复制、粘贴、段首、段尾已随编辑面板砍掉：直接丢弃，不再合成一个“编辑”。 */

@@ -1,4 +1,4 @@
-# CyIME 界面英文表：中文原文<TAB>英文。中文原文就是源码里的字面量（转义 \n \t \\，模板写成 {0} {1}…）。
+# DustOra 界面英文表：中文原文<TAB>英文。中文原文就是源码里的字面量（转义 \n \t \\，模板写成 {0} {1}…）。
 # 英文界面时设置等页面的 Text 按这张表显示英文，查不到的照原样显示中文。机制见 app/src/main/java/com/kingzcheung/xime/ui/i18n/UiTranslations.kt。
 # 英文写成 = 的是有意留中文的（示例候选词、成语、文件格式、给对面人看的快捷回复等）。
 # 新加的设置文字：python tools/i18n/extract_ui_strings.py --missing 列出还没翻的，补在这里。
@@ -95,8 +95,8 @@ color_schemes:\n  {0}:\n    name: "自定义背景 {1}"\n    keyboard_background
 图片	Images
 内容不能为空	Content can't be empty
 这条记录已不存在，修改内容仍保留在表单中	This record no longer exists; your edits are kept in the form
-CyIME剪贴板-{0}.{1}	=
-\# CyIME 剪贴板（{0} 导出，{1} 条）\n	=
+DustOra剪贴板-{0}.{1}	=
+\# DustOra 剪贴板（{0} 导出，{1} 条）\n	=
 固定内容	=
 历史记录	=
 （分组 {0}）	=
@@ -112,7 +112,7 @@ CyIME剪贴板-{0}.{1}	=
 ，{0} 条已经有了，没再加	, {0} already existed and were skipped
 ，还有 {0} 条剪贴板放不下，没有导入	, {0} didn't fit in the clipboard and weren't imported
 ，按数量上限和保留时间删掉了较早的 {0} 条	, the oldest {0} were removed by the count limit and retention time
-\# CyIME 剪贴板	=
+\# DustOra 剪贴板	=
 \## 固定内容	=
 \## 历史记录	=
 无痕模式开着：复制的内容不记进键盘剪贴板，粘贴照常能用。在键盘菜单点「无痕」可以关掉	Incognito mode is on: copied content isn't saved to the keyboard clipboard, but pasting still works. Tap “Incognito” in the keyboard menu to turn it off
@@ -127,24 +127,24 @@ CyIME剪贴板-{0}.{1}	=
 螢幕截圖	=
 螢幕擷取畫面	=
 手机与电脑剪贴板同步失败，之后会逐渐拉长间隔自动重试。	Phone–computer clipboard sync failed. It will retry automatically at increasing intervals.
-CyIME 设备	CyIME device
+DustOra 设备	DustOra device
 已开启，同一 Wi-Fi 的其他设备可连接本机	On. Other devices on the same Wi-Fi can connect to this phone
 无法开启本机连接，请稍后重试	Can't start the local connection. Please try again later
 未连接 Wi-Fi，无法显示二维码	Not on Wi-Fi, so the QR code can't be shown
 保存失败	Save failed
 已连接 {0}	Connected to {0}
-没有连上支持隔空输入的电脑（电脑端 CyIME 需开着手机互联并更新到新版）	No computer that supports remote typing is connected (CyIME on the computer needs phone link on and the latest version)
+没有连上支持隔空输入的电脑（电脑端 DustOra 需开着手机互联并更新到新版）	No computer that supports remote typing is connected (DustOra on the computer needs phone link on and the latest version)
 {0} 已撤销配对，请重新连接	{0} revoked the pairing. Please reconnect
 {0} 关了「接收手机内容」或暂停了这台手机	{0} turned off “Receive from phone” or paused this phone
-{0} 上的 CyIME 版本太旧，不支持隔空输入	CyIME on {0} is too old for remote typing
+{0} 上的 DustOra 版本太旧，不支持隔空输入	DustOra on {0} is too old for remote typing
 这段太长，最多 64 KiB	This text is too long (max 64 KiB)
-两端版本不匹配，请更新 CyIME	Versions don't match. Please update CyIME
+两端版本不匹配，请更新 DustOra	Versions don't match. Please update DustOra
 {0} 暂时无法输入（{1}）	{0} can't type right now ({1})
 连不上 {0}	Can't reach {0}
 连不上电脑	Can't reach the computer
 已配对 {0}，同网自动重连	Paired with {0}; reconnects automatically on the same network
 配对凭据无法读取，请重新配对；原记录已保留	Can't read the pairing credentials. Please pair again; the old record is kept
-发现电脑但无法解析地址，请更新电脑端或使用扫码连接	Found a computer but couldn't resolve its address. Update CyIME on the computer or connect by QR code
+发现电脑但无法解析地址，请更新电脑端或使用扫码连接	Found a computer but couldn't resolve its address. Update DustOra on the computer or connect by QR code
 正在连接 {0}…	Connecting to {0}…
 附近设备发现失败（{0}），正在重试；也可以扫码连接	Nearby device discovery failed ({0}). Retrying; you can also connect by QR code
 无法开始发现，正在重试；请检查局域网连接	Can't start discovery. Retrying; please check your local network
@@ -155,7 +155,7 @@ CyIME 设备	CyIME device
 {0} 暂未连通 · {1}	{0} not reachable yet · {1}
 已连接 {0}，新地址保存失败；稍后自动重试	Connected to {0}, but saving the new address failed; will retry automatically
 {0} 不在当前网络，已切换到 {1}	{0} isn't on this network; switched to {1}
-正在寻找附近电脑 · 请在 Windows CyIME 开启手机互联，并连接同一 Wi-Fi	Looking for nearby computers · Turn on phone link in CyIME for Windows and join the same Wi-Fi
+正在寻找附近电脑 · 请在 Windows DustOra 开启手机互联，并连接同一 Wi-Fi	Looking for nearby computers · Turn on phone link in DustOra for Windows and join the same Wi-Fi
 正在重新寻找附近电脑…	Looking for nearby computers again…
 已取消连接，可重新选择电脑或扫码连接	Connection canceled. Choose a computer again or connect by QR code
 正在寻找附近电脑	Looking for nearby computers
@@ -174,18 +174,18 @@ CyIME 设备	CyIME device
 电脑未允许连接（{0}），请开启加密连接和附近发现	The computer didn't allow the connection ({0}). Turn on encrypted connections and nearby discovery
 无法连接电脑	Can't connect to the computer
 二维码内容过长	QR code content is too long
-CyIME 电脑	CyIME computer
+DustOra 电脑	DustOra computer
 电脑响应过大	The computer's response is too large
 请先连接电脑	Connect a computer first
 连接已更改	Connection changed
 电脑未确认收到相同文字	The computer didn't confirm receiving the same text
-电脑端需要更新，当前版本没有连接状态接口	CyIME on the computer needs an update; this version has no connection status API
+电脑端需要更新，当前版本没有连接状态接口	DustOra on the computer needs an update; this version has no connection status API
 电脑暂时无法连接（{0}）	Can't connect to the computer right now ({0})
 电脑已撤销配对，请重新连接	The computer revoked the pairing. Please reconnect
 电脑已暂停此方向的剪贴板同步	The computer paused clipboard sync in this direction
 电脑刚复制了新内容，稍后重试	The computer just copied something new; try again shortly
 文字过长，最多同步 64 KiB	Text too long; up to 64 KiB can be synced
-两端剪贴板格式不匹配，请更新 CyIME	Clipboard formats don't match. Please update CyIME
+两端剪贴板格式不匹配，请更新 DustOra	Clipboard formats don't match. Please update DustOra
 电脑剪贴板正被占用，稍后重试	The computer's clipboard is busy; try again shortly
 电脑暂时无法同步（{0}）	Can't sync with the computer right now ({0})
 通讯录变化监听失败：{0}	Contacts change listener failed: {0}
@@ -365,10 +365,6 @@ fan 也出“方”，xin 也出“星”	fan also gives “方”, xin also giv
 键内炫光	Key glow
 按键时键里不再亮一下	Keys no longer light up when pressed
 手写边写边识别	Recognize while writing
-谷歌手写插件	Google handwriting plugin
-用谷歌手写识别（插件）	Use Google handwriting recognition (plugin)
-中文、日语、英文手写改用谷歌的识别，连写几个字也能一起认。识别在本机；第一次用每种语言要连谷歌服务器下载约 20 MB 模型，连不上时自动用内置识别。	Chinese, Japanese and English handwriting use Google recognition, which reads several characters written together. Recognition runs on the device; the first use of each language downloads a model of about 20 MB from Google servers, and the built-in recognizer is used when that fails.
-没装「谷歌手写插件」，装好后才能打开。	The Google handwriting plugin is not installed; install it to turn this on.
 写完停一下才出字	Text appears only after you pause
 点按弹出气泡	Key press popup
 点字母键时上方不再弹出放大的字母	No enlarged letter pops up above letter keys
@@ -474,7 +470,7 @@ Zipformer · 日语原版	Zipformer · Japanese original
 只中文滑行	Chinese glide only
 中文、英文都滑行	Glide for Chinese and English
 未允许相机，可稍后重试	Camera not allowed; try again later
-请先选择 CyIME 输入法	Please select CyIME as the keyboard first
+请先选择 DustOra 输入法	Please select DustOra as the keyboard first
 移动或缩放图片，将文字放入中间框	Move or zoom the image to put the text in the center frame
 无法读取图片，请重新选择	Can't read the image. Please choose again
 正在识别…	Recognizing…
@@ -511,7 +507,7 @@ Zipformer · 日语原版	Zipformer · Japanese original
 下载	Download
 需要先下载拍照识别模型	Download the photo recognition model first
 无效画面	Invalid frame
-Device: CyIME {0} | {1} | 厂商：{2} | {3} | 系统编译号：{4}\nPlatform: {5}	Device: CyIME {0} | {1} | Manufacturer: {2} | {3} | Build number: {4}\nPlatform: {5}
+Device: DustOra {0} | {1} | 厂商：{2} | {3} | 系统编译号：{4}\nPlatform: {5}	Device: DustOra {0} | {1} | Manufacturer: {2} | {3} | Build number: {4}\nPlatform: {5}
 系统编译号：{0}\nPlatform: {1}	Build number: {0}\nPlatform: {1}
 手势区/可点区 inset，固定键盘可贴底	Gesture/tappable insets; fixed keyboard can sit at the bottom
 调整键盘时屏蔽系统边缘手势	Block system edge gestures while resizing the keyboard
@@ -589,7 +585,7 @@ WS 连接失败	WS connection failed
 正在加载输入法引擎...	Loading input engine...
 初始化失败	Initialization failed
 非官方安装包	Unofficial installer
-这个 CyIME 不是作者签名发布的，可能被人改过。输入法能看到你打的每个字，请卸载后从官方下载页重新安装。	This CyIME wasn't signed and released by the author and may have been modified. A keyboard can see everything you type, so please uninstall it and reinstall from the official download page.
+这个 DustOra 不是作者签名发布的，可能被人改过。输入法能看到你打的每个字，请卸载后从官方下载页重新安装。	This DustOra wasn't signed and released by the author and may have been modified. A keyboard can see everything you type, so please uninstall it and reinstall from the official download page.
 去下载	Download
 知道了	Got it
 语音会话尚未启动	Voice session not started
@@ -693,7 +689,7 @@ candidate_transform(T9) 连续失败 {0} 次，禁用当前实例的变换；重
 逗号	=
 句号	=
 问号	=
-CyIME 不是官方安装包，可能被人改过，请从官方下载页重装	This CyIME isn't an official build and may have been modified. Please reinstall from the official download page
+DustOra 不是官方安装包，可能被人改过，请从官方下载页重装	This DustOra isn't an official build and may have been modified. Please reinstall from the official download page
 正在加载键盘配置...	Loading keyboard settings...
 正在准备词库，首次使用需要稍候...	Preparing the dictionary; the first time takes a moment...
 输入会话未就绪	Input session not ready
@@ -713,7 +709,7 @@ Clipboard sync plugin {0} 未声明同步协议，拒绝启动	=
 事例	=
 隔空输入：说的话发到	Remote typing: speech goes to
 电脑	computer
-{0} 上当前不是 CyIME 输入框，已放到电脑剪贴板，按 Ctrl+V 粘贴	The focused field on {0} isn't a CyIME field; it's on the computer clipboard, press Ctrl+V to paste
+{0} 上当前不是 DustOra 输入框，已放到电脑剪贴板，按 Ctrl+V 粘贴	The focused field on {0} isn't a DustOra field; it's on the computer clipboard, press Ctrl+V to paste
 没发到电脑：{0}。这句已复制到手机剪贴板	Not sent to the computer: {0}. The sentence was copied to the phone clipboard
 简体中文	=
 繁體中文	=
@@ -724,7 +720,7 @@ Clipboard sync plugin {0} 未声明同步协议，拒绝启动	=
 组合	Combined
 无法保存设置	Can't save the setting
 备份文件过大	Backup file is too large
-所选文件不是 CyIME 备份	The selected file isn't a CyIME backup
+所选文件不是 DustOra 备份	The selected file isn't a DustOra backup
 写入设置失败	Failed to write settings
 无法创建恢复目录	Can't create the restore folder
 无法清理旧词库文件: {0}	Can't clean up old dictionary files: {0}
@@ -780,6 +776,9 @@ Clipboard sync plugin {0} 未声明同步协议，拒绝启动	=
 我的世界（Minecraft）	Minecraft
 物理词汇大全	Physics terms
 化学化工词汇大全	Chemistry & chemical engineering terms
+生物词汇大全	Biology terms
+天文词汇大全	Astronomy terms
+植物词汇大全	Botany terms
 成语俗语	Idioms & sayings
 古诗词名句	Classical poetry lines
 法律词汇大全	Legal terms
@@ -791,9 +790,14 @@ Clipboard sync plugin {0} 未声明同步协议，拒绝启动	=
 农业词汇大全	Agriculture terms
 农林渔畜	Agriculture, forestry, fishery & livestock
 林业树种名词库	Tree species names
+常见畜禽品种	Livestock & poultry breeds
+兽药饲料	Veterinary medicines & feed
+动物疫病病名	Animal diseases
 医学词汇大全	Medical terms
 医学	Medicine
+中外药品名称大全	Pharmaceutical names
 中医中药大全	Traditional Chinese medicine
+医学中常见寄生虫	Medical parasitology terms
 绘画美术词汇大全	Painting & fine arts terms
 艺术	Arts
 摄影大全	Photography
@@ -805,7 +809,7 @@ Clipboard sync plugin {0} 未声明同步协议，拒绝启动	=
 旅游词汇大全	Travel terms
 日剧、动漫大全	Japanese dramas & anime
 汽车词汇大全	Automotive terms
-\# Internal compilation dependency of imported English words; not an input mode. Managed by CyIME.\nschema:\n  schema_id: {0}\n  name: 导入词库英文依赖\n  version: "1"\nengine:\n  processors: [speller, selector, express_editor]\n  segmentors: [abc_segmentor]\n  translators: [table_translator]\nspeller:\n  alphabet: "{1}"\n  algebra: []\ntranslator:\n  dictionary: {2}\n  enable_completion: false\n  enable_sentence: false\n	=
+\# Internal compilation dependency of imported English words; not an input mode. Managed by DustOra.\nschema:\n  schema_id: {0}\n  name: 导入词库英文依赖\n  version: "1"\nengine:\n  processors: [speller, selector, express_editor]\n  segmentors: [abc_segmentor]\n  translators: [table_translator]\nspeller:\n  alphabet: "{1}"\n  algebra: []\ntranslator:\n  dictionary: {2}\n  enable_completion: false\n  enable_sentence: false\n	=
 搜狗暂时无法下载，可从来源页下载后导入	Sogou can't be downloaded right now; download it from the source page and import it
 下载内容为空	Downloaded content is empty
 词库文件过大	Dictionary file is too large
@@ -835,12 +839,12 @@ SCEL 和 JSON 词库最大 16 MB	SCEL and JSON dictionaries can be at most 16 MB
 词库更新条数过多	Too many dictionary update entries
 主词库更新有重复条目	Main dictionary update has duplicate entries
 无效或重复的词库更新条目	Invalid or duplicate dictionary update entry
-\# CyIME 词库在线更新 revision 	=
+\# DustOra 词库在线更新 revision 	=
 ，由 scripts/dict/publish_word_updates.py 生成\n	=
 主词库更新条目格式有误：{0}	Main dictionary update entry is malformed: {0}
 中文26键	Chinese QWERTY
 QWJRTK（双拇指）	QWJRTK (two thumbs)
-Cyletix10（实验）	Cyletix10 (experimental)
+DustOra10（实验）	DustOra10 (experimental)
 旧版简体拼音	Old Simplified pinyin
 中文九键	Chinese 9-key
 中文14键	Chinese 14-key
@@ -869,7 +873,7 @@ name: 雾凇拼音	=
 雾凇词库 · 可从方案市场更新	rime-ice dictionary · updatable from the scheme market
 共享日语词库 · 可从方案市场更新	Shared Japanese dictionary · updatable from the scheme market
 文件太大，请改用分享	File too large; please use Share instead
-这些词只用于改进 CyIME 词库，整理出的词库会随 CyIME 公开发布。发送前可逐词取消。魔搭接收勾选的词、拼音、次数、方案、应用版本及独立随机编号；原始贡献按此用途处理，公开的是汇总后的词库。	These words are only used to improve CyIME's dictionary, and the compiled dictionary is published with CyIME. You can untick any word before sending. ModelScope receives the ticked words, pinyin, counts, scheme, app version and a separate random ID; raw contributions are handled for this purpose only, and only the aggregated dictionary is published.
+这些词只用于改进 DustOra 词库，整理出的词库会随 DustOra 公开发布。发送前可逐词取消。魔搭接收勾选的词、拼音、次数、方案、应用版本及独立随机编号；原始贡献按此用途处理，公开的是汇总后的词库。	These words are only used to improve DustOra's dictionary, and the compiled dictionary is published with DustOra. You can untick any word before sending. ModelScope receives the ticked words, pinyin, counts, scheme, app version and a separate random ID; raw contributions are handled for this purpose only, and only the aggregated dictionary is published.
 发送前可逐词取消。魔搭接收勾选的词、拼音、次数、方案、应用版本及独立随机编号；原始贡献按此用途处理，公开的是汇总后的词库。	You can untick any word before sending. ModelScope receives the ticked words, pinyin, counts, scheme, app version and a separate random ID; raw contributions are handled for this purpose only, and only the aggregated dictionary is published.
 词库还没准备好	Dictionary isn't ready yet
 读不到用户词库	Can't read the user dictionary
@@ -885,20 +889,20 @@ name: 雾凇拼音	=
 导入的词库「{0}」	Imported dictionary “{0}”
 （未开启）	 (off)
 我的短语	My phrases
-  description: |\n    CyIME 双拼方案（由键位表生成），词库、符号与按键排列和小鹤双拼相同。\n	=
+  description: |\n    DustOra 双拼方案（由键位表生成），词库、符号与按键排列和小鹤双拼相同。\n	=
 小鹤双拼方案缺少 schema_id	Xiaohe Shuangpin scheme is missing schema_id
 小鹤双拼方案缺少 prism	Xiaohe Shuangpin scheme is missing prism
 cyime_particle_shortcuts:\n  exact: ["{0} 来了"]	=
-{0}{1}\n{2}\nschema:\n  schema_id: {3}\n  language: zh\n  input_scheme: double_pinyin\n  name: {4}\n  version: "1"\n  description: |\n    CyIME 双拼方案（由键位表生成）的九键版本：每个字按它的两个双拼键所在的数字键输入。\n  dependencies:\n    - cyime_t9_english\n\nswitches:\n  - name: ascii_mode\n    reset: 0\n    states: [ 中文, 西文 ]\n  - name: full_shape\n    states: [ 半角, 全角 ]\n  - name: ascii_punct\n    reset: 0\n    states: [ 。，, ．， ]\n\nengine:\n  processors:\n    - t9_processor\n    - ascii_composer\n    - recognizer\n    - key_binder\n    - speller\n    - punctuator\n    - selector\n    - navigator\n    - express_editor\n  segmentors:\n    - ascii_segmentor\n    - matcher\n    - abc_segmentor\n    - punct_segmentor\n    - fallback_segmentor\n  translators:\n    - punct_translator\n    - script_translator\n    - t9_english_translator@t9_english\n  filters:\n    - cyime_candidate_policy\n    - t9_filter\n    - uniquifier\n\nspeller:\n  alphabet: zyxwvutsrqponmlkjihgfedcba9876543210{5}\n  initials: zyxwvutsrqponmlkjihgfedcba9876543210\n  delimiter: " '"\n  algebra:\n{6}\ntranslator:\n  dictionary: rime_ice\n  prism: {7}\n  max_homophones: 32\n  spelling_hints: 100\n  always_show_comments: true\n  comment_format: []\n\nt9:\n  # 左侧拼音栏的读音由输入法按本方案的两个键算（NineKeyFuzzyReadings），引擎只负责点选后锁定；\n  # 以前写 none，没开模糊音时双拼九键没有拼音栏，选不了读音（11-15）。候选上方按双拼两键一字显示拼音。\n  left_panel_mode: pinyin\n  double_pinyin: true\n  isDisplayOriginalPreedit: false\n\ncyime:\n  candidate_policy: true\n\npunctuator:\n  import_preset: default\n\nrecognizer:\n  patterns:\n    punct: "^/([0-9]|10|[A-Za-z]*?){8}"\n\nkey_binder:\n  bindings:\n    - { when: has_menu, accept: 1, send: apostrophe }\n\neditor:\n  bindings:\n    space: confirm\n\nt9_english:\n  dictionary: cyime_t9_english\n  enable_completion: false\n  enable_sentence: false\n  enable_user_dict: true\n  initial_quality: 0.2\n  comment_format: []\n  digit_suffixes: false\n  completion_limit: 3\n	=
-  description: |\n    CyIME 双拼方案（由键位表生成）的 14 键版本，词库和按键排列与 14 键小鹤双拼相同。\n	=
+{0}{1}\n{2}\nschema:\n  schema_id: {3}\n  language: zh\n  input_scheme: double_pinyin\n  name: {4}\n  version: "1"\n  description: |\n    DustOra 双拼方案（由键位表生成）的九键版本：每个字按它的两个双拼键所在的数字键输入。\n  dependencies:\n    - cyime_t9_english\n\nswitches:\n  - name: ascii_mode\n    reset: 0\n    states: [ 中文, 西文 ]\n  - name: full_shape\n    states: [ 半角, 全角 ]\n  - name: ascii_punct\n    reset: 0\n    states: [ 。，, ．， ]\n\nengine:\n  processors:\n    - t9_processor\n    - ascii_composer\n    - recognizer\n    - key_binder\n    - speller\n    - punctuator\n    - selector\n    - navigator\n    - express_editor\n  segmentors:\n    - ascii_segmentor\n    - matcher\n    - abc_segmentor\n    - punct_segmentor\n    - fallback_segmentor\n  translators:\n    - punct_translator\n    - script_translator\n    - t9_english_translator@t9_english\n  filters:\n    - cyime_candidate_policy\n    - t9_filter\n    - uniquifier\n\nspeller:\n  alphabet: zyxwvutsrqponmlkjihgfedcba9876543210{5}\n  initials: zyxwvutsrqponmlkjihgfedcba9876543210\n  delimiter: " '"\n  algebra:\n{6}\ntranslator:\n  dictionary: rime_ice\n  prism: {7}\n  max_homophones: 32\n  spelling_hints: 100\n  always_show_comments: true\n  comment_format: []\n\nt9:\n  # 左侧拼音栏的读音由输入法按本方案的两个键算（NineKeyFuzzyReadings），引擎只负责点选后锁定；\n  # 以前写 none，没开模糊音时双拼九键没有拼音栏，选不了读音（11-15）。候选上方按双拼两键一字显示拼音。\n  left_panel_mode: pinyin\n  double_pinyin: true\n  isDisplayOriginalPreedit: false\n\ncyime:\n  candidate_policy: true\n\npunctuator:\n  import_preset: default\n\nrecognizer:\n  patterns:\n    punct: "^/([0-9]|10|[A-Za-z]*?){8}"\n\nkey_binder:\n  bindings:\n    - { when: has_menu, accept: 1, send: apostrophe }\n\neditor:\n  bindings:\n    space: confirm\n\nt9_english:\n  dictionary: cyime_t9_english\n  enable_completion: false\n  enable_sentence: false\n  enable_user_dict: true\n  initial_quality: 0.2\n  comment_format: []\n  digit_suffixes: false\n  completion_limit: 3\n	=
+  description: |\n    DustOra 双拼方案（由键位表生成）的 14 键版本，词库和按键排列与 14 键小鹤双拼相同。\n	=
 14 键小鹤双拼方案缺少 schema_id	14-key Xiaohe Shuangpin scheme is missing schema_id
 14 键小鹤双拼方案缺少 prism	14-key Xiaohe Shuangpin scheme is missing prism
-  description: |\n    CyIME 双拼方案（由键位表生成）在自建布局「{0}」上的版本，词库与 26 键双拼相同。\n	=
+  description: |\n    DustOra 双拼方案（由键位表生成）在自建布局「{0}」上的版本，词库与 26 键双拼相同。\n	=
 双拼方案缺少 schema_id	Shuangpin scheme is missing schema_id
 双拼方案缺少 prism	Shuangpin scheme is missing prism
 方案名称需要 1 至 32 个字	Scheme names need 1–32 characters
 方案编号无效	Invalid scheme ID
-\# CyIME 双拼方案生成：	=
+\# DustOra 双拼方案生成：	=
 {0} 还没有按键	{0} has no key yet
 {0} 不能用 {1} 键：{2} 本身是声母	{0} can't use the {1} key: {2} is itself an initial
 zh、ch、sh 需要三个不同的键	zh, ch and sh need three different keys
@@ -1079,7 +1083,7 @@ AI 模型	AI models
 仅配置文件	Config files only
 完整备份	Full backup
 分享文件	Share file
-CyIME配置-{0}.zip	=
+DustOra配置-{0}.zip	=
 词库超过 25 万条，请拆分后导入	Dictionary has more than 250,000 entries; please split it before importing
 词库词条结构损坏	Dictionary entry structure is damaged
 词库没有可用词条	Dictionary has no usable entries
@@ -1167,7 +1171,7 @@ zhuan 也出“装”，zhuang 也出“专”	zhuan also gives “装”, zhuan
 文件校验失败(sha256 不匹配)，文件可能不完整	File check failed (sha256 mismatch); the file may be incomplete
 压缩包不存在，请先下载	Archive doesn't exist; download it first
 {0}(已被 {1} 使用)	{0} (used by {1})
-CyIME 内置目录(远程索引暂不可用)	CyIME built-in catalog (remote index unavailable)
+DustOra 内置目录(远程索引暂不可用)	DustOra built-in catalog (remote index unavailable)
 当前语音服务不支持{0}，请改用本机多语言模型	The current voice service doesn't support {0}; please use the on-device multilingual model
 所选{0}语音模型尚未完整下载，请在模型管理中下载	The selected {0} voice model isn't fully downloaded; download it in model management
 当前方案未标注语言，请在「已安装的方案」里给它选语言	The current scheme has no language set; choose its language in “Installed schemes”
@@ -1273,8 +1277,8 @@ SenseVoice · 多语言	SenseVoice · Multilingual
 首选 	Top pick 
 使用 {0} 天	{0} days of use
 {0} 字	{0} chars
-我的 CyIME 打字速度(	My CyIME typing speed (
-仅含统计数字，不含输入内容 · CyIME 	Statistics only, no typed content · CyIME 
+我的 DustOra 打字速度(	My DustOra typing speed (
+仅含统计数字，不含输入内容 · DustOra 	Statistics only, no typed content · DustOra 
 离线翻译模型还没下载	Offline translation model not downloaded yet
 离线翻译失败	Offline translation failed
 离线翻译出错：{0}	Offline translation error: {0}
@@ -1313,7 +1317,7 @@ SenseVoice · 多语言	SenseVoice · Multilingual
 字幕_	=
 下载/{0}/{1}	=
 电视	TV
-CyIME字幕	=
+DustOra字幕	=
 特大	Extra large
 巨大	Huge
 这是我	This is me
@@ -1386,7 +1390,7 @@ CyIME字幕	=
 下载 SenseVoice（228 MB）	Download SenseVoice (228 MB)
 打电话、微信视频时也想看字幕？开启后通话中会自动在屏幕底部显示	Want captions during phone and WeChat video calls too? Once on, they appear at the bottom of the screen during calls
 去开启通话字幕	Turn on call captions
-以后要用，可以在系统设置 → 无障碍里打开“CyIME 通话字幕”	To use it later, turn on “CyIME call captions” in System settings → Accessibility
+以后要用，可以在系统设置 → 无障碍里打开“DustOra 通话字幕”	To use it later, turn on “DustOra call captions” in System settings → Accessibility
 还没有声纹模型，暂时分不出是谁在说	No voiceprint model yet, so speakers can't be told apart
 下载声纹模型（27 MB）	Download the voiceprint model (27 MB)
 已开始新的一段，刚才的字幕已保存	Started a new section; the previous captions are saved
@@ -1449,14 +1453,13 @@ M月d日 HH:mm	=
 自己写（可以用手写键盘）	Type your own (handwriting keyboard works too)
 紧急求助	Emergency help
 拨打120	Call 120
-Xime(CyIME 基于它开发)	Xime (CyIME is built on it)
+Xime(DustOra 基于它开发)	Xime (DustOra is built on it)
 关于	About
-Cyletix 开发的 Android 输入法。拼音、九键、双拼、五笔、仓颉、注音、日语、英文都能打；词库、手写、语音、拍照识字和实时字幕都在手机上运行，不联网也能全部使用。以 GNU GPLv3 开源，致谢与许可见下方。	An Android keyboard developed by Cyletix. Type pinyin, 9-key, Shuangpin, Wubi, Cangjie, Zhuyin, Japanese and English; dictionaries, handwriting, voice, photo text recognition and live captions all run on the phone and work fully offline. Open source under GNU GPLv3; credits and licenses below.
+DustOra 是一款开源 Android 输入法。拼音、九键、双拼、五笔、仓颉、注音、英文都能打；词库、手写、语音都在手机上运行，模型也在本机运行，不联网也能全部使用。基于 Rime 引擎，遵循 GNU GPLv3 开源协议。	DustOra is an open-source Android keyboard. Type pinyin, 9-key, Shuangpin, Wubi, Cangjie, Zhuyin and English; dictionaries, handwriting and voice all run on the phone, and models run on-device too, so everything works fully offline. Based on the Rime engine, open source under GNU GPLv3.
 版本 {0} ({1})	Version {0} ({1})
 构建: {0}	Build: {0}
 查看最新版本	Check for the latest version
-Cyletix · 维护与开发	Cyletix · Maintainer & developer
-CyIME 源代码	CyIME source code
+DustOra 源代码	DustOra source code
 信息与工具	Info & tools
 更新内容	What's new
 鸣谢	Credits
@@ -1471,11 +1474,11 @@ CyIME 源代码	CyIME source code
 设备信息	Device info
 系统版本	System version
 设备型号	Device model
-CyIME隐私策略	CyIME privacy policy
+DustOra隐私策略	DustOra privacy policy
 数据收集	Data collection
-CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。平时手写和打字的原文不会上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. What you normally handwrite and type is never uploaded.
+DustOra 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 DustOra 词库。平时手写和打字的原文不会上传。	DustOra uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve DustOra's dictionary. What you normally handwrite and type is never uploaded.
 本地存储	Local storage
-CyIME 默认在本地存储设置、词库和剪贴板历史。主动启用剪贴板同步插件时，剪贴板内容会按插件配置传输；备份只导出到您选择的本地文件。您可以随时清除本地数据。	CyIME stores settings, dictionaries and clipboard history locally by default. When you turn on a clipboard sync plugin, clipboard content is transferred as that plugin is configured; backups are only exported to local files you choose. You can clear local data at any time.
+DustOra 默认在本地存储设置、词库和剪贴板历史。主动启用剪贴板同步插件时，剪贴板内容会按插件配置传输；备份只导出到您选择的本地文件。您可以随时清除本地数据。	DustOra stores settings, dictionaries and clipboard history locally by default. When you turn on a clipboard sync plugin, clipboard content is transferred as that plugin is configured; backups are only exported to local files you choose. You can clear local data at any time.
 网络权限	Network permission
 网络权限用于下载输入方案和模型、检查和下载新版本，以及您主动启用的在线服务。检查更新只向 GitHub 查询版本号，不发送输入内容；只有您点「检查更新」或打开「自动检查更新」时才联网查询，新版本由系统安装程序安装。本地 Rime、手写和离线语音模型在设备上运行。	Network permission is used to download input schemes and models, check for and download new versions, and for online services you turn on. Update checks only ask GitHub for the version number and never send what you type; they go online only when you tap “Check for updates” or turn on “Check for updates automatically”, and new versions are installed by the system installer. Local Rime, handwriting and offline voice models run on the device.
 输入内容	Typed content
@@ -1483,19 +1486,19 @@ CyIME 默认在本地存储设置、词库和剪贴板历史。主动启用剪�
 剪贴板	Clipboard
 剪贴板历史默认保存在本地；同步功能由您启用的插件提供。您可以随时查看、删除或清除本地记录。	Clipboard history is stored locally by default; sync is provided by plugins you turn on. You can view, delete or clear local records at any time.
 开源	Open source
-CyIME是开源软件，源代码公开可审计。您可以在 GitHub 上查看完整源代码。	CyIME is open-source software; its source code is public and auditable. You can view the full source code on GitHub.
+DustOra是开源软件，源代码公开可审计。您可以在 GitHub 上查看完整源代码。	DustOra is open-source software; its source code is public and auditable. You can view the full source code on GitHub.
 更新日期：2026年9月23日	Last updated: September 23, 2026
-CyIME(由 Cyletix 维护开发)	CyIME (maintained and developed by Cyletix)
+DustOra（基于 CyIME 修改）	DustOra (based on CyIME)
 检查更新	Check for updates
-请允许 CyIME 安装应用，回来后再点一次「检查更新」	Please allow CyIME to install apps, then come back and tap “Check for updates” again
+请允许 DustOra 安装应用，回来后再点一次「检查更新」	Please allow DustOra to install apps, then come back and tap “Check for updates” again
 自动检查更新	Check for updates automatically
 更新后提示更新内容	Show what's new after updating
 用移动数据下载？	Download on mobile data?
 现在用的是移动数据，{0} {1} 安装包约 {2}。	You're on mobile data; the {0} {1} installer is about {2}.
 等 Wi-Fi	Wait for Wi-Fi
-CyIME {0} 可以更新	CyIME {0} is available
+DustOra {0} 可以更新	DustOra {0} is available
 现在是 {0}，点这里到「关于」下载安装	You have {0}. Tap here to download and install it from “About”
-已更新到 CyIME {0}	Updated to CyIME {0}
+已更新到 DustOra {0}	Updated to DustOra {0}
 点这里看这一版改了什么	Tap here to see what changed in this version
 不再提示这一版	Don't remind me about this version
 完整版	Full
@@ -1533,7 +1536,7 @@ CyIME {0} 可以更新	CyIME {0} is available
 包含剪贴板历史	Include clipboard history
 没固定的剪贴板记录也备份	Also back up unpinned clipboard records
 操作	Actions
-CyIME备份-{0}.zip	=
+DustOra备份-{0}.zip	=
 导出备份	Export backup
 备份已导出	Backup exported
 (含个人词库与学习数据)	 (with personal dictionary and learning data)
@@ -1558,7 +1561,7 @@ CyIME备份-{0}.zip	=
 搜狗、QQ 输入法导出的「词 拼音」文本一般可以直接导入。	“word pinyin” text exported from Sogou or QQ input usually imports directly.
 你好 ni hao\nnihao 你好\n'shang'hai 上海\n计算机\tji suan ji\t100\nTeam Spirit	=
 Rime 词典(.dict.yaml)	Rime dictionary (.dict.yaml)
-CyIME 自己的格式，拼音按字用空格隔开：	CyIME's own format, with pinyin separated by spaces per character:
+DustOra 自己的格式，拼音按字用空格隔开：	DustOra's own format, with pinyin separated by spaces per character:
 {"format": "cyime.dictionary.v1", "name": "我的词库",\n "language": "zh", "scheme": "pinyin",\n	=
  "language": "zh", "scheme": "pinyin",\n "entries": [{"word": "你好", "code": "ni hao"}]}	=
  "entries": [{"word": "你好", "code": "ni hao"}]}	=
@@ -1723,7 +1726,7 @@ Firefox 翻译模型	Firefox translation models
 首道双拼键位	Shoudao Shuangpin key map
 小鹤双拼键位	Xiaohe Shuangpin key map
 开发基础	Foundation
-CyIME 基于它开发	CyIME is built on it
+DustOra 基于它开发	DustOra is built on it
 调整图片	Adjust image
 当前：{0}	Current: {0}
 铺满	Fill
@@ -2179,8 +2182,8 @@ Ctrl(左下角 !@# 键)	Ctrl (the !@# key at bottom left)
 调整尺寸	Resize
 编辑排列	Edit order
 显示键盘	Show keyboard
-选择 CyIME	Select CyIME
-启用 CyIME	Enable CyIME
+选择 DustOra	Select DustOra
+启用 DustOra	Enable DustOra
 打「加号」「问号」「括号」这类符号名时，在词后面多出对应的符号(+、？、（）)，词本身的位置不变。	When you type symbol names like “加号” “问号” “括号”, the matching symbol (+, ？, （）) is added after the word, without moving the word itself.
 加号	=
 打 xita、pi、alpha 这类字母名时，第 3 个候选给出希腊字母(θ、π、α)，前两个词不变。	When you type letter names like xita, pi, alpha, the 3rd candidate gives the Greek letter (θ, π, α); the first two words stay.
@@ -2241,7 +2244,7 @@ settings-fold:语言键切换方式	=
 点击下方按钮一键减速	Tap the button below to slow it down
 点了 {0} 下，什么都不会发生	Tapped {0} times; nothing will happen
 今日已有 9999 人领取！！！机不可失！！！	9,999 people claimed today!!! Don't miss out!!!
-彩蛋：这是画出来的假广告。CyIME 没有广告，这一页不联网、不收集任何东西。在「关于 CyIME」里可以关掉。	Easter egg: this is a drawn fake ad. CyIME has no ads; this page doesn't go online or collect anything. You can turn it off in “About CyIME”.
+彩蛋：这是画出来的假广告。DustOra 没有广告，这一页不联网、不收集任何东西。在「关于 DustOra」里可以关掉。	Easter egg: this is a drawn fake ad. DustOra has no ads; this page doesn't go online or collect anything. You can turn it off in “About DustOra”.
 跳过 {0}	Skip {0}
 ★★★ 系统紧急通知 ★★★	★★★ URGENT SYSTEM NOTICE ★★★
 恭喜您中奖了!!	Congratulations, you won!!
@@ -2465,7 +2468,7 @@ APP 版本要求	Required app version
 没有匹配的方案	No matching schemes
 作者：{0}	Author: {0}
 来源：{0}	Source: {0}
-来自 CyIME 官方源	From the official CyIME source
+来自 DustOra 官方源	From the official DustOra source
 共 {0} 个方案({1}	{0} schemes ({1}
  · 更新于 {0}	 · updated {0}
 已内置，不用下载	Built in, no download needed
@@ -2615,7 +2618,7 @@ CPU 未测	CPU not tested
 入口：键盘工具栏 › {0}	Entry: keyboard toolbar › {0}
 入口：键盘菜单 › {0}	Entry: keyboard menu › {0}
 入口：键盘菜单 › 排列，把「{0}」拖进工具栏或菜单	Entry: keyboard menu › Order; drag “{0}” into the toolbar or menu
-需要 CyIME {0} 或更高版本	Needs CyIME {0} or later
+需要 DustOra {0} 或更高版本	Needs DustOra {0} or later
 装好后日语出现在键盘的语言切换里。	Once installed, Japanese appears in the keyboard's language switching.
 要下载日语词库和转换引擎（约 {0}）。	Downloads the Japanese dictionary and conversion engine (about {0}).
 不用下载。	No download needed.
@@ -2853,7 +2856,7 @@ CommentDisplayCard - 显示注释	=
 主题与外观	Theme & appearance
 其他设置	Other settings
 配置选择	Setup choices
-关于 CyIME	About CyIME
+关于 DustOra	About DustOra
 数字键盘左栏符号	Number pad left column symbols
 拖到候选选词的距离	Distance to drag onto candidates
 滑动触发距离	Swipe trigger distance
@@ -3167,7 +3170,7 @@ CPU 实测 	CPU benchmark
 设置向导	Setup wizard
 按顺序完成下面三项，即可开始输入。	Complete the three steps below in order to start typing.
 待启用	To enable
-在系统输入法列表中打开 CyIME，返回后会自动检查。	Turn on CyIME in the system keyboard list; it's checked automatically when you come back.
+在系统输入法列表中打开 DustOra，返回后会自动检查。	Turn on DustOra in the system keyboard list; it's checked automatically when you come back.
 去系统设置启用	Enable in system settings
 准备输入方案	Prepare input schemes
 准备中	Preparing
@@ -3195,28 +3198,28 @@ CPU 实测 	CPU benchmark
 最近的日志：	Recent log:
 可以这样做：	What you can do:
 导出日志	Export log
-别切到别的应用，留在这一页等：切到后台时系统可能会暂停 CyIME，准备就停在那里。	Stay on this page instead of switching apps: the system may pause CyIME in the background and preparation stops there.
+别切到别的应用，留在这一页等：切到后台时系统可能会暂停 DustOra，准备就停在那里。	Stay on this page instead of switching apps: the system may pause DustOra in the background and preparation stops there.
 看看手机剩余空间：少于 300 MB 时词库可能写不下，复制、编译都会停住，先清理空间。	Check free storage: with less than 300 MB the dictionaries may not fit and copying or compiling stops. Free up space first.
-小米 / 红米（HyperOS、MIUI）：在系统设置 › 应用 › CyIME › 省电策略里选「无限制」，并允许自启动。	Xiaomi / Redmi (HyperOS, MIUI): in Settings › Apps › CyIME › Battery saver choose "No restrictions" and allow autostart.
-在系统设置 › 应用 › CyIME 里把电池 / 耗电管理设为「允许后台运行」或「不限制」。	In Settings › Apps › CyIME set battery management to "Allow background activity" or "Unrestricted".
-在系统设置 › 应用 › CyIME › 电池里选「不限制」。	In Settings › Apps › CyIME › Battery choose "Unrestricted".
-然后点下面的「重新开始准备」：CyIME 会关掉重开再接着准备，已经编好的词库一般不用重编。	Then tap "Restart preparation" below: CyIME closes, reopens and carries on; dictionaries already built usually aren't rebuilt.
+小米 / 红米（HyperOS、MIUI）：在系统设置 › 应用 › DustOra › 省电策略里选「无限制」，并允许自启动。	Xiaomi / Redmi (HyperOS, MIUI): in Settings › Apps › DustOra › Battery saver choose "No restrictions" and allow autostart.
+在系统设置 › 应用 › DustOra 里把电池 / 耗电管理设为「允许后台运行」或「不限制」。	In Settings › Apps › DustOra set battery management to "Allow background activity" or "Unrestricted".
+在系统设置 › 应用 › DustOra › 电池里选「不限制」。	In Settings › Apps › DustOra › Battery choose "Unrestricted".
+然后点下面的「重新开始准备」：DustOra 会关掉重开再接着准备，已经编好的词库一般不用重编。	Then tap "Restart preparation" below: DustOra closes, reopens and carries on; dictionaries already built usually aren't rebuilt.
 重新开始准备	Restart preparation
 还是不动，点「导出日志」发给我们，日志里有停在哪一步。	If it still doesn't move, tap "Export log" and send it to us; the log shows which step it stopped at.
 重试准备	Retry preparation
 用全拼、双拼还是五笔，26 键、14 键还是九键，完成后下一页会问你。	Full pinyin, Shuangpin or Wubi, QWERTY, 14-key or 9-key: the next page asks once this is done.
 选择其他方案(可选)	Choose other schemes (optional)
-切换到 CyIME	Switch to CyIME
+切换到 DustOra	Switch to DustOra
 已切换	Switched
 待切换	To switch
-启用并准备完成后，在输入法选择器中选中 CyIME。	Once enabled and prepared, choose CyIME in the keyboard picker.
-去系统设置选择 CyIME	Choose CyIME in system settings
+启用并准备完成后，在输入法选择器中选中 DustOra。	Once enabled and prepared, choose DustOra in the keyboard picker.
+去系统设置选择 DustOra	Choose DustOra in system settings
 仍用输入法选择框	Use the keyboard picker anyway
 ✓ 设置成功，可以开始输入了	✓ All set; you can start typing
 开始使用	Get started
 完成三项后即可开始使用	Start once all three steps are done
-vivo / iQOO(OriginOS)的输入法选择框可能是空的。请点下面按钮打开系统输入法设置，在「默认输入法」(或「当前输入法」)里选 CyIME；如果打开的页面里没有，就进	On vivo / iQOO (OriginOS) the keyboard picker may be empty. Tap the button below to open the system keyboard settings and choose CyIME under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to
-在「默认输入法」(或「当前输入法」)里选 CyIME；如果打开的页面里没有，就进「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。	choose CyIME under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to “Settings → System management (or More settings) → Languages & input → Default keyboard”, or search “Default keyboard” at the top of settings.
+vivo / iQOO(OriginOS)的输入法选择框可能是空的。请点下面按钮打开系统输入法设置，在「默认输入法」(或「当前输入法」)里选 DustOra；如果打开的页面里没有，就进	On vivo / iQOO (OriginOS) the keyboard picker may be empty. Tap the button below to open the system keyboard settings and choose DustOra under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to
+在「默认输入法」(或「当前输入法」)里选 DustOra；如果打开的页面里没有，就进「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。	choose DustOra under “Default keyboard” (or “Current keyboard”); if it's not on that page, go to “Settings → System management (or More settings) → Languages & input → Default keyboard”, or search “Default keyboard” at the top of settings.
 「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。	“Settings → System management (or More settings) → Languages & input → Default keyboard”, or search “Default keyboard” at the top of settings.
 加一格	Add a slot
 第 {0} 格	Slot {0}
@@ -3328,9 +3331,9 @@ API 密钥	API key
 {0} 篇	{0}
 {0} 小时 {1} 分钟	{0} h {1} min
 关闭后停止计数，已有数据保留	When off, counting stops and existing data is kept
-仅含统计数字，不含输入内容 · CyIME {0}	Statistics only, no typed content · CyIME {0}
+仅含统计数字，不含输入内容 · DustOra {0}	Statistics only, no typed content · DustOra {0}
 分享打字速度	Share typing speed
-我的 CyIME 打字速度	My CyIME typing speed
+我的 DustOra 打字速度	My DustOra typing speed
 {0} · 各输入方式累计	{0} · totals by input method
 暂无数据	No data yet
 需先打开「新短信验证码自动复制」	Turn on “Auto-copy new SMS verification codes” first
@@ -3365,8 +3368,8 @@ API 密钥	API key
 从图片识别	Read from image
 关灯	Light off
 开灯	Light on
-对准电脑 CyIME 的配对二维码，识别后自动连接	Point at the pairing QR code in CyIME on the computer; connects automatically once read
-已识别二维码，但不是 CyIME 配对码；请打开电脑的“手机与电脑互联”	A QR code was read, but it isn't a CyIME pairing code; open “Phone & PC link” on the computer
+对准电脑 DustOra 的配对二维码，识别后自动连接	Point at the pairing QR code in DustOra on the computer; connects automatically once read
+已识别二维码，但不是 DustOra 配对码；请打开电脑的“手机与电脑互联”	A QR code was read, but it isn't a DustOra pairing code; open “Phone & PC link” on the computer
 配对码格式不完整或版本不支持，请在电脑刷新二维码	Pairing code incomplete or unsupported version; refresh the QR code on the computer
 图片中未识别到二维码，请保留完整二维码和四周白边	No QR code found in the image; keep the whole QR code with its white border
 正在下载补全词表 {0}%…	Downloading word list {0}%…
@@ -3378,7 +3381,7 @@ API 密钥	API key
 下载更新失败：{0}	Update download failed: {0}
 从 {0} 下载失败：{1}	Download from {0} failed: {1}
 下载的安装包打不开，请重新下载	The downloaded installer can't be opened; please download again
-下载的文件不是 CyIME 安装包	The downloaded file isn't a CyIME installer
+下载的文件不是 DustOra 安装包	The downloaded file isn't a DustOra installer
 下载的安装包不比现在装的新，不用更新	The downloaded installer isn't newer than the installed one; no update needed
 安装包的签名和现在装的不一样，不能覆盖安装	The installer's signature differs from the installed app, so it can't install over it
 找不到系统安装程序	System installer not found
@@ -3401,7 +3404,7 @@ GitHub 暂时限制了查询次数，过一会儿再试	GitHub is temporarily li
 ，跳过 {0} 行（单字或没有拼音）	, {0} lines skipped (single characters or no pinyin)
 已导入「{0}」{1} 个词{2}，点「应用更改」后生效	Imported “{0}” with {1} words{2}; tap “Apply changes” to use it
 已导入「{0}」{1} 个词{2}，其中 {3} 个笔画编码的词只给笔画输入用，点「应用更改」后生效	Imported “{0}” with {1} words{2}; {3} of them have stroke codes and are for stroke input only. Tap “Apply changes” to use it
-CyIME 日志 - {0}	CyIME log - {0}
+DustOra 日志 - {0}	DustOra log - {0}
 分享失败: {0}	Sharing failed: {0}
 已安装，重新启动输入法后生效	Installed; takes effect after restarting the keyboard
 模型下载完成	Model downloaded
@@ -3414,7 +3417,7 @@ CyIME 日志 - {0}	CyIME log - {0}
 安装失败：{0}	Install failed: {0}
 安装失败：未知错误	Install failed: unknown error
 内置方案不可删除	Built-in schemes can't be deleted
-CyIME 内置资源	CyIME built-in resources
+DustOra 内置资源	DustOra built-in resources
 未获取到方案（来源：{0}），请检查网络后刷新	No schemes received (source: {0}); check your network and refresh
 未获取到方案（来源：{0}）	No schemes received (source: {0})
 刷新未获取到方案，已保留当前列表	Refresh got no schemes; the current list is kept
@@ -3482,7 +3485,7 @@ sha256 校验不通过，文件可能不完整，请重新下载	sha256 check fa
 按键耗时	Key latency
 慢键耗时 (P95)	Slow-key latency (P95)
 {0}，{1} +{2}。实际耗时随词库内容变化。	{0}, {1} +{2}. Actual latency varies with dictionary content.
-CyIME 词库	CyIME dictionary
+DustOra 词库	DustOra dictionary
 手机版、电脑版都能直接导入	Imports directly on both the phone and PC versions
 每行 词、拼音、次数，Tab 隔开，UTF-8	One word, pinyin and count per line, tab-separated, UTF-8
 Rime 词典	Rime dictionary
@@ -3496,7 +3499,7 @@ QQ 输入法 › 词库 › 导入	QQ input › Dictionary › Import
 百度手机版	Baidu (mobile)
 百度输入法手机版 › 词库 › 导入	Baidu input for mobile › Dictionary › Import
 Gboard › 词典 › 个人词典 › 导入	Gboard › Dictionary › Personal dictionary › Import
-\# CyIME 导出的词库\n---\nname: cyime_export\nversion: "1"\nsort: by_weight\n...\n	=
+\# DustOra 导出的词库\n---\nname: cyime_export\nversion: "1"\nsort: by_weight\n...\n	=
 词库文件不见了，请重新导入	The dictionary file is missing; import it again
 微软拼音词库超过 32 MB，请拆分后导入	The Microsoft Pinyin dictionary is larger than 32 MB; split it before importing
 {0}{1}\nschema:\n  schema_id: {2}\n  name: 双拼停顿纠错索引\n  version: '1'\ntranslator:\n  dictionary: rime_ice\n  prism: {3}\n  enable_user_dict: false\n  enable_correction: true\n	=
@@ -3588,7 +3591,7 @@ DeepSeek 单次最多识别 120 秒录音	DeepSeek recognizes at most 120 second
 讯飞听写连接提前结束	iFlytek dictation connection ended early
 讯飞已提前结束本段听写	iFlytek ended this dictation segment early
 启用开屏广告	Enable splash ad
-CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。聊天语料页在本机列出学过的词句和最近的选词对照。分享或上传仅包含勾选的文字及该行显示的搭配次数或输入编码、当时的首选、方案和布局。上传至魔搭时另带独立随机贡献编号，用于改进词库、整句输入和联想。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. The chat corpus page lists words and sentences learned on this device and recent selections. Sharing or uploading includes only the ticked text plus the pair count or input code shown on that row, the first candidate at the time, the scheme and the layout. Uploads to ModelScope also carry a separate random contribution ID, used to improve the dictionary, sentence input and prediction. What you normally handwrite and type is never uploaded automatically.
+DustOra 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 DustOra 词库。聊天语料页在本机列出学过的词句和最近的选词对照。分享或上传仅包含勾选的文字及该行显示的搭配次数或输入编码、当时的首选、方案和布局。上传至魔搭时另带独立随机贡献编号，用于改进词库、整句输入和联想。平时手写和打字的原文不会自动上传。	DustOra uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve DustOra's dictionary. The chat corpus page lists words and sentences learned on this device and recent selections. Sharing or uploading includes only the ticked text plus the pair count or input code shown on that row, the first candidate at the time, the scheme and the layout. Uploads to ModelScope also carry a separate random contribution ID, used to improve the dictionary, sentence input and prediction. What you normally handwrite and type is never uploaded automatically.
 Gboard 个人词典(.zip)	Gboard personal dictionary (.zip)
 微软拼音(.dctx)	Microsoft Pinyin (.dctx)
 微软拼音导出的词库文件，声调去掉后导入。	Dictionary file exported from Microsoft Pinyin; tones are removed on import.
@@ -3601,7 +3604,7 @@ Gboard 个人词典(.zip)	Gboard personal dictionary (.zip)
 {0} · 耗时增幅估计 {1} · 需下载	{0} · Est. latency increase {1} · Download needed
 {0} · 耗时增幅估计 {1} · 应用后生效	{0} · Est. latency increase {1} · Takes effect after applying
 {0} · 耗时增幅估计 {1}	{0} · Est. latency increase {1}
-CyIME词库-{0}-{1}.{2}	=
+DustOra词库-{0}-{1}.{2}	=
 正在上传…	Uploading…
 上传（{0}）	Upload ({0})
 勾选愿意贡献的内容，用于改进整句候选和联想。上传至魔搭时只发送勾选行中显示的数据，并附随机贡献编号。	Tick what you're willing to contribute to improve sentence candidates and prediction. Uploads to ModelScope send only the data shown in ticked rows, with a random contribution ID.
@@ -3707,7 +3710,7 @@ Language · 语言	Language · 语言
 0 改在回车上{0}输入	0 moves to {0} on Enter
 1 关闭、2 刷新、3 重做、4 全选、5 剪切、6 查找、7 撤销、8 复制、9 粘贴。	1 close, 2 refresh, 3 redo, 4 select all, 5 cut, 6 find, 7 undo, 8 copy, 9 paste.
 14 键等合并键布局里，各键宽度更均匀	More even key widths on 14-key and other merged layouts
-26 键和 14 键分成左右两半，九键分成数字和字母两半；手机竖屏不分，折叠屏展开时可以分	Split QWERTY and 14-key into two halves and 9-key into numbers and letters; not on phones held upright, except unfolded foldables
+26 键和 14 键分成左右两半，九键分成数字和字母两半；竖屏不分，折叠屏展开时可以分	Split QWERTY and 14-key into two halves and 9-key into numbers and letters; not in portrait, except unfolded foldables
 ; 下载 X-ASR 更准	; download X-ASR for better accuracy
 Gboard 导出的压缩包直接导入。	Import the archive exported from Gboard as is.
 Shift、Ctrl、空格、删除键的小技巧	Tips for Shift, Ctrl, Space and Delete
@@ -3931,7 +3934,7 @@ Shift、Ctrl、空格、删除键的小技巧	Tips for Shift, Ctrl, Space and De
 正在编辑「{0}」这一套。	Editing the “{0}” set.
 每写一笔就识别，不用等停顿	Recognize after every stroke without waiting for a pause
 每次停顿时再认一遍	Re-check at every pause
-每次的字幕自动存到“下载/CyIME字幕”	Save each session's captions to “Download/CyIME字幕”
+每次的字幕自动存到“下载/DustOra字幕”	Save each session's captions to “Download/DustOra字幕”
 每行「词⇥拼音⇥权重」。	One “word⇥pinyin⇥weight” per line.
 每行一个词，词和拼音用空格、Tab 或逗号隔开。各输入法导出的文本一般可以直接导入。	One word per line, word and Pinyin separated by a space, tab or comma. Text exported from other keyboards usually works as is.
 每行一条：错词 空格 正词。	One per line: wrong word, space, correct word.
@@ -4039,7 +4042,7 @@ Shift、Ctrl、空格、删除键的小技巧	Tips for Shift, Ctrl, Space and De
 长按输入上方角标。	Long-press types the top hint.
 隐藏的角标照样能输入。	Hidden hints can still be typed.
 需先在系统无障碍里打开“通话字幕”。	Turn on “Call captions” in system accessibility first.
-未获得短信权限。请在系统设置 → 应用 → CyIME → 权限里允许接收短信，再回到这里。	SMS permission not granted. Allow receiving SMS in System settings → Apps → CyIME → Permissions, then come back.
+未获得短信权限。请在系统设置 → 应用 → DustOra → 权限里允许接收短信，再回到这里。	SMS permission not granted. Allow receiving SMS in System settings → Apps → DustOra → Permissions, then come back.
 需要通讯录权限，请在系统设置里允许	Contacts permission is needed; allow it in system settings
 高度、宽度、悬浮、透明度	Height, width, floating, transparency
 浮窗位置	Floating bar position
@@ -4071,7 +4074,7 @@ Shift、Ctrl、空格、删除键的小技巧	Tips for Shift, Ctrl, Space and De
 手写认生僻字用。轻量版随手写模型下载，完整版已内置。	For recognizing rare characters in handwriting. The light build downloads it with the handwriting model; the full build includes it.
 日语手写认假名和汉字用。轻量版装「日语」插件时下载，完整版已内置。	For recognizing kana and kanji in Japanese handwriting. The light build downloads it with the Japanese plugin; the full build includes it.
 旧格式，可删除后改装新版。	Old format; you can delete it and install the new version.
-完整版的一半大小，九键首选稍差，26 键一样准。和完整版二选一。CyIME 自行训练。	Half the size of the full version; slightly weaker top picks on 9-key, same accuracy on QWERTY. Use either this or the full version. Trained by CyIME.
+完整版的一半大小，九键首选稍差，26 键一样准。和完整版二选一。DustOra 自行训练。	Half the size of the full version; slightly weaker top picks on 9-key, same accuracy on QWERTY. Use either this or the full version. Trained by DustOra.
 已停用，请改装词组模型。来源：RIME-LMDG，CC-BY-4.0。	Retired; please install the phrase model instead. Source: RIME-LMDG, CC-BY-4.0.
 已停用，可删除。来源：UER-py，Apache-2.0。	Retired; you can delete it. Source: UER-py, Apache-2.0.
 Rime 官方五笔86，支持拼音反查。	Official Rime Wubi 86 with pinyin lookup.
@@ -4158,7 +4161,7 @@ Rime 官方五笔86，支持拼音反查。	Official Rime Wubi 86 with pinyin lo
 暂时算不出总开销。	The total cost can't be calculated for now.
 装好后在键盘菜单里，不用联网。	Once installed it's in the keyboard menu. No internet needed.
 插件和当前版本不兼容，没有加载	This plugin isn't compatible with this version and wasn't loaded
-。请更新 CyIME。	. Please update CyIME.
+。请更新 DustOra。	. Please update DustOra.
 不含编译生成的文件	Excludes compiled files
 包含全部文件	Includes all files
 · Rime 方案压缩包(.zip、.tar.gz)\n· 单个方案或词库文件(.schema.yaml、.dict.yaml)	· Rime scheme archives (.zip, .tar.gz)\n· Single scheme or dictionary files (.schema.yaml, .dict.yaml)
@@ -4215,9 +4218,9 @@ Rime 官方五笔86，支持拼音反查。	Official Rime Wubi 86 with pinyin lo
 现在选的语音模型不支持{0}，换一个支持的模型。点这里去设置	The selected voice model doesn't support {0}; choose one that does. Tap here for settings
 语音模型加载出错（{0}），文件可能坏了，删掉重新下载这个模型。点这里去设置	The voice model failed to load ({0}); its files may be damaged. Delete and download it again. Tap here for settings
 语音模型加载出错，文件可能坏了，删掉重新下载这个模型。点这里去设置	The voice model failed to load; its files may be damaged. Delete and download it again. Tap here for settings
-语音识别运行库加载不了（{0}），请重新安装 CyIME 再试；还不行请把手机型号反馈给我们	The speech runtime can't be loaded ({0}). Reinstall CyIME and try again; if it still fails, tell us your phone model
-语音识别运行库加载不了，请重新安装 CyIME 再试；还不行请把手机型号反馈给我们	The speech runtime can't be loaded. Reinstall CyIME and try again; if it still fails, tell us your phone model
-语音服务没能启动：系统可能拦了 CyIME 在后台启动，请在手机设置里允许 CyIME 自启动、后台运行后再试	The voice service couldn't start: the system may be blocking CyIME from starting in the background. Allow CyIME to auto-start and run in the background, then try again
+语音识别运行库加载不了（{0}），请重新安装 DustOra 再试；还不行请把手机型号反馈给我们	The speech runtime can't be loaded ({0}). Reinstall DustOra and try again; if it still fails, tell us your phone model
+语音识别运行库加载不了，请重新安装 DustOra 再试；还不行请把手机型号反馈给我们	The speech runtime can't be loaded. Reinstall DustOra and try again; if it still fails, tell us your phone model
+语音服务没能启动：系统可能拦了 DustOra 在后台启动，请在手机设置里允许 DustOra 自启动、后台运行后再试	The voice service couldn't start: the system may be blocking DustOra from starting in the background. Allow DustOra to auto-start and run in the background, then try again
 语音进程加载模型时退出了：可能内存不够，关掉几个应用再试；还不行就删掉重新下载语音模型。点这里去设置	The voice process quit while loading the model, possibly from low memory. Close some apps and try again; if it still fails, delete and re-download the voice model. Tap here for settings
 本地语音已关闭，又没有能用的在线语音。点这里去设置	Local voice is off and no online voice is available. Tap here for settings
 语音没能准备好：本地语音模型还没下载好，或在线语音没配置。点这里去设置	Voice isn't ready: the local voice model isn't downloaded yet, or online voice isn't set up. Tap here for settings
@@ -4293,7 +4296,7 @@ WebDAV 同步与备份	WebDAV sync and backup
 按钮不满一行时靠左，多到要滑动时照旧。	Few buttons sit on the left; a full, scrolling row is unchanged.
 按钮不满一行时居中，多到要滑动时照旧。	Few buttons sit in the middle; a full, scrolling row is unchanged.
 按钮不满一行时靠右，多到要滑动时照旧。	Few buttons sit on the right; a full, scrolling row is unchanged.
-CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。在「错词反馈」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录错词」默认关闭，记下的只存在本机。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. When uploading or sharing from “Typo reports”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record wrong words automatically” is off by default and what it records stays on this device. What you normally handwrite and type is never uploaded automatically.
+DustOra 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 DustOra 词库。在「错词反馈」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录错词」默认关闭，记下的只存在本机。平时手写和打字的原文不会自动上传。	DustOra uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve DustOra's dictionary. When uploading or sharing from “Typo reports”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record wrong words automatically” is off by default and what it records stays on this device. What you normally handwrite and type is never uploaded automatically.
 打错的句子	Typos to report
 打错了	Typo
 记下	Record
@@ -4316,7 +4319,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 改想打的句子	Edit the sentence you meant
 删掉这条	Delete this item
 会把勾选的这几条发给作者，只用来改进打字：打的字母或数字、出来的句子、想打的句子、候选栏前几个、输入方式、哪一天、应用版本和一个随机编号。不发你在哪个应用里打的、前后文字和几点钟。	The ticked items are sent to the author only to improve typing: the letters or digits typed, the sentence that came out, the sentence you meant, the top candidates, input method, date, app version and a random ID. The app you typed in, surrounding text and time of day are not sent.
-CyIME 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 CyIME 词库。在「错词反馈」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录错词」默认关闭，记下的只存在本机。在「问题反馈」页上传或分享时，只有你写的问题、勾选的日志、机型、系统、键盘设置、用过键盘的应用名、版本及随机编号，用于查问题；录日志要自己点开始，日志里打的字在记下之前就换成记号，录下的只存在本机。平时手写和打字的原文不会自动上传。	CyIME uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve CyIME's dictionary. When uploading or sharing from “Typo reports”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record wrong words automatically” is off by default and what it records stays on this device. When uploading or sharing from “Report a problem”, only what you wrote, the ticked logs, device model, system, keyboard settings, names of the apps where you used the keyboard, version and a random ID are sent, to track down the problem; logging only starts when you tap Start, typed text is replaced by placeholders before it is written, and logs stay on this device. What you normally handwrite and type is never uploaded automatically.
+DustOra 默认使用本地输入与识别。主动启用在线语音或其他联网服务时，相应音频或文本会发送给您选择的服务商。手写贡献和贡献滑行轨迹须同意 CC0 1.0 才能向魔搭上传。手写包含题目、笔迹、时间、识别结果（如有）、机型、版本及随机编号。滑行只在「贡献滑行轨迹」页开启贡献时发送题目、布局、轨迹及随机编号，平时打字不记录。贡献样本可公开使用。在「贡献词库」页分享或上传时，只有列表里勾选的词、拼音和次数，用于改进 DustOra 词库。在「错词反馈」页上传或分享时，只有勾选的那几条：按键、出来的句子、想打的句子、当时候选栏前几个、输入方式、日期、版本及随机编号，用于改进打字；「自动记录错词」默认关闭，记下的只存在本机。在「问题反馈」页上传或分享时，只有你写的问题、勾选的日志、机型、系统、键盘设置、用过键盘的应用名、版本及随机编号，用于查问题；录日志要自己点开始，日志里打的字在记下之前就换成记号，录下的只存在本机。平时手写和打字的原文不会自动上传。	DustOra uses on-device input and recognition by default. When you turn on online voice or other network services, the related audio or text is sent to the provider you choose. Handwriting and glide-path contributions require agreeing to CC0 1.0 before uploading to ModelScope. Handwriting includes prompts, strokes, timing, recognition results (if any), device model, version and a random ID. Glide data is only sent when contribution is turned on in “Contribute glide paths”, with prompts, layout, paths and a random ID; everyday typing isn't recorded. Contributed samples may be used publicly. When sharing or uploading from “Contribute dictionary”, only the ticked words, pinyin and counts in the list are sent, to improve DustOra's dictionary. When uploading or sharing from “Typo reports”, only the ticked items are sent: the keys, the sentence that came out, the sentence you meant, the top candidates at the time, input method, date, version and a random ID, to improve typing; “Record wrong words automatically” is off by default and what it records stays on this device. When uploading or sharing from “Report a problem”, only what you wrote, the ticked logs, device model, system, keyboard settings, names of the apps where you used the keyboard, version and a random ID are sent, to track down the problem; logging only starts when you tap Start, typed text is replaced by placeholders before it is written, and logs stay on this device. What you normally handwrite and type is never uploaded automatically.
 问题反馈	Report a problem
 录日志	Log
 开始记录了。把问题弄出来一次，再点菜单里的「记录日志」结束	Logging started. Make the problem happen once, then tap “Log” in the menu again to stop
@@ -4425,7 +4428,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 输入法目录里有一份认不出版本的 {0}，点获取可以替换	The keyboard folder has a {0} of unknown version. Tap Get to replace it
 替换同名文件	Replace file
 输入法目录里已有一份 {0}，认不出是哪一版（可能是自己放进去的，或从别处拷来的）。替换会删掉它，换成下载的「{1}」。	The keyboard folder already has a {0} of unknown version (maybe you put it there or copied it from elsewhere). Replacing deletes it and installs the downloaded “{1}”.
-删除 {0}？它不是 CyIME 认得的版本，删除后不能恢复。	Delete {0}? It isn't a version CyIME recognizes. This can't be undone.
+删除 {0}？它不是 DustOra 认得的版本，删除后不能恢复。	Delete {0}? It isn't a version DustOra recognizes. This can't be undone.
 认不出版本	Unknown version
 和「{0}」同名，挡着它安装	Same name as “{0}”, blocking its install
 耗电 ≈0	Battery ≈0
@@ -4469,8 +4472,8 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 入口：键盘下方那排按钮 › {0}	Entry: button row below the keys › {0}
 # 整句模型小档和首次提示（12-02）
 整句模型(小，17 MB)	Sentence model (small, 17 MB)
-强烈推荐：只有 17 MB，打字一样快，比不装准得多；精简版、完整版再准一些。几档选一。CyIME 自行训练。	Strongly recommended: only 17 MB, just as fast, far more accurate than none; the compact and full versions are a little more accurate. Pick one. Trained by CyIME.
-完整版的一半大小，几乎一样准。几档选一。CyIME 自行训练。	Half the size of the full version and almost as accurate. Pick one. Trained by CyIME.
+强烈推荐：只有 17 MB，打字一样快，比不装准得多；精简版、完整版再准一些。几档选一。DustOra 自行训练。	Strongly recommended: only 17 MB, just as fast, far more accurate than none; the compact and full versions are a little more accurate. Pick one. Trained by DustOra.
+完整版的一半大小，几乎一样准。几档选一。DustOra 自行训练。	Half the size of the full version and almost as accurate. Pick one. Trained by DustOra.
 整句模型(小)	Sentence model (small)
 九键、14 键、26 键、双拼都用；比完整版小一半，几乎一样准。	Used by 9-key, 14-key, QWERTY and double pinyin; half the size of the full version and almost as accurate.
 九键、14 键、26 键、双拼都用；只有 17 MB，打字一样快，强烈推荐。	Used by 9-key, 14-key, QWERTY and double pinyin; only 17 MB and just as fast. Strongly recommended.
@@ -4513,6 +4516,9 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 实体键盘上，按 ` 后输入形码字母或声调数字 1–5。未选择形码表时，h、s、p、n、z 分别对应横、竖、撇、点、折。	On a physical keyboard, press ` then enter a shape code or tone 1–5. Without a shape table, h, s, p, n and z represent strokes.
 辅助码显示在候选栏的拼音后，例如“辅 nz·ˇ”。按退格键时优先删除辅助码。	Hints appear after pinyin, e.g. 辅 nz·ˇ. Backspace removes hints first.
 悬浮工具栏	Floating toolbar
+显示屏幕键盘	Show on-screen keyboard
+连接物理键盘时仍使用完整屏幕键盘，不收起为悬浮工具栏	Keep the full on-screen keyboard while a physical keyboard is connected
+已开启显示屏幕键盘，不显示悬浮工具栏	On-screen keyboard is enabled. The floating toolbar is not shown
 工具栏已固定在{0}，此选项不可用	Toolbar fixed at {0}. This option is unavailable
 工具栏已隐藏，此选项不可用	Toolbar hidden. This option is unavailable
 显示工具栏	Show toolbar
@@ -4555,7 +4561,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 {0} 已发布，点击查看发布页	{0} released. Tap to view the release page
 {0} 暂无适用于此设备的安装包，点击查看发布页	No compatible package for {0}. Tap to view the release page
 {0}，点击重试	{0}. Tap to retry
-请允许 CyIME 安装应用，然后重新点击「检查更新」	Allow CyIME to install apps, then tap Check for updates again
+请允许 DustOra 安装应用，然后重新点击「检查更新」	Allow DustOra to install apps, then tap Check for updates again
 当前版本 {0}，另有 {1} 个历史版本。按发布时间倒序排列，点击版本号可展开详情。	Current version {0}. Tap any of the {1} intermediate releases, newest first, for details.
 当前版本 {0}，以下为本次更新内容	Current version {0}. Changes in this release
 当前版本 {0}，最新版本 {1}	Current version {0}, latest version {1}
@@ -4667,7 +4673,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 在另一台设备的剪贴板同步页点击「扫码连接」并扫描二维码。两台设备需连接同一 Wi-Fi。	On the other device, tap Scan to connect in Clipboard sync and scan the code. Both devices must use the same Wi-Fi.
 选择声母或韵母，再点击要分配的按键。	Select an initial or final, then tap the key to assign.
 删除此双拼方案？	Delete this double pinyin scheme?
-部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。	Some devices cannot report keyboard status. If CyIME is enabled and working, skip this step.
+部分设备无法读取启用状态。若已在系统设置中启用 DustOra 且可正常输入，可跳过此步骤。	Some devices cannot report keyboard status. If DustOra is enabled and working, skip this step.
 前往发布页查看	View release page
 仅连接指定的接口地址	Connect only to the specified endpoint
 请先在「WebDAV 同步与备份」中填写网盘地址、账号和应用密码，无需重复填写。	Enter the server address, account and app password once under WebDAV sync and backup.
@@ -4705,7 +4711,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 语音引擎启动失败。请重试，若问题仍然存在，请检查语音模型是否下载完整。{0}	Speech engine failed to start. Try again or check the model download in speech settings. {0}
 服务器已断开连接	Server disconnected
 请先停用此词库并应用更改，然后再删除	Disable this dictionary and apply changes before deleting it
-此文件不是有效的 CyIME 备份	This file is not a valid CyIME backup
+此文件不是有效的 DustOra 备份	This file is not a valid DustOra backup
 无权访问此文件夹（HTTP 403）	Access denied to this folder (HTTP 403)
 找不到指定地址，请检查服务器地址（HTTP 404）	Address not found. Check the server address (HTTP 404)
 服务器不支持此操作，请确认所填地址为 WebDAV 地址（HTTP 405）	Operation unsupported. Check the WebDAV address (HTTP 405)
@@ -4714,7 +4720,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 方案尚未生效，请稍后重试。若问题仍然存在，请在「已安装的方案」中点击「重新部署(修复)」	Scheme not yet active. Try again later or use Redeploy (repair) under Installed schemes
 无法切换到「{0}」：{1}	Cannot switch to “{0}”: {1}
 仅删除此布局，保留词库和学习记录。若正在使用此布局，将切换至中文 26 键。	Delete only this layout and keep dictionaries and learning history. If in use, switch to Chinese 26-key.
-当前安装包未经官方签名，可能已被修改。输入法可读取输入内容，请卸载此版本并从官方下载页重新安装 CyIME。	This package lacks the official signature and may have been modified. An input method can read what you type. Uninstall this version and reinstall CyIME from the official download page.
+当前安装包未经官方签名，可能已被修改。输入法可读取输入内容，请卸载此版本并从官方下载页重新安装 DustOra。	This package lacks the official signature and may have been modified. An input method can read what you type. Uninstall this version and reinstall DustOra from the official download page.
 浅色角标在键盘上隐藏，仍可输入对应符号。	Faded corner labels are hidden but their symbols remain available.
 全拼和双拼支持中英文整句输入。关闭后，仅保留中文中常用的英文词，如 ok、bug、B站。	Enter Chinese and English together in full or double pinyin. When off, only common English terms such as ok, bug and B站 are offered.
 14 键支持中英文整句输入，九键不支持。关闭后，九键和 14 键仅保留中文中常用的英文词，如 ok、bug、B站。	Mixed sentences are supported on 14 keys but not nine keys. When off, both layouts offer only common English terms such as ok, bug and B站.
@@ -4918,7 +4924,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 已导出跨端备份	Cross-device backup exported
 未全部合并，已导入的内容会保留。{0}	Partial merge. Imported items were kept. {0}
 请检查文件后重试	Check the file and try again
-请选择 CyIME 跨端 JSON 备份	Select a CyIME cross-device JSON backup
+请选择 DustOra 跨端 JSON 备份	Select a DustOra cross-device JSON backup
 正在导出选词记录…	Exporting Rime selections…
 正在合并选词记录…	Merging Rime selections…
 请先结束当前输入，等待词库准备完成后再操作	Finish composing and wait for dictionaries to be ready.
@@ -4942,7 +4948,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 将覆盖当前的自定义按键符号、滑动动作、符号栏及符号预设。词库、主题和其他设置不会改变。	This replaces your current custom key symbols, swipe actions, symbol bars and symbol presets. Dictionaries, themes and other settings stay unchanged.
 自定义按键备份已导出	Custom key backup exported
 自定义按键已恢复	Custom keys restored
-不是 CyIME 自定义按键备份	Not a CyIME custom key backup
+不是 DustOra 自定义按键备份	Not a DustOra custom key backup
 不支持此按键备份版本	Unsupported custom key backup version
 存在不匹配的自建布局，请先恢复对应手机备份	Custom layout mismatch. Restore the matching phone backup first.
 这个方案没有对应的合并键规则	This scheme has no matching merged-key rules
@@ -5049,7 +5055,7 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 权重 {0}	Weight {0}
 导入「{0}」	Imported “{0}”
 开启后还没收到过新短信。	No new SMS received since this was turned on.
-收到验证码短信后这里没有变化，就是短信没送到 CyIME：多半是系统的「验证码保护」拦下了（小米、华为、荣耀、OPPO、vivo 等默认开着），在系统短信或隐私设置里关掉它。	If this line stays the same after a verification SMS arrives, the SMS never reached CyIME. Usually the system's own verification-code protection held it back (on by default on Xiaomi, Huawei, Honor, OPPO, vivo and others); turn it off in the system Messages or privacy settings.
+收到验证码短信后这里没有变化，就是短信没送到 DustOra：多半是系统的「验证码保护」拦下了（小米、华为、荣耀、OPPO、vivo 等默认开着），在系统短信或隐私设置里关掉它。	If this line stays the same after a verification SMS arrives, the SMS never reached DustOra. Usually the system's own verification-code protection held it back (on by default on Xiaomi, Huawei, Honor, OPPO, vivo and others); turn it off in the system Messages or privacy settings.
 最近收到短信：{0}，认出了验证码	Last SMS received: {0}, code recognized
 最近收到短信：{0}，里面没认出验证码	Last SMS received: {0}, no code recognized
 最近认出验证码：{0}	Last code recognized: {0}
@@ -5058,10 +5064,14 @@ CyIME 默认使用本地输入与识别。主动启用在线语音或其他联�
 笔画辅助	Stroke filter
 键盘手写	Keyboard handwriting
 上下滑动按键输入角标里的符号和数字	Swipe keys up or down to enter corner symbols and digits
-九键上下左右滑选字母、合并键左右滑选字母，角标改为长按	Flick on 9-key or merged keys to pick letters; corner symbols use long press
-一笔划过多个按键输入整词（26 键与九键），角标改为长按	Glide across keys to enter whole words on 26-key and 9-key; corner symbols use long press
-打拼音时在键盘上划横竖撇点折筛候选字，角标改为长按	Draw a stroke on the keyboard while typing Pinyin to filter candidates; corner symbols use long press
-中文 26 键上直接手写认字，点按照常打字母，角标改为长按	Handwrite directly on the Chinese 26-key layout while taps still type letters; corner symbols use long press
+上下滑动按键输入角标里的符号和数字；开启滑行或手写的按键自动改为长按弹出角标	Swipe keys up or down to enter corner symbols and digits; keys using glide or handwriting switch corners to long press
+双字母键左右滑	Merged-key left/right swipe
+14 键与合并键左滑输入左边的字母、右滑输入右边的，与角标上下滑同时生效	Swipe left or right on 14-key and merged keys to enter that side's letter while vertical corner swipes stay active
+九键上下左右滑选字母，数字改为长按	Swipe up, down, left, or right on 9-key to pick letters and hold for digits
+九键上下左右滑选字母，数字改为长按；双字母键左右滑在「九键与 14 键」单独开关	Swipe up, down, left, or right on 9-key to pick letters and hold for digits; merged-key left/right swipe is toggled under 9-key & 14-key
+一笔划过多个按键输入整词；英文、中文 26 键与九键可在「键盘布局 › 滑行输入」分别开关	Glide across keys to enter whole words; toggle English, Chinese 26-key, and 9-key separately under Keyboard Layout › Glide Typing
+打拼音时在键盘上划横竖撇点折筛候选字，未打拼音时不影响角标滑动与键盘手写	Draw strokes on the keyboard while typing Pinyin to filter candidates; idle corner swipes and keyboard handwriting stay active
+中文 26 键未打拼音时直接在字母区手写认字，点按照常打字母，可与英文滑行和笔画辅助并存	Handwrite directly on Chinese 26-key letters when idle while taps still type letters; works alongside English glide and stroke filter
 打拼音时点候选栏的「辅」补声调或笔画	Tap "Aux" on the candidate bar while typing Pinyin to add tone or stroke filters
 自带双拼可直接输入形码，也可点候选栏右侧的「辅」再补码。	Built-in double Pinyin supports direct shape codes, or tap "Aux" on the candidate bar to filter.
 打拼音时可补形码、笔画或声调筛字；需要手动补码时，候选栏右侧会出现「辅」。	Filter Pinyin candidates by shape, stroke, or tone; an "Aux" button appears on the right of the candidate bar when manual input is needed.
@@ -5107,7 +5117,7 @@ TLS 握手失败	TLS handshake failed
 不在同一网段或电脑已换地址	Different subnet or computer IP changed
 手机与已保存的电脑地址不在同一网段（可能换了 Wi-Fi，且校园/研究室网络屏蔽了自动发现）。请确认在同一 Wi-Fi 后重新扫码，或开启下方「通过网盘同步」跨网络同步。	Your phone and the saved computer address are on different subnets (you may have switched Wi-Fi while campus/lab Wi-Fi blocks auto-discovery). Check that both are on the same Wi-Fi and scan the QR code again, or turn on "Sync via cloud drive" below.
 电脑未响应同步端口	Computer didn't respond on the sync port
-电脑端 CyIME 可能未启动、未开启互联，或端口与地址已变化。请确认电脑端已开启互联，必要时重新扫码连接。	CyIME on the computer may not be running, Device Link may be off, or its IP/port changed. Check Device Link on the computer and scan the QR code again if needed.
+电脑端 DustOra 可能未启动、未开启互联，或端口与地址已变化。请确认电脑端已开启互联，必要时重新扫码连接。	DustOra on the computer may not be running, Device Link may be off, or its IP/port changed. Check Device Link on the computer and scan the QR code again if needed.
 连接超时或被网络拦截	Connection timed out or blocked
 可能原因：1) 校园/研究室或公共 Wi-Fi 开启了设备隔离，禁止局域网设备互连；2) 电脑当前网络设为「公用网络」，被 Windows 防火墙拦截；3) 电脑已休眠或关机。若无法直连，建议开启下方「通过网盘同步」。	Possible causes: 1) Campus/lab or public Wi-Fi has client isolation blocking LAN peer connections; 2) Windows is set to a "Public" network and blocked by the firewall; 3) The computer is asleep or off. If direct sync isn't possible, turn on "Sync via cloud drive" below.
 安全证书校验失败，请重新扫码配对	Certificate verification failed; scan QR code again
@@ -5116,10 +5126,168 @@ TLS 握手失败	TLS handshake failed
 最近发送验证码：{0}，已发到其他设备	Last verification code sent: {0}, delivered to other devices
 最近发送验证码失败（{0}）：{1}	Last verification code failed ({0}): {1}
 尚未配对电脑或其他设备	No computer or other device paired yet
-对端 CyIME 版本较旧，不支持接收验证码	The other device's CyIME version is too old to receive verification codes
+对端 DustOra 版本较旧，不支持接收验证码	The other device's DustOra version is too old to receive verification codes
 对端已撤销配对，请重新连接	Pairing was revoked on the other device; reconnect
 对端已暂停同步	Sync is paused on the other device
 对端暂时无法接收（{0}）	The other device can't receive right now ({0})
 未能连上对端设备	Could not reach the other device
 验证码已过期，未能连上对端设备	Verification code expired before reaching the other device
 {0}（验证码仅走局域网直连，不经网盘）	{0} (verification codes use direct LAN only, never cloud drive)
+
+提示设置	Notification settings
+公开问题追踪	Public issue tracker
+查看已知问题与修复进度，或直接在 GitHub 提交反馈	Browse known issues and fix progress, or open a new issue on GitHub
+1. 点击「开始记录」\n2. 重现问题\n3. 返回此页，点击「结束，填写问题」。填写说明后，点击「提 GitHub Issue」或「分享」。	1. Tap "Start recording"\n2. Reproduce the issue\n3. Return here and tap "Finish and describe". Fill in the details, then tap "Open GitHub Issue" or "Share".
+提 GitHub Issue	Open GitHub Issue
+完整诊断日志已复制到剪贴板，可在 GitHub Issue 中粘贴	Full diagnostic log copied to clipboard; paste it into the GitHub Issue
+本地存储	Local storage
+不含应用本身	Excludes the app itself
+· 应用本身另占 {0}	· App binary takes another {0}
+说话人声纹	Speaker voiceprint
+本机声纹识别与防误触特征	On-device speaker profile for voice filtering
+语音调优录音	Speech tuning recordings
+开发与调优期间保存的本地语音样本	Local audio samples saved during speech tuning
+个人手写模型	Personal handwriting model
+本机训练或自适应生成的个人手写权重	On-device adapted personal handwriting weights
+手写训练样本	Handwriting training samples
+本机采集的手写笔迹样本与草稿	Handwriting stroke samples and drafts collected on this device
+导出快照与临时数据	Exported snapshots & temp data
+外部专属目录中的调试快照、导出文件与其他残留数据	Debug snapshots, exports, and leftover files in external app storage
+已保存的字幕	Saved captions
+实时字幕保存的文字记录	Transcripts saved from live captions
+删除已下载的整句、手写和语音模型？重新下载前对应离线功能不可用。	Delete downloaded sentence, handwriting, and speech models? Those offline features will be unavailable until re-downloaded.
+删除本机保存的全部语音调优录音片段？不影响语音识别功能。	Delete all locally saved speech tuning recordings? Normal voice recognition is unaffected.
+删除导入本机的个人手写与公式模型？删除后将回退到内置或已下载模型。	Delete personal handwriting and math models imported onto this device? DustOra will fall back to built-in or downloaded models.
+删除本机录制的手写训练样本与外置题库？已导出的样本不受影响，日常手写识别不受影响。	Delete locally recorded handwriting training samples and external prompt sets? Exported samples and normal handwriting recognition are unaffected.
+删除应用私有目录中保存的实时字幕记录？系统「下载」公共目录中的文件不受影响。	Delete live caption transcripts saved in app storage? Files in the system Downloads folder are unaffected.
+清理外部目录中的导出快照与临时数据？不影响当前生效的词库和设置。	Clear exported snapshots and temporary files in external app storage? Active dictionaries and settings are unaffected.
+删除实时字幕保存的说话人声纹特征？之后开启区分说话人时会重新建立。	Delete saved speaker voiceprints for live captions? They will be rebuilt next time speaker separation is used.
+清除输入方案编译缓存？不影响词库和自定义配置，下次启动自动重建。	Clear compiled input scheme cache? Dictionaries and custom configs are kept and rebuilt automatically on next launch.
+删除方案市场缓存的安装包？已安装的方案不受影响。	Delete cached scheme packages from the market? Installed schemes are unaffected.
+清空剪贴板历史？已固定和已分组的内容会保留，其余删除后无法恢复。	Clear clipboard history? Pinned and grouped items are kept; other items cannot be recovered.
+删除历史运行日志与问题反馈录制的日志？当日活跃日志文件会保留。	Delete historical runtime logs and recorded feedback logs? Today's active log file is kept.
+清除图片与临时文件缓存？	Clear image and temporary file cache?
+确定清理该项数据吗？	Clear this data item?
+项目与开源	Project & open source
+开源仓库	Source repository
+公开缺陷追踪与功能建议	Public bug tracker and feature requests
+开发者主页	Developer profile
+更新与诊断	Updates & diagnostics
+本机内置各版本更新说明与提示开关	Built-in release notes and update prompt toggle
+提交 GitHub Issue 或导出脱敏诊断包	Open a GitHub Issue or export a redacted diagnostic bundle
+查看运行内存、本地存储占用并按项清理	Inspect runtime memory, local storage breakdown, and clear items
+查看或导出本机运行与崩溃日志	View or export on-device runtime and crash logs
+查看在线功能说明与常见问题	Read online user guide and FAQ
+记录详细调试信息用于本机排查	Record verbose debug logs for local troubleshooting
+许可与声明	Licenses & notices
+本地处理边界、可选联网功能与数据同步说明	On-device processing boundaries, optional network features, and sync details
+GNU GPLv3 及第三方开源组件许可清单	GNU GPLv3 and third-party open-source component licenses
+上游项目、词库方案与社区贡献致谢	Credits to upstream projects, dictionary schemes, and contributors
+趣味彩蛋，默认关闭；开启后启动设置页展示模拟开屏	Easter egg (off by default); shows a mock splash screen when opening Settings
+DustOra 隐私策略	DustOra Privacy Policy
+本地处理与存储	On-device processing & storage
+可选联网服务	Optional online services
+剪贴板与跨设备同步	Clipboard & cross-device sync
+更新检查与下载源	Update checks & download mirrors
+诊断反馈与自愿贡献	Diagnostics & voluntary contributions
+开源可审计	Open source & auditable
+更新日期：2026年12月10日	Last updated: December 10, 2026
+# 1.16.10 辅助码解耦、中排分号键与滑动距离统一
+辅助码方案	Auxiliary code schemes
+触发方式	Trigger methods
+大写字母输入形码	Uppercase letters for shape codes
+分号键引导辅助码	Semicolon key guides auxiliary codes
+中排显示分号键	Show semicolon key on middle row
+候选栏显示「辅」键	Show "Aux" button on candidate bar
+九键滑动动作与左栏符号	9-key swipe actions & left rail symbols
+角标与动作滑动距离	Corner symbol & action swipe distance
+选字母与拂动距离	Letter swipe & flick distance
+角标与动作滑动距离：{0} dp	Corner symbol & action swipe distance: {0} dp
+选字母与拂动距离：{0} dp	Letter swipe & flick distance: {0} dp
+26 键、14 键、九键角标符号与自定义滑动动作共用，距离越大越不易误触	Shared by 26-key, 14-key, and 9-key corner symbols and custom swipe actions; larger values reduce accidental triggers
+双字母键左右滑选字母、九键拂动、日语假名拂动共用，距离越大越不易误触	Shared by 2-letter key horizontal swipes, 9-key flicks, and Japanese kana flicks; larger values reduce accidental triggers
+在 L 右侧增加分号键（第二排与第一排同为 10 键，自动锁定对齐排列）	Add a semicolon key to the right of L (both top and middle rows have 10 keys; row stagger is locked to aligned)
+26 键在 L 右侧增加分号键（第一排与第二排同为 10 键，自动锁定对齐排列）	Add a semicolon key to the right of L on 26-key (top and middle rows both have 10 keys; row stagger is locked to aligned)
+已开启「中排显示分号键」，第一排与第二排同为 10 键，自动锁定对齐排列	"Show semicolon key on middle row" is enabled; top and middle rows both have 10 keys, so row stagger is locked to aligned
+当前双拼方案在中排使用分号键，第一排与第二排同为 10 键，自动锁定对齐排列	Current double-pinyin scheme uses a middle-row semicolon key; top and middle rows both have 10 keys, so row stagger is locked to aligned
+辅助码方案与触发方式相互独立：选用形码表或声调笔画不会自动显示「辅」键。独立四码音形方案（小鹤音形、五笔、仓颉）在「语言与方案」中直接启用，无需在此配置。	Auxiliary code tables and trigger methods are independent: selecting a shape table or stroke/tone assist never forces an "Aux" button onto the candidate bar. Standalone 4-code schemes (Flypy YinXing, Wubi, Cangjie) are enabled directly in "Languages & schemes".
+全拼与双拼通用（26 键、14 键及自建字母/合并键）；选择形码表本身不会强制显示候选栏「辅」键，请配合下方触发方式使用。	Works for both full and double Pinyin (26-key, 14-key, and custom letter/merged layouts); selecting a table does not force an "Aux" button—choose a trigger method below.
+全拼、九键、14 键与双拼通用：展开候选页底部显示五笔画筛选，也可配合下方分号键或「辅」键输入笔画与声调	Works across full Pinyin, 9-key, 14-key, and double Pinyin: shows the 5-stroke filter row at the bottom of expanded candidates, and works with the semicolon or "Aux" button for strokes and tones
+关闭 · 不做无引导直接拆码	Off · no unguided direct shape splitting
+直接辅助 · 双拼两码后直接敲 1–2 键形码（如 xnld），切回全拼自动停用，不显示「辅」键	Direct · type 1–2 shape keys right after 2 double-pinyin keys (e.g. xnld); inactive in full Pinyin, hides "Aux" button
+直接辅助 · 双拼两码后直接敲五笔画 hspnz，不显示「辅」键	Direct · type 5-stroke keys (hspnz) right after 2 double-pinyin keys; hides "Aux" button
+请先选择形码表或开启笔画与声调辅助	Select a shape table or enable stroke & tone assist first
+请先选择形码表	Select a shape table first
+未生效 · 请先选择形码表或开启笔画与声调辅助	Inactive · select a shape table or enable stroke & tone assist first
+未生效 · 请先选择形码表	Inactive · select a shape table first
+全拼与双拼打拼音时用 Shift 或长按输入大写字母筛形码（如 xiaoLD、xnLD），空闲与大写锁定仍正常输入英文，不显示「辅」键	Filter by shape codes using Shift or long-press uppercase letters while composing Pinyin (e.g. xiaoLD, xnLD); idle typing and Caps Lock still enter normal English, hides "Aux" button
+全拼与双拼打拼音时用 Shift 或长按输入大写字母筛形码（如 xiaoLD、xnLD；开启后组词中按 Shift 不再直接切英文首字母），空闲与大写锁定仍正常输入英文	Filter by shape codes using Shift or long-press uppercase letters while composing Pinyin (e.g. xiaoLD, xnLD; when enabled, pressing Shift during composition enters shape codes instead of uppercase English); idle typing and Caps Lock still enter normal English
+全拼与双拼打拼音时按 ; 引导形码、五笔画 hspnz 或声调 1–5（如 xiao;ld），空闲按 ; 正常输入分号，不显示「辅」键	Press ; while composing Pinyin to enter shape codes, 5-stroke keys (hspnz), or tones 1–5 (e.g. xiao;ld); idle ; types a normal semicolon, hides "Aux" button
+当前双拼方案已将 ; 用作 ing 韵母，打字中分号优先输入韵母；全拼与其他双拼可按 ; 引导形码、笔画 hspnz 或声调 1–5	Current double-pinyin scheme uses ; for the ing final while composing; full Pinyin and other double-pinyin schemes can press ; to enter shape codes, strokes (hspnz), or tones 1–5
+打拼音时候选栏右侧显示独立「辅」按钮，点按后输入形码或弹出笔画+声调小键盘	Show a dedicated "Aux" button on the right of the candidate bar while composing Pinyin to enter shape codes or open the stroke & tone pad
+全布局通用：输入拼音后输入数字 1–5 直接给当前音节加声调（含九键滑行/拂动长按数字、角标上下滑数字、数字行与物理键盘 1–5），不显示「辅」键	Works on all layouts: entering digits 1–5 while composing Pinyin adds a tone to the current syllable (including 9-key long-press/swipe digits, corner digits, number row, and hardware 1–5); hides "Aux" button
+# 1.16.10 物理键盘方向键选词与浮窗收起展开/自定义符号
+方向键	Arrow keys
+换候选	Switch candidates
+改拼音	Edit Pinyin
+移动光标	Move cursor
+← → 切换候选（到边界自动翻页），↑ ↓ 翻页，空格上屏高亮候选；Ctrl + ← → 移动拼音光标	← → switches candidates (auto-pages at boundary), ↑ ↓ turns pages, Space commits the highlighted candidate; Ctrl + ← → moves the Pinyin caret
+← → 在拼音编码内逐字母移动光标，↑ ↓ 翻页	← → moves the caret character by character inside Pinyin, ↑ ↓ turns pages
+先将已输入的字母原样上屏，再移动正文光标	Commits typed letters literally first, then moves the editor cursor
+展开工具栏	Expand toolbar
+收起工具栏	Collapse toolbar
+显示全部已启用按钮与自定义符号；也可点工具栏上的 ⋯ / ‹ 切换	Show all enabled buttons and custom symbols; can also toggle via ⋯ / ‹ on the toolbar
+中英文标点	Chinese / English punctuation
+在工具栏显示 °，/ ., 标点切换按钮	Show the °，/ ., punctuation toggle button on the toolbar
+设置按钮	Settings button
+在工具栏显示设置齿轮按钮	Show the Settings gear button on the toolbar
+自定义符号	Custom symbols
+在工具栏添加快捷符号，点按直接上屏（成对括号自动居中光标）	Add quick symbols to the toolbar; tap to insert directly (paired brackets center the cursor automatically)
+输入自定义符号	Enter custom symbol
+点击下方常用符号可快速添加或移除（最多 12 个）	Tap common symbols below to add or remove quickly (up to 12)
+收起时保留自定义符号	Keep custom symbols when collapsed
+工具栏收起时仍显示已添加的自定义符号	Still show added custom symbols while the toolbar is collapsed
+请先添加自定义符号	Add custom symbols first
+已删除的字词	Deleted words & characters
+全部键盘	All keyboards
+搜索已删除的字词	Search deleted words & characters
+已加入删除列表；清空搜索框或切到「删掉的候选」可随时恢复	Added to the deleted list; clear the search box or open "Removed candidates" to restore anytime
+已恢复「{0}」	Restored "{0}"
+删除会在所有键盘隐藏该字词；若只想换掉首选，可点下方目标字选「固定在第一」	Deleting hides this entry on all keyboards; if you only want to change the first choice, tap the target entry below and choose "Pin to first"
+字形辅助	Shape assist
+声调辅助	Tone assist
+引导入口	Guide triggers
+笔画筛选	Stroke filter
+键盘滑动筛笔画	Keyboard swipe stroke filter
+声调筛选	Tone filter
+字形、笔画与声调可各自独立开启，均不会自动显示「辅」键，所有辅助码均按正常字符逐键退格回删。独立四码音形方案（小鹤音形、五笔、仓颉）在「语言与方案」中直接启用，无需在此配置。	Shape, stroke, and tone assist can be enabled independently without showing an "Aux" button, and every auxiliary code key is removed one by one by Backspace. Standalone 4-code schemes (Flypy YinXing, Wubi, Cangjie) are enabled directly in "Languages & schemes".
+请先选择形码表或开启笔画筛选	Select a shape table or enable stroke filter first
+未生效 · 请先选择形码表或开启笔画筛选	Inactive · select a shape table or enable stroke filter first
+全拼、九键、14 键与双拼通用：展开候选页底部显示五笔画筛选，也可配合引导键输入 hspnz 筛字	Works across full Pinyin, 9-key, 14-key, and double Pinyin: shows the 5-stroke filter row at the bottom of expanded candidates, or enter hspnz via a guide trigger
+打拼音时在键盘上划横、竖、撇、点、折直接筛当前候选字（与「按键与手势 › 键盘滑动」同步）	Draw horizontal, vertical, left-falling, dot, or turning strokes on the keyboard while composing Pinyin to filter candidates (synced with "Keys & gestures › Keyboard slide")
+「滑动移动光标」已选为键盘滑动，需在「按键与手势」改回长按空格或关闭后才能用键盘滑动筛笔画	"Slide to move cursor" is set to keyboard slide; switch it back to long-press Space or off in "Keys & gestures" first
+未生效 · 「滑动移动光标」已选为键盘滑动，需在「按键与手势」改回长按空格或关闭后才能用键盘滑动筛笔画	Inactive · "Slide to move cursor" is set to keyboard slide; switch it back to long-press Space or off in "Keys & gestures" first
+配合分号键、「辅」键或实体键盘 ` 引导输入 1–5（或右手对称 6–9、0）按声调筛字	Filter characters by tone 1–5 (or symmetric right-hand 6–9, 0) after pressing ;, "Aux", or hardware `
+全布局通用：打拼音后输入左手 1–5 或右手对称 6–9、0 直接给当前音节标 1–5 声（含九键长按数字、角标数字、数字行与物理键盘），无需引导键	Works on all layouts: enter left-hand 1–5 or symmetric right-hand 6–9, 0 while composing Pinyin to mark tones 1–5 directly (including 9-key long-press digits, corner digits, number row, and hardware keyboard) without a guide key
+当前双拼方案已将 ; 用作 ing 韵母，打字中分号优先输入韵母；全拼与其他双拼可按 ; 引导已开启的形码、笔画或声调	Current double-pinyin scheme uses ; for the ing final while composing; full Pinyin and other double-pinyin schemes can press ; to enter enabled shape, stroke, or tone codes
+打拼音时按 ; 引导已开启的形码、五笔画 hspnz 或声调（如 xiao;ld），空闲按 ; 正常输入分号，不显示「辅」键	Press ; while composing Pinyin to enter enabled shape codes, 5-stroke keys (hspnz), or tones (e.g. xiao;ld); idle ; types a normal semicolon, hides "Aux" button
+请先选择形码表，或开启笔画筛选、声调筛选	Select a shape table, or enable stroke filter or tone filter first
+未生效 · 请先选择形码表，或开启笔画筛选、声调筛选	Inactive · select a shape table, or enable stroke filter or tone filter first
+26 键中排分号键已开启，可在「键盘布局 › 26 键」或自定义布局编辑中统一调整	26-key middle-row semicolon key is on; adjust it in "Keyboard layouts › 26-key" or custom layout editor
+也可使用 V 键角标或物理键盘输入分号；需要在 26 键中排常驻分号键可前往「键盘布局 › 26 键」开启	You can also enter ; via the V-key corner or a physical keyboard; open "Keyboard layouts › 26-key" to add a middle-row semicolon key
+打拼音时候选栏右侧显示独立「辅」按钮，点按后输入形码或弹出已开启的笔画/声调小键盘	Show a dedicated "Aux" button on the candidate bar while composing Pinyin to enter shape codes or open the enabled stroke/tone pad
+当前双拼方案默认在中排显示分号键，第一排与第二排同为 10 键，自动锁定对齐排列	Current double-pinyin scheme enables the middle-row semicolon key by default; top and middle rows both have 10 keys, so row stagger is locked to aligned
+微软双拼等需用分号打 ing 的方案默认开启；关闭后将 ing 移至 Shift 键（第二排与第一排同为 10 键时自动锁定对齐排列）	Enabled by default for schemes like Microsoft double Pinyin that use ; for ing; turning it off moves ing onto Shift (row stagger is locked to aligned when both rows have 10 keys)
+在 L 右侧增加分号键（第二排与第一排同为 10 键，自动锁定对齐排列；可用于标点、微软双拼或辅助码引导）	Add a semicolon key to the right of L (both top and middle rows have 10 keys, locking row stagger to aligned; usable for punctuation, Microsoft double Pinyin, or auxiliary code guiding)
+未放到 Shift 键时，26 键默认开启「键盘布局 › 26 键」中的中排显示分号键。	When not placed on Shift, 26-key enables "Show semicolon key on middle row" in "Keyboard layouts › 26-key" by default.
+在第二排增加分号键，也可长按拖到其他位置	Add a semicolon key to the middle row; long-press to drag it elsewhere
+开启后，对应字母的文字和按键底色随主题强调；两个选项均关闭时使用普通按键颜色。备用空位不显示在键盘中。只有开启“中排显示分号键”才增加分号按键。	When on, those letters and their keys use the theme's accent color. With both off, keys use the normal color. Spare slots aren't shown on the keyboard. A semicolon key is only added when "Show semicolon key on middle row" is on.
+整句模型(完整，198 MB)	Sentence model (full, 198 MB)
+九键、14 键、26 键、双拼通用：完整词组模型配 6 层树注意力重排（详情页另可选 8 层增强版），长句首选显著提升。	For 9-key, 14-key, 26-key, and double Pinyin: full phrase model paired with 6-layer tree-attention reranking (8-layer max version also available in details) for major long-sentence accuracy gains.
+整句模型(精简，49 MB)	Sentence model (compact, 49 MB)
+不到旧精简版一半体积，配 6 层树注意力重排，准确率反超旧完整版。几档选一。DustOra 自行训练。	Less than half the old compact size with 6-layer tree-attention reranking, outperforming the old full model. Pick one. Trained by DustOra.
+整句模型(小，24 MB)	Sentence model (small, 24 MB)
+强烈推荐：仅 24 MB，含词组模型与 4 层树注意力重排，逐键一样快，长句比旧 200 MB 版更准。几档选一。DustOra 自行训练。	Strongly recommended: only 24 MB with phrase model and 4-layer tree-attention reranking, zero per-key overhead, more accurate than the old 200 MB model. Pick one. Trained by DustOra.
+支持九键、14 键、26 键和双拼，占用约 49 MB。	Supports 9-key, 14-key, 26-key, and double Pinyin; uses about 49 MB.
+支持九键、14 键、26 键和双拼，占用 24 MB。	Supports 9-key, 14-key, 26-key, and double Pinyin; uses 24 MB.
+优先节省内存：改用轻量版整句模型（24 MB）。	Save memory by using the lite sentence model (24 MB).

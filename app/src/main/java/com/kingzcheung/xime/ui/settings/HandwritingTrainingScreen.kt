@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SaveAlt
@@ -180,9 +179,6 @@ data class TrainingUiState(
     val checking: Boolean = false,
     /** 个人手写模型：null 没有，true 在用，false 已停用。 */
     val personalModel: Boolean? = null,
-    /** 贡献样本：已上传的条数（样本文件前这么多行），正在上传时不能再点。 */
-    val uploaded: Int = 0,
-    val uploading: Boolean = false,
     /** 贡献样本写什么：随机、只写某一类，或者自己输入的字词。 */
     val choice: ContributePromptDeck.Choice = ContributePromptDeck.Choice.Random,
 ) {
@@ -203,7 +199,7 @@ sealed class TrainingEvent {
 
 /**
  * 训练模式：只做数据收集，按题库顺序出题，样本逐条写入 app 私有目录。
- * [contribute] 为 true 时是公开版的「贡献手写样本」：题目每人随机，也可以只写某一类或自己输入（[selectChoice]），样本另存一处，可分享或上传。
+ * [contribute] 为 true 时是公开版的「贡献手写样本」：题目每人随机，也可以只写某一类或自己输入（[selectChoice]），样本另存一处，可分享。
  */
 class HandwritingTrainingViewModel @JvmOverloads constructor(
     app: android.app.Application,
@@ -246,8 +242,7 @@ class HandwritingTrainingViewModel @JvmOverloads constructor(
             }
             formulaBank = bank
             _state.update {
-                it.copy(counts = counts, personalModel = personalModelState(),
-                    uploaded = if (contribute) HandwritingContribution.uploadedCount(app) else 0)
+                it.copy(counts = counts, personalModel = personalModelState())
             }
             if (contribute) {
                 withContext(Dispatchers.IO) { contributePrompts }
@@ -736,33 +731,6 @@ class HandwritingTrainingViewModel @JvmOverloads constructor(
         }
     }
 
-    /** 贡献样本：把还没上传的样本传给作者（只传新写的）。 */
-    fun upload() {
-        if (_state.value.uploading) return
-        _state.update { it.copy(uploading = true) }
-        viewModelScope.launch {
-            val app = getApplication<android.app.Application>()
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    HandwritingContribution.upload(app, store.samples(), BuildConfig.VERSION_NAME)
-                }
-                _state.update { it.copy(uploaded = HandwritingContribution.uploadedCount(app)) }
-                val heldNote = if (result.held > 0) "；${result.held} 条(长公式、一段话)服务器暂时收不了，可以用右上角「分享样本文件」发给作者" else ""
-                _events.emit(TrainingEvent.Message(when {
-                    result.count > 0 -> "已上传 ${result.count} 条，谢谢$heldNote"
-                    result.held > 0 -> "没有能上传的新样本$heldNote"
-                    else -> "没有新写的样本"
-                }))
-            } catch (e: Exception) {
-                Log.w(TRAINING_TAG, "upload failed", e)
-                FileLogger.e(TRAINING_TAG, "upload failed", e)
-                _events.emit(TrainingEvent.Message("上传失败：${e.message}，可以改用分享"))
-            } finally {
-                // 分批上传中途失败时，已确认的批次也算传了
-                _state.update { it.copy(uploading = false, uploaded = HandwritingContribution.uploadedCount(app)) }
-            }
-        }
-    }
 
     /** 外置题库没装（题库文件不在、也没导入过公式）：菜单里标出来。 */
     fun bankMissing(bank: TrainingBank): Boolean {
@@ -776,10 +744,9 @@ class HandwritingTrainingViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 store.clearSamples()
-                if (contribute) HandwritingContribution.resetUploaded(getApplication())
             }
             misses = emptyList()
-            _state.update { it.copy(counts = emptyMap(), check = null, uploaded = 0) }
+            _state.update { it.copy(counts = emptyMap(), check = null) }
             if (_state.value.bank == TrainingBank.Missed) selectBank(TrainingBank.Missed)
             _events.emit(TrainingEvent.Message("已清空样本"))
         }
@@ -1049,13 +1016,9 @@ private fun HandwritingTrainingBody(
                 }
             }
 
-            // 贡献题：顶栏下面一行说清楚怎么写、写了多少、点哪里上传，不用翻右上角菜单
+            // 贡献题：顶栏下面一行说清楚怎么写、写了多少、点哪里分享，不用翻右上角菜单
             if (contribute) ContributeStatusRow(
                 total = state.totalSamples,
-                pending = (state.totalSamples - state.uploaded).coerceAtLeast(0),
-                uploading = state.uploading,
-                canUpload = HandwritingContribution.uploadAvailable(),
-                onUpload = { withConsent { viewModel.upload() } },
                 onShare = { withConsent { viewModel.export(share = true) } },
             )
             if (contribute) ContributeChoiceRow(
@@ -1578,16 +1541,12 @@ private fun ContributeChoiceRow(
 }
 
 /**
- * 贡献题顶栏下面的一行：没写时告诉人怎么写；写了以后显示写了几条、几条没上传，右边是「上传」。
- * 接收端不可用时右边换成「分享」（发文件给作者）。
+ * 贡献题顶栏下面的一行：没写时告诉人怎么写；写了以后显示写了几条，右边是「分享」（发文件给作者）。
+ * 上传已移除。
  */
 @Composable
 private fun ContributeStatusRow(
     total: Int,
-    pending: Int,
-    uploading: Boolean,
-    canUpload: Boolean,
-    onUpload: () -> Unit,
     onShare: () -> Unit,
 ) {
     Row(
@@ -1596,24 +1555,15 @@ private fun ContributeStatusRow(
     ) {
         Text(
             text = when {
-                total == 0 -> "请在框内书写上方显示的字，点击「下一题」保存。完成部分题目后即可上传。"
-                pending == 0 -> "已写 $total 条，都已上传"
-                else -> "已写 $total 条，$pending 条还没上传"
+                total == 0 -> "请在框内书写上方显示的字，点击「下一题」保存。完成部分题目后即可分享。"
+                else -> "已写 $total 条"
             },
             fontSize = 13.sp,
             lineHeight = 17.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        if (canUpload) Button(
-            onClick = onUpload,
-            enabled = pending > 0 && !uploading,
-            modifier = Modifier.padding(start = 8.dp).testTag("contribute-upload"),
-        ) {
-            Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.width(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(if (uploading) "上传中…" else "上传")
-        } else if (total > 0) OutlinedButton(onClick = onShare, modifier = Modifier.padding(start = 8.dp)) {
+        if (total > 0) OutlinedButton(onClick = onShare, modifier = Modifier.padding(start = 8.dp)) {
             Text("分享")
         }
     }

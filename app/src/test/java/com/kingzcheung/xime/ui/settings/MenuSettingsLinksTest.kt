@@ -20,11 +20,11 @@ class MenuSettingsLinksTest {
     }
 
     /** 除纯动作和临时状态外，每个菜单功能都有设置项；新增菜单功能时要在这里决定归属。
-     * 纯动作（无对应设置页）：智能整理（点一下就整理）、翻译（点开离线翻译面板）、扫码（打开相机）。 */
+     * 纯动作（无对应设置页）：翻译（点开离线翻译面板）、扫码（打开相机）。 */
     @Test fun onlyActionsAndTransientStatesHaveNoSetting() {
         val noSetting = setOf(
             ToolbarButton.SETTINGS, ToolbarButton.EMOJI, ToolbarButton.SYMBOL,
-            ToolbarButton.SMART_CLEANUP, ToolbarButton.TRANSLATE, ToolbarButton.SCAN,
+            ToolbarButton.TRANSLATE, ToolbarButton.SCAN,
         )
         assertEquals(ToolbarButton.entries.toSet() - noSetting, MenuSettingsTitles.keys)
         for (b in noSetting) assertNull(b.id, menuSettingsEntry(ToolbarButtonItem.Builtin(b)))

@@ -25,19 +25,19 @@ internal object SpeechStartProblems {
 
     /** 识别用的运行库没装上或这台手机加载不了。 */
     fun runtimeMissing(detail: String?): String =
-        "语音识别运行库加载不了${detail?.takeIf { it.isNotBlank() }?.let { "（$it）" }.orEmpty()}，请重新安装 CyIME 再试；还不行请把手机型号反馈给我们"
+        "语音识别运行库加载不了${detail?.takeIf { it.isNotBlank() }?.let { "（$it）" }.orEmpty()}，请重新安装 DustOra 再试；还不行请把手机型号反馈给我们"
 
     /** 绑不上语音进程：系统拦了后台启动。 */
-    const val SERVICE_UNAVAILABLE = "语音服务没能启动：系统可能拦了 CyIME 在后台启动，请在手机设置里允许 CyIME 自启动、后台运行后再试"
+    const val SERVICE_UNAVAILABLE = "语音服务没能启动：系统可能拦了 DustOra 在后台启动，请在手机设置里允许 DustOra 自启动、后台运行后再试"
 
     /** 语音进程加载模型时退出了：内存不够或模型文件坏了。 */
     const val PROCESS_DIED = "加载语音模型时进程意外退出。请关闭部分应用释放内存。若问题仍然存在，请重新下载语音模型。$OPEN_SETTINGS"
 
-    /** 本地离线语音被关掉、又没有可用的在线接口。 */
-    const val LOCAL_OFF = "本地语音已关闭，又没有能用的在线语音。$OPEN_SETTINGS"
+    /** 本地离线语音被关掉。 */
+    const val LOCAL_OFF = "本地语音已关闭，请在设置里打开语音转文本。$OPEN_SETTINGS"
 
-    /** 按下话筒时没有能用的识别后端：本地模型没准备好，或选了在线又没配好。 */
-    const val NOT_READY = "语音没能准备好：本地语音模型还没下载好，或在线语音没配置。$OPEN_SETTINGS"
+    /** 按下话筒时没有能用的识别后端：本地模型没准备好。 */
+    const val NOT_READY = "语音没能准备好：本地语音模型还没下载好。$OPEN_SETTINGS"
 
     /** 原因没报上来时的兜底：仍然告诉人去哪查。 */
     const val UNKNOWN = "语音引擎启动失败。请重试，若问题仍然存在，请检查语音模型是否下载完整。$OPEN_SETTINGS"

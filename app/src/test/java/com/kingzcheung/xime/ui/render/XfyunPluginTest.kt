@@ -63,7 +63,7 @@ class XfyunPluginTest {
         val root = listOf(File("../store/plugins/packages"), File("store/plugins/packages")).first { it.isDirectory }
         values["baseUrl"] = "https://compatible.example.test/v1"
         values["model"] = "existing-model"
-        for ((name, version) in mapOf("ai-reply" to "0.7.0", "ai-rewrite" to "0.3.2", "translate" to "0.3.0")) {
+        for ((name, version) in mapOf("ai-rewrite" to "0.3.2", "translate" to "0.3.0")) {
             val dir = File(rule.activity.cacheDir, name).apply { mkdirs() }
             java.util.zip.ZipFile(File(root, "$name-$version.xipk")).use { zip ->
                 zip.getInputStream(zip.getEntry("main.lua")).use { input ->
@@ -77,7 +77,6 @@ class XfyunPluginTest {
                 assertEquals("Bearer another-provider-key", headers["Authorization"])
                 assertEquals("existing-model", body.getString("model"))
                 val reply = when (name) {
-                    "ai-reply" -> """{"candidates":["好呀","可以"]}"""
                     "ai-rewrite" -> "我明天早上八点到公司，你们先开会吧。"
                     else -> "See you tomorrow."
                 }
@@ -97,7 +96,7 @@ class XfyunPluginTest {
 
     @Test fun sparkTranslationRewriteAndRepliesUseOnlySparkCredentials() {
         values["provider"] = spark
-        for (name in listOf("translate", "ai-rewrite", "ai-reply")) {
+        for (name in listOf("translate", "ai-rewrite")) {
             var called = false
             val lua = runtime(name) { url, headers, body ->
                 called = true
@@ -106,7 +105,6 @@ class XfyunPluginTest {
                 assertEquals("spark-x", body.getString("model"))
                 assertEquals("disabled", body.getJSONObject("thinking").getString("type"))
                 val reply = when (name) {
-                    "ai-reply" -> """{"candidates":["好呀","可以"]}"""
                     "ai-rewrite" -> "我明天早上八点到公司，你们先开会吧。"
                     else -> "See you tomorrow."
                 }
@@ -121,7 +119,7 @@ class XfyunPluginTest {
     }
 
     @Test fun existingPluginInstancesCheckTheCredentialsOfTheSelectedProvider() {
-        for (name in listOf("translate", "ai-rewrite", "ai-reply")) {
+        for (name in listOf("translate", "ai-rewrite")) {
             values.remove("provider")
             values.remove("sparkPassword")
             val lua = runtime(name) { _, _, _ -> error("Settings must not contact a service") }

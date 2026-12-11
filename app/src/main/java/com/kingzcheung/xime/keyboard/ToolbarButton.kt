@@ -45,10 +45,8 @@ enum class ToolbarButton(
     SETTINGS("settings", "更多设置", Icons.TwoTone.Settings),
     // 豆包式面板新增的内置入口（2026-12-10 精简改版）：翻译原来是插件按钮，
     // 改内置后点开离线翻译插件（com.kingzcheung.xime.plugin.translate，离线模型）；在线的 AI 改写翻译另走剪贴板长按。
-    SMART_CLEANUP("smart_cleanup", "智能整理", Icons.TwoTone.AutoAwesome),
     SUPER_PREDICTION("super_prediction", "超级联想", Icons.TwoTone.EmojiObjects),
     TRANSLATE("translate", "翻译", Icons.TwoTone.Translate),
-    SPEAK_SEND("speak_send", "说完即发", Icons.TwoTone.Send),
     HELP("help", "帮助与反馈", Icons.TwoTone.HelpOutline),
     // 通用扫码（2026-12-10 精简改版第三轮）：复用配对扫码的相机链路，链接用浏览器打开、其余复制。
     // 豆包式面板两页 4×2 共 16 格已满，不进 DEFAULT_MENU；用户可在“定制工具栏”里加上。
@@ -72,17 +70,17 @@ enum class ToolbarButton(
     companion object {
         // 豆包式快览行（默认工具栏）：只放最常用的几个；面板里同样有这些入口（豆包也两处都放）。
         // 仅在用户还没有保存工具栏偏好时使用，保留已有选择及顺序。
-        val DEFAULT_VISIBLE = linkedSetOf(TRADITIONAL, CLIPBOARD, SMART_CLEANUP, PHRASES, TRANSLATE, EMOJI)
+        val DEFAULT_VISIBLE = linkedSetOf(TRADITIONAL, CLIPBOARD, PHRASES, TRANSLATE, EMOJI)
 
-        /** 豆包式面板默认两页 4×2、共 16 项，按豆包顺序；「定制工具栏」排第 7（第一页末尾）。 */
+        /** 豆包式面板默认两页 4×2、共 14 项，按豆包顺序；「定制工具栏」排第 7（第一页末尾）。 */
         val DEFAULT_MENU = listOf(
-            VOICE, EMOJI, SCHEMA, SMART_CLEANUP, PHRASES, CLIPBOARD, ARRANGE, HANDWRITING_LOOKUP,
-            SUPER_PREDICTION, TRANSLATE, TRADITIONAL, FLOAT, ONE_HANDED, SPEAK_SEND, SETTINGS, HELP,
+            VOICE, EMOJI, SCHEMA, PHRASES, CLIPBOARD, ARRANGE, HANDWRITING_LOOKUP,
+            SUPER_PREDICTION, TRANSLATE, TRADITIONAL, FLOAT, ONE_HANDED, SETTINGS, HELP,
         )
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
         val LAYOUT_GESTURES = listOf(T9_FLICK, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
-        val TOGGLES = setOf(FLOATING, ONE_HANDED, TRADITIONAL, SPEAK_SEND) + LAYOUT_GESTURES
+        val TOGGLES = setOf(FLOATING, ONE_HANDED, TRADITIONAL) + LAYOUT_GESTURES
 
         val CUSTOMIZABLE = entries.toList()
 

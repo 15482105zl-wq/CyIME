@@ -240,17 +240,17 @@ class KeyboardInputPreferencesTest {
         assertTrue(com.kingzcheung.xime.keyboard.DeleteRepeatSpeed.KEY in KeyboardInputPreferences.watchedKeys)
     }
 
-    @Test fun `delete swipe reverse and clear distance default to the old behaviour and persist`() {
+    @Test fun `delete swipe reverse defaults to swipe-up clear-all and persists`() {
         val before = KeyboardInputPreferences.read(context)
-        assertEquals(false, before.reverseDeleteSwipe)
+        assertEquals(true, before.reverseDeleteSwipe)
         assertEquals(100f, before.clearSwipePercent, 0.001f)
         assertEquals(80f, before.clearSwipeDistanceDp, 0.001f)
-        assertEquals(before.reverseSymbolSwipe, before.deleteSwipeReversed)
-        before.copy(reverseDeleteSwipe = true, clearSwipePercent = 70f).save(context)
+        assertEquals(!before.reverseSymbolSwipe, before.deleteSwipeReversed)
+        before.copy(reverseDeleteSwipe = false, clearSwipePercent = 70f).save(context)
         val after = KeyboardInputPreferences.read(context)
-        assertEquals(true, after.reverseDeleteSwipe)
+        assertEquals(false, after.reverseDeleteSwipe)
         assertEquals(56f, after.clearSwipeDistanceDp, 0.001f)
-        assertEquals(before, after.copy(reverseDeleteSwipe = false, clearSwipePercent = 100f))
+        assertEquals(before, after.copy(reverseDeleteSwipe = true, clearSwipePercent = 100f))
         // 单独反向在「反转上下滑方向」之上再对调
         assertEquals(true, KeyboardInputPreferences(reverseDeleteSwipe = true).deleteSwipeReversed)
         assertEquals(false, KeyboardInputPreferences(reverseSymbolSwipe = true, reverseDeleteSwipe = true).deleteSwipeReversed)
@@ -507,16 +507,19 @@ class KeyboardInputPreferencesTest {
         assertEquals(false, KeyboardInputPreferences.read(context).numberPadTop789)
     }
 
-    /** 手机竖屏分体不分开，但存着的「分体键盘」不改；转到横屏再分开。 */
+    /** 手机与直板平板竖屏分体均不分开，但存着的「分体键盘」不改；转到横屏再分开。 */
     @Test fun `split keyboard shows only on wide screens and keeps the stored choice`() {
         SettingsPreferences.setSplitKeyboardEnabled(context, true)
         assertEquals(false, SettingsPreferences.isSplitKeyboardShown(context, 393, 853, 393))
+        assertEquals(false, SettingsPreferences.isSplitKeyboardShown(context, 934, 1493, 934))
         assertEquals(true, SettingsPreferences.isSplitKeyboardEnabled(context))
         assertEquals(true, KeyboardInputPreferences.read(context).splitKeyboardEnabled)
         assertEquals(true, SettingsPreferences.isSplitKeyboardShown(context, 853, 393, 393))
+        assertEquals(true, SettingsPreferences.isSplitKeyboardShown(context, 1493, 934, 934))
         SettingsPreferences.setSplitKeyboardEnabled(context, false)
         assertEquals(false, SettingsPreferences.isSplitKeyboardShown(context, 393, 853, 393))
         assertEquals(false, SettingsPreferences.isSplitKeyboardShown(context, 853, 393, 393))
+        assertEquals(false, SettingsPreferences.isSplitKeyboardShown(context, 1493, 934, 934))
     }
 
     @Test fun `switching key lighting preserves legacy bounce and manual overrides`() {

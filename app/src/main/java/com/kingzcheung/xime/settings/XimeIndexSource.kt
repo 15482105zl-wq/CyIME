@@ -90,7 +90,7 @@ object XimeIndexSource {
                 // 全部镜像都失败
                 Result.success(SchemesFetch(
                     CuratedRimeSchemes.merge(emptyList()).map { XimeIndexParser.toItem(it, appVersion) },
-                    "CyIME 内置目录(远程索引暂不可用)",
+                    "DustOra 内置目录(远程索引暂不可用)",
                 ))
             } catch (e: Exception) {
                 Log.e(TAG, "fetchSchemes failed", e)
@@ -142,6 +142,7 @@ object XimeIndexSource {
      */
     internal val RETIRED_PLUGIN_IDS = setOf(
         "online_asr", "typing_stats", "ai_translate", "ai_write", "kaomoji", "meme_bunny", "quick_send_demo",
+        "ai_reply",
         "funasr_asr", "tencent_asr", "volc_asr", "webdav_backup", "webdav_clipboard_sync", "ximed_sync",
     ).mapTo(HashSet()) { "com.kingzcheung.xime.plugin.$it" }
 

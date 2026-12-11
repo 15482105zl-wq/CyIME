@@ -28,34 +28,6 @@ import java.io.File
 class SpeechModelPickerTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun providerPresetIsEditableAndDoesNotTransferAnotherProvidersKey() {
-        val api = com.kingzcheung.xime.speech.OnlineSpeechApi
-        val context = rule.activity
-        api.save(context, com.kingzcheung.xime.speech.OnlineSpeechApi.Config(api.DEFAULT_BASE_URL, "synthetic-key", api.DEFAULT_MODEL))
-        rule.setContent {
-            XimeTheme(darkTheme = true) { com.kingzcheung.xime.ui.settings.OnlineSpeechApiSection() }
-        }
-        rule.onNodeWithText("OpenAI").performClick()
-        rule.onNodeWithText("Groq").performClick()
-        rule.onNodeWithTag("speech-api-url").assertDoesNotExist()
-        rule.onNodeWithTag("speech-api-test").assertIsNotEnabled()
-        rule.onNodeWithTag("speech-api-key").performTextInput("test-groq")
-        rule.onNodeWithTag("speech-api-test").assertIsEnabled()
-        rule.runOnIdle {
-            assertEquals("whisper-large-v3-turbo", api.config(context).model)
-            System.getenv("CYIME_RENDER_OUT")?.let { directory ->
-                val view = rule.activity.window.decorView
-                val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-                view.draw(Canvas(bmp))
-                File(directory, "voice-presets.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                bmp.recycle()
-            }
-        }
-        rule.onNodeWithText("修改接口配置").performClick()
-        rule.onNodeWithTag("speech-api-model").performTextReplacement("whisper-large-v3")
-        rule.runOnIdle { assertEquals("whisper-large-v3", api.config(context).model) }
-    }
-
     @Test fun downloadAndRetryBelongToOneModelAtLargeFontAndNeverSelectIt() {
         val target = SpeechModelCatalog.ZIPFORMER_JA
         val installed = SpeechModelCatalog.ZIPFORMER_JA_INT8

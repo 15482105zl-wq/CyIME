@@ -94,6 +94,9 @@ jobs:
       - name: Build Debug APKs
         run: ./gradlew assembleDebug --no-daemon
 
+      - name: Build Full Debug APKs
+        run: ./gradlew assembleDebug -PbundleModels=true -PpythonExecutable=python3 --no-daemon
+
       - name: Build Plugin XIPKs
         run: bash scripts/build-plugins.sh
 

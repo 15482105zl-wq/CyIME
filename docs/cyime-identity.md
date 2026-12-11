@@ -1,4 +1,22 @@
-# CyIME：命名与项目边界
+# DustOra：命名与项目边界
+
+正式产品名称：**DustOra**；仓库：`15482105zl-wq/DustOra`；安装身份（applicationId）：`com.dustan.dustora`。
+DustOra 是基于 Cyletix 的 CyIME 修改的版本，CyIME 本身是 `ximeiorg/Xime` 的 fork。
+
+## 2026-12-11 改名 DustOra（当前状态）
+
+- 应用显示名、输入法服务 label、设置/关于/引导文案、Toast 与分享文案、APK 文件名统一为 DustOra。
+- applicationId 由 `com.cyletix.cyime` 改为 `com.dustan.dustora`；源码 namespace 仍为 `com.kingzcheung.xime`，类名、插件 ID 不动。
+- 仓库由 `15482105zl-wq/CyIME` 改名为 `15482105zl-wq/DustOra`（旧地址自动跳转）；检查更新、下载页、关于页链接、README 全部指向新仓库。模型与词库下载、扩展商店源仍走上游地址，不动。
+- 图标：默认 facet 风格换成键帽 + 极光 D 定稿（前景 PNG `drawable-nodpi/cyime_facet_foreground.png`，自适应图标 `mipmap-anydpi-v26/cyime_launcher_facet.xml`，背景沿用深色渐变）；其余 3 风格 + 9 主题色不动。应用内 mark（`drawable/cyime_mark_facet.xml`，通知小图标与图标生成器用）仍是旧 facet 矢量，未换。
+- 输入方案显示名 `Cyletix10（实验）` 改为 `DustOra10（实验）`，ID `pinyin_cyletix10` 与类名不动。
+- 保存目录改名（只改新保存位置，不迁移旧文件）：图片 `Pictures/CyIME` → `Pictures/DustOra`，字幕 `下载/CyIME字幕` → `下载/DustOra字幕`。
+- 更新内容标题格式 `# CyIME x.y.z` → `# DustOra x.y.z`（`update/ReleaseNoteMarkdown.kt` 解析规则同步）。
+- 有意保留（数据兼容面 / 上游同步面）：namespace 与源码包路径、类名、plugin-core 包名与插件 ID、`xime.yaml` / `xime.custom.yaml` 文件名、扩展市场与 `index` 协议、SharedPreferences（`kime_settings`）/ Room 数据库名 / Keystore 别名 / 手写样本格式号等持久化标识、备份与导出格式标识（`cyime.dictionary.v1`、`.cyime-keys.json`、`cyime-hidden-candidates.txt`、portable key `"cyime"`）、Rime schema id（`cyime_*`）、词库文件头注释、日志标签、LAN 同步协议标识（mDNS 服务名 `CyIME-` 前缀、TLS 证书 CN `CyIME Device`、`"source": "CyIME-Android"`、WebDAV 文件夹 `CyIME-Sync`）、LICENSE 版权与上游署名。改动这些会丢失用户配置、断开旧设备配对或显著增加后续合并冲突。
+- 署名：关于页开源许可证写“DustOra（基于 CyIME 修改）”，NOTICE 保留上游 CyIME 来源；GPL-3.0 许可证文件本身不动。
+- 历史 release notes（`docs/releases/`）保留当时实际发布的名称与包名，不追改。
+
+## 2026-09-23 命名整理（历史：CyIME）
 
 决策日期：2026-09-23。正式产品名称：**CyIME**；维护者：Cyletix。
 

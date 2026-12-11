@@ -104,24 +104,6 @@ fun TypoReportScreen(onBack: () -> Unit) {
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (TypoReports.uploadAvailable()) Button(enabled = !busy && picked.isNotEmpty(), modifier = Modifier.weight(1f), onClick = {
-                    withConsent {
-                        busy = true
-                        scope.launch {
-                            val count = picked.size
-                            val message = try {
-                                withContext(Dispatchers.IO) { TypoReports.upload(app, picked, BuildConfig.VERSION_NAME) }
-                                "已上传 $count 条记录"
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (e: Exception) {
-                                FileLogger.e(TAG, "upload failed", e)
-                                "上传失败：${e.message ?: "未知错误"}。可以点「分享」发给作者"
-                            } finally { busy = false }
-                            snackbar.showSnackbar(com.kingzcheung.xime.ui.i18n.UiTexts.text(context, message))
-                        }
-                    }
-                }) { Text("上传 ${picked.size} 条") }
                 OutlinedButton(enabled = !busy && picked.isNotEmpty(), modifier = Modifier.weight(1f), onClick = {
                     withConsent {
                         scope.launch {
@@ -156,10 +138,7 @@ fun TypoReportScreen(onBack: () -> Unit) {
                     SettingsToggleItem(
                         icon = Icons.TwoTone.ReportProblem,
                         title = "自动记录错词",
-                        subtitle = if (TypoReports.uploadAvailable())
-                            "删除后重新输入或首选词有误的句子仅保存在本机，勾选后可上传或分享。"
-                        else
-                            "删除后重新输入或首选词有误的句子仅保存在本机，勾选后可分享。",
+                        subtitle = "删除后重新输入或首选词有误的句子仅保存在本机，勾选后可分享。",
                         checked = recording,
                         onCheckedChange = { recording = it; TypoReports.setRecording(app, it) },
                     )

@@ -93,16 +93,14 @@ class SettingsSecondaryLayoutGateTest {
     private data class Viewport(val width: Int, val height: Int, val font: Float)
     private val viewports = listOf(Viewport(280, 360, 2f), Viewport(360, 640, 1f))
 
-    @Test fun aboutPageKeepsLastCardAndStorageEntryReachable() {
+    @Test fun aboutPageKeepsLastCardReachable() {
         val viewport = mutableStateOf(viewports.first())
-        var storageOpens = 0
         rule.setContent {
             val v = viewport.value
             CompositionLocalProvider(LocalDensity provides Density(1f, v.font)) {
                 MaterialTheme {
                     Box(Modifier.requiredSize(v.width.dp, v.height.dp).testTag("about-host")) {
-                        AboutContent(onBack = {}, onNavigateToPrivacy = {}, onNavigateToLicenses = {},
-                            onNavigateToStorageSpace = { storageOpens++ })
+                        AboutContent(onBack = {}, onNavigateToPrivacy = {}, onNavigateToLicenses = {})
                     }
                 }
             }
@@ -113,10 +111,7 @@ class SettingsSecondaryLayoutGateTest {
             assertInside("about-host", rule.onNodeWithText("设备型号").performScrollTo().assertIsDisplayed(),
                 "关于页末项 $v")
             rule.assertGeometry("about-host", "关于页末项 $v")
-            rule.onNodeWithText("存储空间").performScrollTo().assertIsDisplayed()
-                .performTouchInput { click() }
         }
-        rule.runOnIdle { assertEquals(viewports.size, storageOpens) }
     }
 
     @Test fun iconPageKeepsStyleChoiceClickableAfterScrolling() {
@@ -257,7 +252,7 @@ class SettingsSecondaryLayoutGateTest {
             rule.runOnIdle { viewport.value = v }
             rule.assertGeometry("storage-host", "存储空间顶部 $v")
             rule.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
-            val lastCategory = rule.onNodeWithText("用户配置索引、联想词频缓存等")
+            val lastCategory = rule.onNodeWithText("设置、联想词频和数据库")
                 .performScrollTo().assertIsDisplayed()
             assertInside("storage-host", lastCategory, "存储空间末项 $v")
             rule.assertGeometry("storage-host", "存储空间末项 $v")

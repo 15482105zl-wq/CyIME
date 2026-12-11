@@ -25,9 +25,9 @@ class KeyboardMenuTest {
         var settings = 0
         rule.setContent {
             val actions = ToolbarButton.DEFAULT_MENU.map { button ->
-                ToolbarAction(ToolbarButtonItem.Builtin(button), active = button == ToolbarButton.SOUND && sound) {
+                ToolbarAction(ToolbarButtonItem.Builtin(button), active = button == ToolbarButton.TRADITIONAL && sound) {
                     when (button) {
-                        ToolbarButton.SOUND -> sound = !sound
+                        ToolbarButton.TRADITIONAL -> sound = !sound
                         ToolbarButton.FLOAT -> resized++
                         ToolbarButton.SETTINGS -> settings++
                         else -> Unit
@@ -42,10 +42,10 @@ class KeyboardMenuTest {
         rule.onNodeWithTag("menu-item:float").performClick()
         rule.onNodeWithTag("menu-item:settings").performClick()
         assertEquals(1, resized); assertEquals(1, settings)
-        rule.onNodeWithTag("menu-item:sound").assertIsSelected()
+        rule.onNodeWithTag("menu-item:traditional").assertIsSelected()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "已开启"))
             .performClick()
-        rule.onNodeWithTag("menu-item:sound").assertIsNotSelected()
+        rule.onNodeWithTag("menu-item:traditional").assertIsNotSelected()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "已关闭"))
         // Plain actions are not switches and carry no on/off state.
         rule.onNodeWithTag("menu-item:settings").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))

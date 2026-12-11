@@ -238,7 +238,7 @@ internal fun InstalledPluginsList(
                     }
                 }
             } else {
-                val activeAsrPluginId = SettingsPreferences.getSttOnlinePluginId(context)
+                // 在线语音已移除：没有语音插件可激活，ASR 一律 false。
                 val activeClipboardSyncPluginId = SettingsPreferences.getClipboardSyncPluginId(context)
                 items(uiState.extensions, key = { it.id }) { extension ->
                     ExtensionItem(
@@ -249,12 +249,12 @@ internal fun InstalledPluginsList(
                         onOpenMarketDetail = { onNavigateToPluginDetail(extension.id) },
                         isActive = when (extension.category) {
                             PluginCategory.ASR ->
-                                extension.id == activeAsrPluginId
+                                false
                             PluginCategory.CLIPBOARD_SYNC ->
                                 extension.id == activeClipboardSyncPluginId
                             else -> false
                         },
-                        // 语音页已改为内置在线接口，不再挑语音插件；剪贴板同步随 2026-12-10 精简改版砍掉，同步插件不再从这里激活。
+                        // 在线语音已移除，不再挑语音插件；剪贴板同步随 2026-12-10 精简改版砍掉，同步插件不再从这里激活。
                         onActivate = null
                     )
                 }
@@ -452,7 +452,7 @@ private fun ExtensionItem(
                 if (!hostCompatible) {
                     Text(
                         text = "插件和当前版本不兼容，没有加载" +
-                            if (hostRange.isNotEmpty()) "(要求 $hostRange)" else "。请更新 CyIME。",
+                            if (hostRange.isNotEmpty()) "(要求 $hostRange)" else "。请更新 DustOra。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                     )

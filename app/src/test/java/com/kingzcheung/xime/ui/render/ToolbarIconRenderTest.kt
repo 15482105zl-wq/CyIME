@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * 工具栏、菜单里的 AI 回复、AI 改写、翻译用线条图标，不再显示插件的单字（应、改、译）；
+ * 工具栏、菜单里的 AI 改写、翻译用线条图标，不再显示插件的单字（改、译）；
  * 简繁开关的图标是「简」或「繁」字（用户 2026-11-11），画成矢量图标、不排文字，和旁边图标一样高（11-17）。设置了 CYIME_RENDER_OUT 时另出浅色、深色图。
  */
 @RunWith(AndroidJUnit4::class)
@@ -51,7 +51,7 @@ class ToolbarIconRenderTest {
     }
 
     @Test fun ownPluginButtonsHaveIcons() {
-        for (plugin in listOf("ai-reply", "ai-rewrite", "translate")) {
+        for (plugin in listOf("ai-rewrite", "translate")) {
             assertNotNull(plugin, ownPluginButtonIcon(manifestButtonId(plugin)))
         }
         assertNull(ownPluginButtonIcon("com.example.other:open"))
@@ -67,7 +67,6 @@ class ToolbarIconRenderTest {
             ToolbarButtonItem.Builtin(ToolbarButton.EMOJI) to false,
             ToolbarButtonItem.Builtin(ToolbarButton.CLIPBOARD) to false,
             ToolbarButtonItem.Builtin(ToolbarButton.VOICE) to false,
-            plugin("ai_reply", "AI 回复", "应") to false,
             plugin("ai_rewrite", "AI 改写", "改") to false,
             plugin("translate", "翻译", "译") to false,
             ToolbarButtonItem.Builtin(ToolbarButton.TRADITIONAL) to false,

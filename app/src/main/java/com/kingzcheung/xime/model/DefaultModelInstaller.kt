@@ -177,8 +177,7 @@ object DefaultModelInstaller {
                                 if (!settings.contains(SettingsPreferences.KEY_STT_ENABLED)) {
                                     editor.putBoolean(SettingsPreferences.KEY_STT_ENABLED, true)
                                 }
-                                if (!settings.contains(SettingsPreferences.KEY_STT_USE_LOCAL) &&
-                                    SettingsPreferences.getSttOnlinePluginId(app).isBlank()) {
+                                if (!settings.contains(SettingsPreferences.KEY_STT_USE_LOCAL)) {
                                     editor.putBoolean(SettingsPreferences.KEY_STT_USE_LOCAL, true)
                                 }
                                 editor.apply()

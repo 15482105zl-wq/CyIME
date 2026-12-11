@@ -7,7 +7,7 @@ schema:
   name: 英文单词
   version: "1"
   author:
-    - Cyletix
+    - DustOra
   description: |
     英文 26 键：字母先进组字区，候选给出整词和补全；空格上屏首选，回车上屏所打字母。
   language: en

@@ -86,7 +86,7 @@ private fun exportPreparationLog(context: Context) {
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "CyIME 准备词库日志 - ${file.name}")
+            putExtra(Intent.EXTRA_SUBJECT, "DustOra 准备词库日志 - ${file.name}")
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             clipData = android.content.ClipData.newRawUri(null, uri)
@@ -119,7 +119,7 @@ private fun restartForPreparation(context: Context) {
  */
 internal fun imePickerFallbackHint(vendor: DeviceVendor): String? {
     return if (vendor == DeviceVendor.VIVO) "vivo / iQOO(OriginOS)的输入法选择框可能是空的。请点下面按钮打开系统输入法设置，" +
-        "在「默认输入法」(或「当前输入法」)里选 CyIME；如果打开的页面里没有，就进" +
+        "在「默认输入法」(或「当前输入法」)里选 DustOra；如果打开的页面里没有，就进" +
         "「设置 → 系统管理(或更多设置)→ 语言与输入法 → 默认输入法」，也可以在设置顶部搜索「默认输入法」。"
     else null
 }
@@ -301,10 +301,10 @@ internal fun SetupWizardContent(
             .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("按顺序完成下面两项，即可开始输入。", style = MaterialTheme.typography.bodyLarge)
-            SetupCard(1, "启用 CyIME", status.imeEnabled,
+            SetupCard(1, "启用 DustOra", status.imeEnabled,
                 if (status.imeEnabled) "已启用" else "待启用") {
                 if (!status.imeEnabled) {
-                    Text("在系统输入法列表中打开 CyIME，返回后会自动检查。")
+                    Text("在系统输入法列表中打开 DustOra，返回后会自动检查。")
                     Button(onClick = onEnable) { Text("去系统设置启用") }
                 }
             }
@@ -326,16 +326,16 @@ internal fun SetupWizardContent(
                     OutlinedButton(onClick = onRetry) { Text("重试准备") }
                 }
             }
-            SetupCard(2, "切换到 CyIME", status.imeEnabled && status.imeSelected,
+            SetupCard(2, "切换到 DustOra", status.imeEnabled && status.imeSelected,
                 if (status.imeEnabled && status.imeSelected) "已切换" else "待切换") {
                 if (!status.imeEnabled || !status.imeSelected) {
                     val canSwitch = status.imeEnabled
                     if (pickerFallbackHint == null) {
-                        Text("启用后，在输入法选择器中选中 CyIME。词库还在准备也不影响切换，准备好就能用。")
-                        Button(onClick = onSwitch, enabled = canSwitch) { Text("选择 CyIME") }
+                        Text("启用后，在输入法选择器中选中 DustOra。词库还在准备也不影响切换，准备好就能用。")
+                        Button(onClick = onSwitch, enabled = canSwitch) { Text("选择 DustOra") }
                     } else {
                         Text(pickerFallbackHint)
-                        Button(onClick = onOpenImeSettings, enabled = canSwitch) { Text("去系统设置选择 CyIME") }
+                        Button(onClick = onOpenImeSettings, enabled = canSwitch) { Text("去系统设置选择 DustOra") }
                         TextButton(onClick = onSwitch, enabled = canSwitch) { Text("仍用输入法选择框") }
                     }
                 }
@@ -350,7 +350,7 @@ internal fun SetupWizardContent(
                 Text(if (status.complete) "开始使用" else "完成两项后即可开始使用")
             }
             if (showSkipDetection) {
-                Text("部分设备无法读取启用状态。若已在系统设置中启用 CyIME 且可正常输入，可跳过此步骤。",
+                Text("部分设备无法读取启用状态。若已在系统设置中启用 DustOra 且可正常输入，可跳过此步骤。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onSkipDetection, modifier = Modifier.fillMaxWidth()) { Text("跳过检测并开始使用") }
             }

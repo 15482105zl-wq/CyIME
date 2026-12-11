@@ -23,7 +23,7 @@ import org.junit.Test
 class MenuSettingsShortcutTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun documentOcrAndSettingsAreOnTheFirstPage() {
+    @Test fun translateAndSettingsAreOnTheFirstPage() {
         val opened = mutableListOf<ToolbarButton>()
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
@@ -33,10 +33,10 @@ class MenuSettingsShortcutTest {
                 }
             }
         }
-        rule.onNodeWithTag("menu-item:ocr").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("menu-item:translate").assertIsDisplayed().performClick()
         rule.onNodeWithTag("menu-item:settings").assertIsDisplayed().performClick()
-        rule.runOnIdle { assertEquals(listOf(ToolbarButton.OCR, ToolbarButton.SETTINGS), opened) }
-        rule.assertGeometry("menu-host", "OCR 首屏入口")
+        rule.runOnIdle { assertEquals(listOf(ToolbarButton.TRANSLATE, ToolbarButton.SETTINGS), opened) }
+        rule.assertGeometry("menu-host", "翻译首屏入口")
     }
 
     @Test fun eightDefaultItemsFitOnePageAtMinimumNormalFontHeight() {
@@ -56,7 +56,7 @@ class MenuSettingsShortcutTest {
             androidx.compose.material3.MaterialTheme { SettingsScreen(initialRoute = SettingsRoutes.Theme) }
         }
         rule.onNodeWithContentDescription("返回").performClick()
-        rule.onNodeWithText("CyIME 设置").assertIsDisplayed()
+        rule.onNodeWithText("DustOra 设置").assertIsDisplayed()
     }
 
     @Test fun everyEntryStaysReachableAcrossMinimumPhoneAndTabletPanels() {

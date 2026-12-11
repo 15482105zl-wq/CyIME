@@ -1,7 +1,8 @@
-NOTICE for CyIME
+NOTICE for DustOra
 
-CyIME is an Android input method forked from Xime, maintained and developed by Cyletix.
-CyIME source: https://github.com/Cyletix/CyIME
+DustOra is an Android input method based on CyIME (forked from Xime).
+DustOra source: https://github.com/15482105zl-wq/DustOra
+Based on CyIME by Cyletix: https://github.com/Cyletix/CyIME
 Upstream Xime by Kor1 (kingzcheung) and contributors: https://github.com/ximeiorg/Xime
 The application is licensed under GNU GPL version 3; see licenses/CyIME-GPL-3.0.txt.
 Original copyright and third-party license notices are retained.

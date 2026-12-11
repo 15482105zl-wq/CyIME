@@ -48,7 +48,4 @@ class HandwritingContributionTest {
         assertNotNull(training.getJSONArray("strokes"))
     }
 
-    @Test fun uploadStaysHiddenUntilReceiverExists() {
-        assertEquals(HandwritingContribution.UPLOAD_URL.isNotEmpty(), HandwritingContribution.uploadAvailable())
-    }
 }

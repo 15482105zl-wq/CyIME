@@ -102,16 +102,16 @@ android {
 
     defaultConfig {
         // 安装身份（对外）与源码 namespace（内部）分离：
-        // applicationId 使用 CyIME 自己的包名，namespace 保留 com.kingzcheung.xime，
+        // applicationId 使用 DustOra 自己的包名，namespace 保留 com.kingzcheung.xime，
         // 以便继续跟踪上游、避免大规模移动源码目录。
-        applicationId = "com.cyletix.cyime"
+        applicationId = "com.dustan.dustora"
         minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = libs.versions.androidTargetSdk.get().toInt()
         // 按发布批次定号：兼容修复升 PATCH，兼容功能升 MINOR 并归零 PATCH。
         // 不兼容变更升 MAJOR；日常编辑不逐次升号。完整规则见 docs/packaging.md。
         // versionCode 是独立递增的交付序号；同批普通版与内置版共用。
-        versionCode = 20261610
-        versionName = "1.16.9"
+        versionCode = 20261614
+        versionName = "1.16.10"
 
 
         // Isolated Compose rendering on a local x86 emulator; ordinary device tests keep the full app.
@@ -184,7 +184,7 @@ android {
         }
         // 离线构建类型：initWith(release)，由 src/offline 的 manifest 叠加层移除 INTERNET 权限。
         // 产物（assembleOffline）供高敏感环境使用：系统层面禁止一切联网，模型/词库下载、
-        // 扩展商店、检查更新、在线语音、样本贡献、剪贴板同步在该构建中均不可用，
+        // 扩展商店、检查更新、样本贡献、剪贴板同步在该构建中均不可用，
         // 需配合完整版离线模型内置包。现有 assembleDebug/assembleRelease 任务不受影响。
         create("offline") {
             initWith(getByName("release"))
@@ -296,7 +296,7 @@ android {
 }
 
 android.applicationVariants.all {
-    val appName = "CyIME"
+    val appName = "DustOra"
     outputs.all {
         val abi = filters.find { it.filterType.toString() == "ABI" }?.identifier ?: "universal"
         val buildLabel = if (buildType.name == "debug") "-debug" else ""

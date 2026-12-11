@@ -243,7 +243,7 @@ class DeviceModelDefaultsTest {
         assertFalse(DefaultModelInstaller.isPendingDefault(stores.context, SpeechModelCatalog.PARAFORMER))
     }
 
-    @Test fun disabledOrOnlineFeaturesDoNotAutoDownloadTheirModels() {
+    @Test fun disabledFeaturesDoNotAutoDownloadTheirModels() {
         val stores = Stores()
         val context = stores.context
         DeviceDefaults.initialize(context) { device() }
@@ -251,11 +251,10 @@ class DeviceModelDefaultsTest {
         SettingsPreferences.setSttEnabled(context, false)
         assertEquals(listOf("ochwpro"), DefaultModelInstaller.requestedModelIds(context))
         SettingsPreferences.setSttEnabled(context, true)
-        SettingsPreferences.setSttOnlinePluginId(context, "online-provider")
-        assertEquals(listOf("ochwpro"), DefaultModelInstaller.requestedModelIds(context))
-        SettingsPreferences.setSttOnlinePluginId(context, "")
-        // 存的「不用本地」在在线接口没测试通过时不算数：语音仍用本地模型，照常下载。
+        // 在线语音已移除：不用本地也没有在线后端可走，不下载语音模型。
         SettingsPreferences.setSttUseLocal(context, false)
+        assertEquals(listOf("ochwpro"), DefaultModelInstaller.requestedModelIds(context))
+        SettingsPreferences.setSttUseLocal(context, true)
         assertEquals(listOf("ochwpro", "sensevoice-multilingual-int8"), DefaultModelInstaller.requestedModelIds(context))
     }
 

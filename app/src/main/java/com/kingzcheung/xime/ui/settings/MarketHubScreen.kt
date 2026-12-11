@@ -334,7 +334,7 @@ private fun SchemesMarketTab(
                         item {
                             Spacer(Modifier.height(8.dp))
                             val updatedAt = uiState.updatedAt.takeIf { it.isNotBlank() }
-                            val sourceLabel = if (uiState.source.isNotBlank()) "来源：${uiState.source}" else "来自 CyIME 官方源"
+                            val sourceLabel = if (uiState.source.isNotBlank()) "来源：${uiState.source}" else "来自 DustOra 官方源"
                             val footerText = buildString {
                                 append("共 ${uiState.filteredSchemes.size} 个方案($sourceLabel")
                                 if (updatedAt != null) append(" · 更新于 $updatedAt")
@@ -1863,7 +1863,7 @@ fun PluginDetailContent(
 internal fun retiredPluginNote(id: String): String = when (id.substringAfterLast('.')) {
     "ai_translate" -> "已并入「AI 改写」，可以卸载。翻译栏是插件市场里的「翻译」"
     "ai_write" -> "已并入「AI 改写」，可以卸载"
-    "online_asr" -> "已内置：语音转文本 › 在线语音，可以卸载"
+    "online_asr" -> "在线语音已移除，可以卸载"
     "typing_stats" -> "已内置：打字统计，可以卸载"
     "kaomoji" -> "已内置：颜文字键盘，可以卸载"
     else -> "已不再提供，可以卸载"

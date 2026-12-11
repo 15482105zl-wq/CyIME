@@ -1,6 +1,5 @@
 package com.kingzcheung.xime.update
 
-import com.kingzcheung.xime.model.DownloadMirrors
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -39,32 +38,17 @@ data class AppReleaseAsset(
 )
 
 /**
- * 不需要自己的服务器：版本信息直接取 GitHub Releases。
+ * 不需要自己的服务器：版本信息直接取咱们 fork 的 GitHub Releases。
  * 同一个仓库里还有 Windows 版（windows-日期）和模型（models）的发布，只认 x.y.z 标签；草稿和预发布不算。
- *
- * 国内常连不上 GitHub：发布时 scripts/store/sync_modelscope.py app 把同一版安装包传到魔搭 app/<版本>/，
- * 再写 app/releases.json（格式和 GitHub 发布列表相同，只有最新一版）。两边的安装包逐字节相同。
+ * 不走魔搭副本（那是上游的）：只查 GitHub。
  */
 object AppUpdateCatalog {
-    const val RELEASES_API = "https://api.github.com/repos/Cyletix/CyIME/releases?per_page=30"
-    const val RELEASES_PAGE = "https://github.com/Cyletix/CyIME/releases"
-    const val MODELSCOPE_RELEASES = DownloadMirrors.CYIME_MODELSCOPE + "app/releases.json"
-    const val MODELSCOPE_PAGE = "https://www.modelscope.cn/models/Cyletix/cyime-model/files"
+    const val RELEASES_API = "https://api.github.com/repos/15482105zl-wq/DustOra/releases?per_page=30"
+    const val RELEASES_PAGE = "https://github.com/15482105zl-wq/DustOra/releases"
 
-    fun releasesPage(domestic: Boolean): String = if (domestic) MODELSCOPE_PAGE else RELEASES_PAGE
+    fun releasesPage(): String = RELEASES_PAGE
 
-    fun githubAssetUrl(tag: String, name: String) = "https://github.com/Cyletix/CyIME/releases/download/$tag/$name"
-
-    fun modelscopeAssetUrl(tag: String, name: String) = DownloadMirrors.CYIME_MODELSCOPE + "app/$tag/$name"
-
-    /** 给安装包补上另一边的同名文件作备用线路。 */
-    fun withMirror(release: AppRelease, fromModelScope: Boolean): AppRelease {
-        fun mirrored(asset: AppReleaseAsset?): AppReleaseAsset? = asset?.let {
-            val other = if (fromModelScope) githubAssetUrl(release.tag, it.name) else modelscopeAssetUrl(release.tag, it.name)
-            it.copy(mirrors = (it.mirrors + other).filter { url -> url != it.url }.distinct())
-        }
-        return release.copy(asset = mirrored(release.asset), otherEdition = mirrored(release.otherEdition))
-    }
+    fun githubAssetUrl(tag: String, name: String) = "https://github.com/15482105zl-wq/DustOra/releases/download/$tag/$name"
 
     /** 安装包名带 -full 的是完整版（内置模型）。 */
     fun isFullEdition(asset: AppReleaseAsset): Boolean = apkName.find(asset.name)?.groupValues?.get(1) == "-full"
@@ -84,8 +68,8 @@ object AppUpdateCatalog {
     fun isStoreInstaller(installer: String?): Boolean = installer in STORE_INSTALLERS
 
     private val androidTag = Regex("""^v?(\d+\.\d+\.\d+)$""")
-    // CyIME-1.14.156-arm64-v8a.apk / CyIME-1.14.156-full-arm64-v8a.apk（1.14.72 里的完整版文件名是 1.14.73）。
-    private val apkName = Regex("""^CyIME-\d+(?:\.\d+)*(-full)?-(.+)\.apk$""")
+    // DustOra-1.14.156-arm64-v8a.apk / DustOra-1.14.156-full-arm64-v8a.apk（1.14.72 里的完整版文件名是 1.14.73）。
+    private val apkName = Regex("""^DustOra-\d+(?:\.\d+)*(-full)?-(.+)\.apk$""")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun parseVersion(text: String): List<Int> =
@@ -156,5 +140,5 @@ object AppUpdateCatalog {
 
     /** 下载目录里留下的安装包名对应的版本；用来清掉已经装上的旧包。 */
     fun versionOfApk(fileName: String): String? =
-        Regex("""^CyIME-(\d+(?:\.\d+)*)""").find(fileName)?.groupValues?.get(1)
+        Regex("""^DustOra-(\d+(?:\.\d+)*)""").find(fileName)?.groupValues?.get(1)
 }

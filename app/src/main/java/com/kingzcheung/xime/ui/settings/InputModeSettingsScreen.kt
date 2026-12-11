@@ -80,20 +80,6 @@ fun InputModeSettingsContent(
             }
             item {
                 Text(
-                    "在线功能（默认关闭）",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "在线语音、在线文本校正、AI 回复、在线翻译要自己填 API 密钥才用；没填密钥打不开，也不会联网。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            item {
-                Text(
                     "模型下载",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,

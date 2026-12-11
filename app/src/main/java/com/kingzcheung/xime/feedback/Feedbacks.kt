@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit
  * 自动带上这段日志、机型、系统和设置 → 上传（或分享）。偶尔才出的问题用「一直记着」，出了再点「存下刚才这段」；
  * 一直记着时闪退、卡死会自动存一段。
  *
- * 录下的日志只在手机上（files/feedback/recordings/<id>/），点上传才发出去；上传和贡献手写、词库、打错的句子
+ * 录下的日志只在手机上（files/feedback/recordings/<id>/），点上传才发出去；上传走
  * 同一个接收端（魔搭，[ContribUpload]），App 里不放任何密钥。
  */
 object Feedbacks {

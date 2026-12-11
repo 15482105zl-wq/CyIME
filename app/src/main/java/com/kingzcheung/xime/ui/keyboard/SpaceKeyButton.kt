@@ -113,6 +113,7 @@ fun SpaceKeyButton(
     val currentSwipeUp by rememberUpdatedState(onSwipeUp)
     val scope = rememberCoroutineScope()
     val view = LocalView.current
+    val context = LocalContext.current
     val density = LocalDensity.current
     var keyDown by remember { mutableStateOf(false) }
     val pressed = LocalKeyboardInputPreferences.current.keyHighlightEnabled && keyDown
@@ -191,6 +192,8 @@ fun SpaceKeyButton(
     }
     // 换语言后空格先写语言名再淡成图标（用户 11-09，像 iOS）；只在平时不写语言名时出现。
     val displayName = schemaName.replace("拼音九键", "拼音")
+    // 常态标签：语音开着时写“按住说话”，不开时回落到语言名（boss 2026-12-11 令）。
+    val spaceLabel = if (isSttEnabled) "按住说话" else displayName
     LaunchedEffect(displayName) { SpaceLanguageFlash.observe(displayName, android.os.SystemClock.uptimeMillis()) }
     val languageFlash = SpaceLanguageFlash.current
     val flashAlpha = remember { Animatable(0f) }
@@ -263,7 +266,15 @@ fun SpaceKeyButton(
                             SpaceHoldAction.VOICE_TOGGLE -> {
                                 // 工具栏麦克风已经在听时，长按只把它结束，松手不再动。
                                 startedVoice = !voiceOn
-                                onVoiceToggle?.invoke()
+                                if (startedVoice && !com.kingzcheung.xime.util.PermissionHelper.hasRecordAudioPermission(context)) {
+                                    // 没权限：先弹授权框，不直接开语音；授权回来键盘重现时
+                                    // startVoiceAfterPermission 自动接上语音（和工具栏麦克风同一条路）。
+                                    android.widget.Toast.makeText(context, "需要麦克风权限才能使用语音输入", android.widget.Toast.LENGTH_SHORT).show()
+                                    com.kingzcheung.xime.util.PermissionHelper.requestRecordAudioPermission(context)
+                                    startedVoice = false
+                                } else {
+                                    onVoiceToggle?.invoke()
+                                }
                                 voiceHolding = startedVoice && settings.voiceSwipeCancel
                                 if (startedVoice) { voiceHoldX = lastX; voiceHoldStarted = true; voiceLock?.space = spaceBounds }
                             }
@@ -324,16 +335,12 @@ fun SpaceKeyButton(
                                 }
                             }
                             // 空格上滑：长按还没开始时，往上比往旁边多、超过点击容差就到位；滑回来或往旁边偏多了就不算。
-                            // 长按一开始（光标、语音、连续空格）就不再是上滑，照旧交给长按。
+                            // 长按一开始（光标、语音、连续空格）就不再是上滑，照旧交给长按。和别的数字键一致，滑到位不额外震动。
                             if (swipeUp != null) {
                                 val up = if (swipeDownward) change.position.y - down.position.y else down.position.y - change.position.y
                                 val vertical = !held && !swipeCursor && up > abs(change.position.x - down.position.x)
                                 swipeUpProgress = if (vertical) (up / tapTolerance).coerceIn(0f, 1f) else 0f
-                                val armed = vertical && up > tapTolerance
-                                if (armed != swipeUpArmed) {
-                                    swipeUpArmed = armed
-                                    if (armed) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                                }
+                                swipeUpArmed = vertical && up > tapTolerance
                             }
                             // 拇指点空格常带几毫米横移：在约 4 mm 内仍算一次点击（三星、Gboard 偏移 3.6 mm 仍上屏），
                             // 超出才算滑动。系统 touchSlop 只有约 8 dp，曾让 2.4 mm 的偏移把空格吞掉（1.12.36 实测）。
@@ -446,7 +453,7 @@ fun SpaceKeyButton(
     ) {
         val iconSize = keyIconSizeDp(maxWidth.value, maxHeight.value)
         val labelHeight = (maxHeight.value - iconSize).coerceAtLeast(1f)
-        val labelSize = minOf(keyLabelSizeSp(schemaName, 10f,
+        val labelSize = minOf(keyLabelSizeSp(spaceLabel, 10f,
             maxWidth.value, maxHeight.value, density.fontScale, settings.keyTextScale),
             labelHeight / (density.fontScale * 1.4f)).coerceAtLeast(1f)
         // 闪示时语言名独占这块键，不用给图标让高度。
@@ -495,7 +502,7 @@ fun SpaceKeyButton(
             SpaceCursorHint(textColor, maxWidth.value, maxHeight.value, density.fontScale, !settings.hideFunctionKeyHints)
         } else if (!settings.hideFunctionKeyHints && SpaceLanguageFlash.isLanguageName(displayName) && labelSize >= 8f) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(displayName, color = textColor,
+                Text(spaceLabel, color = textColor,
                     fontSize = labelSize.sp, lineHeight = (labelSize * 1.2f).sp, maxLines = 1, softWrap = false,
                     fontFamily = AppFonts.keyFontFamily)
                 // 语音开着时空格中央是麦克风波形图标（按住说话的提示），不开时还是空格图标。
