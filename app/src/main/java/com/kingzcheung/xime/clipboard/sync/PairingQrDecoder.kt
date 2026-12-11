@@ -3,6 +3,7 @@ package com.kingzcheung.xime.clipboard.sync
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.LuminanceSource
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.qrcode.QRCodeReader
@@ -20,13 +21,15 @@ object PairingQrDecoder {
 
     fun decode(source: LuminanceSource): String? = (scan(source) as? Result.PairingCode)?.text
 
-    fun scan(source: LuminanceSource): Result? {
+    fun scan(source: LuminanceSource, rotationFallback: Boolean = true): Result? {
         // 旋转过的码在个别尺寸下解不出来（密集码 + 特定采样格，例：改名后变长的 legacy 码在 360px 旋转时）：
         // 先试原图，常见情况一次就中；原图全失败再按 90° 逐档转回来试，不影响正常扫码速度。
+        // 相机连续出帧、QR 本身不挑朝向，相机帧回调传 rotationFallback = false，省掉空帧的旋转开销。
         var rotated: LuminanceSource = source
         repeat(4) {
             scanOnce(rotated)?.let { return it }
-            rotated = rotated.rotateCounterClockwise()
+            if (!rotationFallback) return null
+            rotated = rotated.rotated90()
         }
         return null
     }
@@ -50,4 +53,17 @@ object PairingQrDecoder {
         }
         return null
     }
+}
+
+/**
+ * 逆时针转 90°。ZXing 3.5.4 的 PlanarYUVLuminanceSource 没重写 rotateCounterClockwise()
+ *（基类直接抛 UnsupportedOperationException），不支持时用 matrix 手动转置再新建一个。
+ * 支持旋转的源（如 RGBLuminanceSource）仍走原方法。
+ */
+private fun LuminanceSource.rotated90(): LuminanceSource {
+    if (isRotateSupported) return rotateCounterClockwise()
+    val w = width; val h = height; val src = matrix
+    val out = ByteArray(w * h)
+    for (y in 0 until h) for (x in 0 until w) out[(w - 1 - x) * h + y] = src[y * w + x]
+    return PlanarYUVLuminanceSource(out, h, w, 0, 0, h, w, false)
 }

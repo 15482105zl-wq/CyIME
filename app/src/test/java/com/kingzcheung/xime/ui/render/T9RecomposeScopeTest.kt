@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kingzcheung.xime.rime.T9InputController
+import com.kingzcheung.xime.settings.KeysConfigHelper
 import com.kingzcheung.xime.service.CandidateState
 import com.kingzcheung.xime.ui.keyboard.*
 import com.kingzcheung.xime.viewmodel.KeyboardUiState
@@ -57,6 +58,7 @@ class T9RecomposeScopeTest {
     }
 
     @Test fun typingDigitsRecomposesTheKeypadOnlyWhenZeroKeyChanges() {
+        KeysConfigHelper.loadConfig(rule.activity.application)
         AppFonts.initialize(rule.activity.application)
         Composer.setTracer(tracer)
         val controller = mock<T9InputController> {

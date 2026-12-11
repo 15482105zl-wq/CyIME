@@ -157,7 +157,7 @@ internal fun WindowsPairingScanner(onDismiss: () -> Unit, onCode: (String) -> Un
                                         val gray = CameraLuminance.read(plane.buffer, plane.rowStride, plane.pixelStride,
                                             rect.left, rect.top, rect.width(), rect.height())
                                         PairingQrDecoder.scan(PlanarYUVLuminanceSource(gray.bytes, gray.width, gray.height,
-                                            0, 0, gray.width, gray.height, false))
+                                            0, 0, gray.width, gray.height, false), rotationFallback = false))
                                     }.getOrNull()
                                     if (result != null) main.execute { if (active.get()) latestAccept(result) }
                                 }
