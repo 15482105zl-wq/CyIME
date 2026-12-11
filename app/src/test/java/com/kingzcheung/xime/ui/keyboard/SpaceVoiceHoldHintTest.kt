@@ -1,5 +1,6 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -16,18 +17,21 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
+import com.kingzcheung.xime.util.PermissionHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** 长按空格说话：真开了麦，空格上就写「正在听…」并带麦克风；没开起来（总开关关着）就不假装在听。 */
@@ -38,7 +42,15 @@ class SpaceVoiceHoldHintTest {
 
     private var listening by mutableStateOf(false)
 
+    // 长按空格开语音前要过录音权限（清单第 1 项）：Robolectric 默认没给权限，
+    // 不授权 onVoiceToggle 永远调不到，listening 恒为 false。每个用例先授权。
+    private fun grantMic() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(PermissionHelper.PERMISSION_RECORD_AUDIO)
+    }
+
     private fun setKey(micStarts: Boolean, swipeCancel: Boolean = false) {
+        grantMic()
         rule.setContent {
             CompositionLocalProvider(
                 LocalKeyboardInputPreferences provides KeyboardInputPreferences(spaceHold = SpaceHoldAction.VOICE_TOGGLE,
@@ -135,6 +147,7 @@ class SpaceVoiceHoldHintTest {
 
     /** 240×164dp 的「键区」，空格在最下面 64dp；锁按钮那一层铺满键区，两把锁在左右上角、取消按钮在中间。 */
     private fun setKeyWithBar(swipeCancel: Boolean, micStarts: Boolean = true) {
+        grantMic()
         rule.setContent {
             CompositionLocalProvider(
                 LocalKeyboardInputPreferences provides KeyboardInputPreferences(spaceHold = SpaceHoldAction.VOICE_TOGGLE,
@@ -186,6 +199,7 @@ class SpaceVoiceHoldHintTest {
     // ---- 按住说话面板（SpaceVoiceHoldPanel，2026-12-10 精简改版） ----
     /** 360×164dp 的「键区」，空格只占中间 144dp（真键盘上空格左右各留别的键）：滑出空格左右边、到了顶边以上，才到两边大按钮。 */
     private fun setKeyWithPanel(swipeCancel: Boolean, micStarts: Boolean = true) {
+        grantMic()
         rule.setContent {
             CompositionLocalProvider(
                 LocalKeyboardInputPreferences provides KeyboardInputPreferences(spaceHold = SpaceHoldAction.VOICE_TOGGLE,

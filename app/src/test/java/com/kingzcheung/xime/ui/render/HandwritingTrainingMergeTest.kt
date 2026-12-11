@@ -68,13 +68,14 @@ class HandwritingTrainingMergeTest {
         rule.onNodeWithContentDescription("切换题库").assertDoesNotExist()
     }
 
-    @Test fun contributeShowsHowToAndUploadButtonUpFront() {
+    @Test fun contributeShowsHowToAndNoShareButtonUpFront() {
         rule.setContent { MaterialTheme { HandwritingTrainingScreen(onBack = {}, contribute = true, devTools = false) } }
         rule.waitForIdle()
-        // 不用翻右上角菜单：顶栏下面一行说怎么写，右边就是「上传」，还没写时不能点
+        // 不用翻右上角菜单：顶栏下面一行说怎么写；上传已移除（1.16.10），还没写时右边没有分享按钮。
         rule.onNodeWithTag("contribute-status").assertExists()
         rule.onNodeWithText("请在框内书写上方显示的字", substring = true).assertExists()
-        rule.onNodeWithTag("contribute-upload").assertIsNotEnabled()
+        rule.onNodeWithText("分享").assertDoesNotExist()
+        rule.onNodeWithTag("contribute-upload").assertDoesNotExist()
     }
 
     /** 用户 11-12：贡献样本要能自己选写什么——随机、只写某一类，或者自己输入的字词。 */

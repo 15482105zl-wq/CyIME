@@ -92,9 +92,9 @@ class DeleteSwipeTuningTest {
         open()
         rule.runOnIdle { prefs = KeyboardInputPreferences(clearSwipePercent = 70f) }
         swipe(50); assertEquals("70% = 56dp，50dp 不触发", 0 to 0, counts())
-        swipe(62); assertEquals(1 to 0, counts())
+        swipe(-62); assertEquals(1 to 0, counts())
         rule.runOnIdle { prefs = KeyboardInputPreferences(clearSwipePercent = 120f) }
         swipe(90); assertEquals("120% = 96dp，90dp 不触发", 1 to 0, counts())
-        swipe(104); assertEquals(2 to 0, counts())
+        swipe(-104); assertEquals(2 to 0, counts())
     }
 }

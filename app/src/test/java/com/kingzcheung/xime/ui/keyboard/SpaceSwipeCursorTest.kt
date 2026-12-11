@@ -1,5 +1,6 @@
 package com.kingzcheung.xime.ui.keyboard
 
+import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -12,13 +13,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kingzcheung.xime.util.PermissionHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -40,6 +44,10 @@ class SpaceSwipeCursorTest {
     private var voiceStarts = 0
 
     private fun setKey(gesture: CursorGestureMode) {
+        // 长按空格开语音前要过录音权限（清单第 1 项）：没授权 hold 不开语音，
+        // 「hold 开语音后横滑不移光标」这个用例永远走不到语音分支。
+        shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .grantPermissions(PermissionHelper.PERMISSION_RECORD_AUDIO)
         rule.setContent {
             CompositionLocalProvider(
                 LocalKeyboardInputPreferences provides KeyboardInputPreferences(spaceHold = SpaceHoldAction.VOICE_TOGGLE,

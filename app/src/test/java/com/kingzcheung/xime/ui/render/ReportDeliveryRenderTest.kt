@@ -47,7 +47,7 @@ class ReportDeliveryRenderTest {
         }
         for (en in listOf(false, true)) {
             rule.runOnIdle { english.value = en }
-            rule.onNodeWithText(if (en) "Stop and describe the problem" else "结束，填写问题", substring = true)
+            rule.onNodeWithText(if (en) "Finish and describe" else "结束，填写问题", substring = true)
                 .assertIsDisplayed()
             rule.onNodeWithText(if (en) "“Share”" else "「分享」", substring = true).assertIsDisplayed()
             rule.onNodeWithText(if (en) "Select which ones to" else "勾选后可", substring = true).assertIsDisplayed()

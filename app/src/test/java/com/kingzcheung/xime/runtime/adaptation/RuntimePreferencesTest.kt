@@ -84,11 +84,11 @@ class RuntimePreferencesTest {
         assertTrue(legacy.keyGlow.value)
     }
 
-    @Test fun `disabled speech or online mode never requests local correction`() {
+    @Test fun `disabled speech never requests local correction, leftover online id keeps local correction`() {
         val asr = mapOf("selected_model" to SpeechModelCatalog.TWO_PASS)
         assertFalse(read(mapOf("stt_enabled" to false), asr).voiceCorrection.value)
-        // 只存了「不用本地」、在线接口没测试通过也没选插件时仍用本地（不会打开语音就关），见 SettingsPreferences.isSttUseLocal。
-        assertFalse(read(mapOf("stt_online_plugin_id" to "configured"), asr).voiceCorrection.value)
+        // 残留的在线插件 id 不再关本地校正（在线语音已移除，isSttUseLocal 默认 true）。
+        assertTrue(read(mapOf("stt_online_plugin_id" to "configured"), asr).voiceCorrection.value)
         assertFalse(read(mapOf("smart_prediction_enabled" to false)).neuralPrediction.value)
     }
 }

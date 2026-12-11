@@ -69,12 +69,12 @@ class LetterLayoutsTest {
             InputProfileSelection.switchLayout(all, e(DoublePinyinScheme.ZIRANMA_ID), InputLayout.QWERTY.id))
     }
 
-    @Test fun colemakIsABuiltinLetterLayoutLikeCyletix10() {
+    @Test fun colemakIsABuiltinLetterLayoutLikeDustOra10() {
         val colemak = ColemakLayout.preset
         assertEquals(listOf("qwfpgjluy;", "arstdhneio", "zxcvbkm"), colemak.rows.map { it.joinToString("") })
         assertTrue(colemak.valid())
         assertEquals("Colemak", colemak.name)
-        assertEquals("Cyletix10（实验）", Cyletix10Layout.preset.name)
+        assertEquals("DustOra10（实验）", Cyletix10Layout.preset.name)
         assertEquals(listOf(QwjrtkLayout.ID, Cyletix10Layout.ID, ColemakLayout.ID, TypewiseLayout.ID),
             BuiltinLetterLayouts.ids.toList())
         for (id in BuiltinLetterLayouts.ids) {

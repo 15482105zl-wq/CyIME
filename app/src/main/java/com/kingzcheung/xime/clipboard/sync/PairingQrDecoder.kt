@@ -21,6 +21,17 @@ object PairingQrDecoder {
     fun decode(source: LuminanceSource): String? = (scan(source) as? Result.PairingCode)?.text
 
     fun scan(source: LuminanceSource): Result? {
+        // 旋转过的码在个别尺寸下解不出来（密集码 + 特定采样格，例：改名后变长的 legacy 码在 360px 旋转时）：
+        // 先试原图，常见情况一次就中；原图全失败再按 90° 逐档转回来试，不影响正常扫码速度。
+        var rotated: LuminanceSource = source
+        repeat(4) {
+            scanOnce(rotated)?.let { return it }
+            rotated = rotated.rotateCounterClockwise()
+        }
+        return null
+    }
+
+    private fun scanOnce(source: LuminanceSource): Result? {
         // ZXing's local threshold handles shadows; global histogram is useful for clean screen codes.
         // Do not lower contrast or impose a single brightness threshold on every camera.
         val reader = QRCodeReader()

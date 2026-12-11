@@ -544,7 +544,9 @@ fun CandidateBar(
             it.preeditText.ifEmpty { it.inputText }
         }.orEmpty()
     } else ""
-    val preeditText = listOf(existingPreedit, strokePreedit, glidePreviewText)
+    // 滑行预览跟编码走同一处（用户 11-01「只显示一处」）：编码不在候选栏显示时，滑行预览也不在这里重复显示。
+    val glidePreedit = glidePreviewText.takeIf { previewPrefs.showCodeInCandidateBar }.orEmpty()
+    val preeditText = listOf(existingPreedit, strokePreedit, glidePreedit)
         .filter { it.isNotBlank() }.joinToString(" ")
     // 编码只显示在选中的一处：显示在输入框时不再另浮拼音气泡，但正在输入笔画筛选（strokePreedit 不空）时仍在顶部拼音栏显示笔画。
     val showPreedit = showPreeditPreview && showInputTextRow && preeditText.isNotEmpty()

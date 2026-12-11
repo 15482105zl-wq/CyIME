@@ -9,10 +9,10 @@ import org.junit.Test
 class AppUpdateCatalogTest {
 
     private fun asset(name: String, size: Long = 100, digest: String? = "sha256:ABCDEF") =
-        """{"name":"$name","size":$size,"browser_download_url":"https://github.com/Cyletix/CyIME/releases/download/x/$name"${digest?.let { ",\"digest\":\"$it\"" } ?: ""}}"""
+        """{"name":"$name","size":$size,"browser_download_url":"https://github.com/15482105zl-wq/DustOra/releases/download/x/$name"${digest?.let { ",\"digest\":\"$it\"" } ?: ""}}"""
 
     private fun release(tag: String, vararg assets: String, draft: Boolean = false, prerelease: Boolean = false) =
-        """{"tag_name":"$tag","draft":$draft,"prerelease":$prerelease,"html_url":"https://github.com/Cyletix/CyIME/releases/tag/$tag","assets":[${assets.joinToString(",")}]}"""
+        """{"tag_name":"$tag","draft":$draft,"prerelease":$prerelease,"html_url":"https://github.com/15482105zl-wq/DustOra/releases/tag/$tag","assets":[${assets.joinToString(",")}]}"""
 
     // Same mix as the real list: a draft, a Windows release, the models release and older Android releases.
     private val releases = "[" + listOf(
@@ -20,48 +20,48 @@ class AppUpdateCatalogTest {
         release("windows-2026.10.30", asset("CyIME-Windows-Setup-2026.10.30-258D9681.exe")),
         release("1.14.156", asset("DustOra-1.14.156-arm64-v8a.apk", 121031364), asset("DustOra-1.14.156-full-arm64-v8a.apk", 708584112)),
         release("models", asset("cyime_gloss-v12.tsv")),
-        release("1.14.72", asset("CyIME-1.14.72-arm64-v8a.apk"), asset("CyIME-1.14.73-full-arm64-v8a.apk")),
-        release("1.20.0", asset("CyIME-1.20.0-arm64-v8a.apk"), prerelease = true),
+        release("1.14.72", asset("DustOra-1.14.72-arm64-v8a.apk"), asset("DustOra-1.14.73-full-arm64-v8a.apk")),
+        release("1.20.0", asset("DustOra-1.20.0-arm64-v8a.apk"), prerelease = true),
     ).joinToString(",") + "]"
 
     @Test
     fun picksNewestPublishedAndroidRelease() {
         val latest = AppUpdateCatalog.latest(releases, full = false, abis = listOf("arm64-v8a", "armeabi-v7a"))!!
         assertEquals("1.14.156", latest.version)
-        assertEquals("CyIME-1.14.156-arm64-v8a.apk", latest.asset!!.name)
+        assertEquals("DustOra-1.14.156-arm64-v8a.apk", latest.asset!!.name)
         assertEquals(121031364L, latest.asset!!.sizeBytes)
         assertEquals("abcdef", latest.asset!!.sha256)
-        assertEquals("https://github.com/Cyletix/CyIME/releases/tag/1.14.156", latest.pageUrl)
+        assertEquals("https://github.com/15482105zl-wq/DustOra/releases/tag/1.14.156", latest.pageUrl)
     }
 
     @Test
     fun fullEditionGetsFullApk() {
         val latest = AppUpdateCatalog.latest(releases, full = true, abis = listOf("arm64-v8a"))!!
-        assertEquals("CyIME-1.14.156-full-arm64-v8a.apk", latest.asset!!.name)
+        assertEquals("DustOra-1.14.156-full-arm64-v8a.apk", latest.asset!!.name)
     }
 
     @Test
     fun otherEditionIsOfferedForTheSameAbi() {
         // 1.15.109 的真实资产：轻量 arm64、32 位、完整 arm64。
-        val list = "[" + release("1.15.109", asset("CyIME-1.15.109-arm64-v8a.apk", 78303167),
-            asset("CyIME-1.15.109-armeabi-v7a.apk", 75404995), asset("CyIME-1.15.109-full-arm64-v8a.apk", 520304978)) + "]"
+        val list = "[" + release("1.15.109", asset("DustOra-1.15.109-arm64-v8a.apk", 78303167),
+            asset("DustOra-1.15.109-armeabi-v7a.apk", 75404995), asset("DustOra-1.15.109-full-arm64-v8a.apk", 520304978)) + "]"
         val full = AppUpdateCatalog.latest(list, full = true, abis = listOf("arm64-v8a", "armeabi-v7a", "armeabi"))!!
-        assertEquals("CyIME-1.15.109-full-arm64-v8a.apk", full.asset!!.name)
-        assertEquals("CyIME-1.15.109-arm64-v8a.apk", full.otherEdition!!.name)
+        assertEquals("DustOra-1.15.109-full-arm64-v8a.apk", full.asset!!.name)
+        assertEquals("DustOra-1.15.109-arm64-v8a.apk", full.otherEdition!!.name)
         assertTrue(AppUpdateCatalog.isFullEdition(full.asset!!))
         assertFalse(AppUpdateCatalog.isFullEdition(full.otherEdition!!))
         val switched = full.switchEdition()
-        assertEquals("CyIME-1.15.109-arm64-v8a.apk", switched.asset!!.name)
+        assertEquals("DustOra-1.15.109-arm64-v8a.apk", switched.asset!!.name)
         assertEquals(78303167L, switched.asset!!.sizeBytes)
         assertEquals(full, switched.switchEdition())
 
         val lite = AppUpdateCatalog.latest(list, full = false, abis = listOf("arm64-v8a", "armeabi-v7a", "armeabi"))!!
-        assertEquals("CyIME-1.15.109-arm64-v8a.apk", lite.asset!!.name)
-        assertEquals("CyIME-1.15.109-full-arm64-v8a.apk", lite.otherEdition!!.name)
+        assertEquals("DustOra-1.15.109-arm64-v8a.apk", lite.asset!!.name)
+        assertEquals("DustOra-1.15.109-full-arm64-v8a.apk", lite.otherEdition!!.name)
 
         // 32 位设备：只有轻量 32 位包，没有另一种可换。
         val armv7 = AppUpdateCatalog.latest(list, full = false, abis = listOf("armeabi-v7a", "armeabi"))!!
-        assertEquals("CyIME-1.15.109-armeabi-v7a.apk", armv7.asset!!.name)
+        assertEquals("DustOra-1.15.109-armeabi-v7a.apk", armv7.asset!!.name)
         assertNull(armv7.otherEdition)
     }
 
@@ -74,19 +74,19 @@ class AppUpdateCatalogTest {
 
     @Test
     fun universalIsTheFallback() {
-        val list = "[" + release("1.3.12", asset("CyIME-1.3.12-arm64-v8a.apk"), asset("CyIME-1.3.12-universal.apk")) + "]"
-        assertEquals("CyIME-1.3.12-universal.apk", AppUpdateCatalog.latest(list, false, listOf("x86_64"))!!.asset!!.name)
+        val list = "[" + release("1.3.12", asset("DustOra-1.3.12-arm64-v8a.apk"), asset("DustOra-1.3.12-universal.apk")) + "]"
+        assertEquals("DustOra-1.3.12-universal.apk", AppUpdateCatalog.latest(list, false, listOf("x86_64"))!!.asset!!.name)
     }
 
     @Test
     fun debugApksAreNotOffered() {
-        val list = "[" + release("1.16.1", asset("CyIME-1.16.1-debug-arm64-v8a.apk")) + "]"
+        val list = "[" + release("1.16.1", asset("DustOra-1.16.1-debug-arm64-v8a.apk")) + "]"
         assertNull(AppUpdateCatalog.latest(list, false, listOf("arm64-v8a"))!!.asset)
     }
 
     @Test
     fun missingDigestStillOffersTheApk() {
-        val list = "[" + release("1.16.1", asset("CyIME-1.16.1-arm64-v8a.apk", digest = null)) + "]"
+        val list = "[" + release("1.16.1", asset("DustOra-1.16.1-arm64-v8a.apk", digest = null)) + "]"
         assertNull(AppUpdateCatalog.latest(list, false, listOf("arm64-v8a"))!!.asset!!.sha256)
     }
 
@@ -108,8 +108,8 @@ class AppUpdateCatalogTest {
 
     @Test
     fun apkFileVersion() {
-        assertEquals("1.14.156", AppUpdateCatalog.versionOfApk("CyIME-1.14.156-full-arm64-v8a.apk"))
-        assertEquals("1.14.156", AppUpdateCatalog.versionOfApk("CyIME-1.14.156-arm64-v8a.apk.part"))
+        assertEquals("1.14.156", AppUpdateCatalog.versionOfApk("DustOra-1.14.156-full-arm64-v8a.apk"))
+        assertEquals("1.14.156", AppUpdateCatalog.versionOfApk("DustOra-1.14.156-arm64-v8a.apk.part"))
         assertNull(AppUpdateCatalog.versionOfApk("other.apk"))
     }
 
@@ -125,18 +125,18 @@ class AppUpdateCatalogTest {
     }
 
     private fun noted(tag: String, body: String?, vararg assets: String, prerelease: Boolean = false) =
-        """{"tag_name":"$tag","draft":false,"prerelease":$prerelease,"html_url":"https://github.com/Cyletix/CyIME/releases/tag/$tag",""" +
+        """{"tag_name":"$tag","draft":false,"prerelease":$prerelease,"html_url":"https://github.com/15482105zl-wq/DustOra/releases/tag/$tag",""" +
             (body?.let { "\"body\":${kotlinx.serialization.json.JsonPrimitive(it)}," } ?: "") +
             """"assets":[${assets.joinToString(",")}]}"""
 
     // 1.15.103 has no note, 1.15.104 is a prerelease, the Windows release has its own note.
     private val notedReleases = "[" + listOf(
-        noted("1.15.104", "# CyIME 1.15.104\n\n- pre", asset("CyIME-1.15.104-arm64-v8a.apk"), prerelease = true),
+        noted("1.15.104", "# DustOra 1.15.104\n\n- pre", asset("DustOra-1.15.104-arm64-v8a.apk"), prerelease = true),
         noted("windows-2026.11.19", "Windows note"),
-        noted("1.15.102", "# CyIME 1.15.102\r\n\r\n- **九键**。修好了。\r\n", asset("CyIME-1.15.102-arm64-v8a.apk")),
-        noted("1.15.103", null, asset("CyIME-1.15.103-arm64-v8a.apk")),
-        noted("1.15.101", "# CyIME 1.15.101\n\n- current", asset("CyIME-1.15.101-arm64-v8a.apk")),
-        noted("1.15.100", "# CyIME 1.15.100\n\n- older", asset("CyIME-1.15.100-arm64-v8a.apk")),
+        noted("1.15.102", "# DustOra 1.15.102\r\n\r\n- **九键**。修好了。\r\n", asset("DustOra-1.15.102-arm64-v8a.apk")),
+        noted("1.15.103", null, asset("DustOra-1.15.103-arm64-v8a.apk")),
+        noted("1.15.101", "# DustOra 1.15.101\n\n- current", asset("DustOra-1.15.101-arm64-v8a.apk")),
+        noted("1.15.100", "# DustOra 1.15.100\n\n- older", asset("DustOra-1.15.100-arm64-v8a.apk")),
     ).joinToString(",") + "]"
 
     @Test
@@ -145,7 +145,7 @@ class AppUpdateCatalogTest {
         assertEquals("1.15.103", latest.version)
         // 1.15.103 has no body; 1.15.104 is a prerelease; 1.15.100 is the installed one.
         assertEquals(listOf("1.15.102", "1.15.101"), latest.notes.map { it.version })
-        assertTrue(latest.notes.first().markdown.startsWith("# CyIME 1.15.102"))
+        assertTrue(latest.notes.first().markdown.startsWith("# DustOra 1.15.102"))
     }
 
     @Test
@@ -166,11 +166,11 @@ class AppUpdateCatalogTest {
     fun noteEntriesWithoutApksDoNotChangeTheOfferedRelease() {
         // 发布列表里也可能有只有说明、没有安装包的旧版条目。
         val manifest = "[" + listOf(
-            noted("1.15.102", "# CyIME 1.15.102\n\n- new", asset("CyIME-1.15.102-arm64-v8a.apk")),
-            noted("1.15.101", "# CyIME 1.15.101\n\n- mid"),
+            noted("1.15.102", "# DustOra 1.15.102\n\n- new", asset("DustOra-1.15.102-arm64-v8a.apk")),
+            noted("1.15.101", "# DustOra 1.15.101\n\n- mid"),
         ).joinToString(",") + "]"
         val latest = AppUpdateCatalog.latest(manifest, false, listOf("arm64-v8a"), current = "1.15.100")!!
-        assertEquals("CyIME-1.15.102-arm64-v8a.apk", latest.asset!!.name)
+        assertEquals("DustOra-1.15.102-arm64-v8a.apk", latest.asset!!.name)
         assertEquals(listOf("1.15.102", "1.15.101"), latest.notes.map { it.version })
         assertEquals("1.15.102", AppUpdateCatalog.latest(manifest, false, listOf("arm64-v8a"))!!.version)
     }

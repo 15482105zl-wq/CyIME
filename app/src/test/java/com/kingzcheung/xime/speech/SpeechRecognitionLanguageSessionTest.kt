@@ -255,52 +255,57 @@ class SpeechRecognitionLanguageSessionTest {
         assertTrue(f.results.isEmpty())
     }
 
-    @Test fun changingFromResidentLocalToOnlineReplacesTheActualBackend() = Fixture().use { f ->
+    @Test fun switchingToOnlineKeepsTheResidentLocalBackend() = Fixture().use { f ->
         f.manager.startRecognition()
         f.session()
         f.manager.stopRecognition()
         f.backend.allowClose.countDown()
         f.await { f.backend.completedStops.get() == 1 }
+        // 在线语音已移除：切到在线也不换后端，常驻的本地后端继续录。
         f.useLocal = false
         f.pluginId = "online-b"
         f.manager.startRecognition()
-        f.await { f.onlineBackend.sessions.isNotEmpty() }
-        assertEquals(1, f.backend.events.count { it.startsWith("start:") })
-        assertEquals(1, f.onlineBackend.events.count { it.startsWith("start:") })
+        f.session()
+        assertEquals(2, f.backend.events.count { it.startsWith("start:") })
+        assertEquals(0, f.onlineBackend.events.count { it.startsWith("start:") })
         assertTrue(f.errors.isEmpty())
     }
 
-    @Test fun changingOnlinePluginReplacesBackendBeforeNextRecording() = Fixture(preload = false).use { f ->
+    @Test fun changingOnlinePluginKeepsTheFirstBackend() = Fixture(preload = false).use { f ->
         f.useLocal = false
         f.pluginId = "online-a"
         f.manager.startRecognition()
         f.await { f.onlineBackend.sessions.isNotEmpty() }
+        f.onlineBackend.sessions.remove()
         f.manager.stopRecognition()
         f.onlineBackend.allowClose.countDown()
         f.await { f.onlineBackend.completedStops.get() == 1 }
 
+        // 在线语音已移除：换在线插件也不换后端，第一次建好的后端继续录。
         f.pluginId = "online-c"
         f.manager.startRecognition()
-        f.await { f.anotherOnlineBackend.sessions.isNotEmpty() }
-        assertEquals(1, f.onlineBackend.events.count { it.startsWith("start:") })
-        assertEquals(1, f.anotherOnlineBackend.events.count { it.startsWith("start:") })
+        f.await { f.onlineBackend.sessions.isNotEmpty() }
+        assertEquals(2, f.onlineBackend.events.count { it.startsWith("start:") })
+        assertEquals(0, f.anotherOnlineBackend.events.count { it.startsWith("start:") })
         assertTrue(f.errors.isEmpty())
     }
 
-    @Test fun changingOnlineToLocalUsesNewLocalBackend() = Fixture(preload = false).use { f ->
+    @Test fun switchingOnlineToLocalKeepsTheFirstBackend() = Fixture(preload = false).use { f ->
         f.useLocal = false
         f.pluginId = "online-a"
         f.manager.startRecognition()
         f.await { f.onlineBackend.sessions.isNotEmpty() }
+        f.onlineBackend.sessions.remove()
         f.manager.stopRecognition()
         f.onlineBackend.allowClose.countDown()
         f.await { f.onlineBackend.completedStops.get() == 1 }
 
+        // 在线语音已移除：切回本地也不换后端，第一次建好的后端继续录。
         f.useLocal = true
         f.manager.startRecognition()
-        f.session()
-        assertEquals(1, f.onlineBackend.events.count { it.startsWith("start:") })
-        assertEquals(1, f.backend.events.count { it.startsWith("start:") })
+        f.await { f.onlineBackend.sessions.isNotEmpty() }
+        assertEquals(2, f.onlineBackend.events.count { it.startsWith("start:") })
+        assertEquals(0, f.backend.events.count { it.startsWith("start:") })
         assertTrue(f.errors.isEmpty())
     }
 
@@ -752,21 +757,21 @@ class SpeechRecognitionLanguageSessionTest {
         val stopFinal = observed.last { !it.first }.second.single()
         assertTrue(stopFinal.localStopFinal)
 
-        // Online backend stop: localStopFinal must be false
+        // 在线语音已移除：切到在线仍走常驻的本地后端，停时的 final 仍标 localStopFinal。
         observed.clear()
         f.pluginId = "online"
         f.useLocal = false
-        f.onlineBackend.isLocalBackend = false
-        f.onlineBackend.allowClose.countDown()
         f.manager.startRecognition(InputLanguage.CHINESE)
-        f.await { f.onlineBackend.sessions.isNotEmpty() }
-        f.onlineBackend.sessions.remove()
+        f.await { f.backend.sessions.isNotEmpty() }
+        f.backend.sessions.remove()
         f.await { f.microphones.last().starts.get() == 1 }
+        f.backend.audio.clear()
         f.microphones.last().feed(202)
-        f.await { f.onlineBackend.audio.isNotEmpty() }
+        f.await { f.backend.audio.isNotEmpty() }
+        assertTrue(f.onlineBackend.sessions.isEmpty())
         f.manager.stopRecognition()
         f.await { observed.any { !it.first } }
-        assertFalse(observed.last { !it.first }.second.single().localStopFinal)
+        assertTrue(observed.last { !it.first }.second.single().localStopFinal)
     }
 
     @Test fun localModeNeverFallsBackToOnlineAudioUploadWhenLocalBackendUnavailable() {

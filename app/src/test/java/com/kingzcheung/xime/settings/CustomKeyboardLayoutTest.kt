@@ -184,7 +184,7 @@ class CustomKeyboardLayoutTest {
         File(dir, "custom-keyboard-layouts.json").writeText("""[{"id":"pinyin_qwjrtk","name":"我的双拇指","rows":"q,w,j,r,t,k,u,i,o,p/a,s,d,f,g,h,e,n,l/z,x,c,y,b,v,m"}]""")
         CustomKeyboardLayouts.load(context)
         assertEquals("我的双拇指", CustomKeyboardLayouts.find(QwjrtkLayout.ID)?.name)
-        assertEquals("Cyletix10（实验）", CustomKeyboardLayouts.find(Cyletix10Layout.ID)?.name)
+        assertEquals("DustOra10（实验）", CustomKeyboardLayouts.find(Cyletix10Layout.ID)?.name)
     }
     @Test fun perKeyWidthsMoveWithLettersAndScaleWithinTheirRow() {
         val base = CustomKeyboardLayout.fresh().withSpareSlot()
