@@ -109,7 +109,8 @@ class T9SpaceUpZeroTest {
 
     @Test fun quickDragBeforeHoldMovesCursorWithAssociationsAndNeverTypesZero() {
         candidate.value = CandidateState(associationCandidates = listOf("的", "了", "一下"))
-        show(KeyboardInputPreferences(t9SpaceSwipeUpZero = true, bottomPunctuationSwipeUp = true))
+        // 横拖移光标要开着滑动光标才成立（默认长按空格是语音、滑动光标关着），这里把前提写明白。
+        show(KeyboardInputPreferences(spaceHold = SpaceHoldAction.CURSOR, t9SpaceSwipeUpZero = true, bottomPunctuationSwipeUp = true))
         rule.onNodeWithTag("space-key", true).performTouchInput {
             down(center)
             moveBy(Offset(-38.dp.toPx(), 0f), 50)
