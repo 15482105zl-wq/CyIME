@@ -305,8 +305,8 @@ internal fun FloatingKeyboardContainer(
                     }
                 }
 
-                val curWidth = widthAnim.value.dp.coerceIn(1.dp, maxWidth)
-                val curTravel = ((maxWidth - curWidth) / 2f).value
+                val curWidth = widthAnim.value.dp.coerceIn(1.dp, maxWidth.coerceAtLeast(1.dp))
+                val curTravel = ((maxWidth - curWidth) / 2f).value.coerceAtLeast(0f)
                 val curShift = shiftAnim.value.coerceIn(-curTravel, curTravel)
                 val curCardLeft = curTravel + curShift
 
