@@ -27,7 +27,7 @@ import java.util.zip.ZipFile
  * - 旧插件（108 带的翻译 0.5.2，原包）+ 旧宿主：复现被盖掉；
  * - 旧插件 + 新宿主（读不出的键不许插件改）：保留；
  * - 新插件 + 旧宿主（存着这个键就不补默认）：保留；
- * - 三个 AI 插件（翻译、AI 改写、AI 回复）都一样。
+ * - 翻译、AI 改写都一样（AI 回复已删）。
  * 测试里的密钥都是假的。
  */
 class LuaConfigKeptAcrossUpdateTest {
@@ -149,7 +149,7 @@ class LuaConfigKeptAcrossUpdateTest {
     }
 
     @Test
-    fun `AI 改写和 AI 回复：新插件、旧宿主都保留，提示词列表也不被盖`() {
+    fun `AI 改写：新插件、旧宿主都保留，提示词列表也不被盖`() {
         val rewrite = EncryptedStore(userValues + ("prompts" to "[{\"name\":\"我的\",\"prompt\":\"自己写的\"}]"),
             down = setOf("baseUrl", "model", "prompts"), newHost = false)
         startUp("com.kingzcheung.xime.plugin.ai_rewrite", File("../plugins/ai-rewrite"), rewrite)
@@ -157,14 +157,11 @@ class LuaConfigKeptAcrossUpdateTest {
         assertEquals("https://api.deepseek.com/v1", rewrite.get("baseUrl"))
         assertEquals("deepseek-chat", rewrite.get("model"))
         assertEquals("[{\"name\":\"我的\",\"prompt\":\"自己写的\"}]", rewrite.get("prompts"))
-
-        val reply = updateWithFlakyRead("com.kingzcheung.xime.plugin.ai_reply", File("../plugins/ai-reply"), newHost = false)
-        assertEquals(userValues, reply.stored)
     }
 
     @Test
-    fun `AI 改写和 AI 回复：108 的插件、新宿主都保留`() {
-        for ((id, name) in listOf("com.kingzcheung.xime.plugin.ai_rewrite" to "ai-rewrite-0.6.0", "com.kingzcheung.xime.plugin.ai_reply" to "ai-reply-0.9.0")) {
+    fun `AI 改写：108 的插件、新宿主都保留`() {
+        for ((id, name) in listOf("com.kingzcheung.xime.plugin.ai_rewrite" to "ai-rewrite-0.6.0")) {
             val store = updateWithFlakyRead(id, shippedPackage(name), newHost = true)
             assertEquals(name, "https://api.deepseek.com/v1", store.get("baseUrl"))
             assertEquals(name, "deepseek-chat", store.get("model"))

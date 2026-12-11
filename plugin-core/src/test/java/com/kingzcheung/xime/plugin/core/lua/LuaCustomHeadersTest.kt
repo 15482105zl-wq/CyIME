@@ -16,7 +16,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * 自定义请求头（11-16 用户：AI 改写、AI 回复要能加自定义请求头）：AI 改写、AI 回复、翻译的自定义兼容接口
+ * 自定义请求头（11-16 用户：AI 改写要能加自定义请求头）：AI 改写、翻译的自定义兼容接口
  * 都按设置里「名字: 值」一行一个加上；同名替换默认的，值留空就不发；没填时和以前完全一样；星火不加。
  */
 class LuaCustomHeadersTest {
@@ -55,7 +55,6 @@ class LuaCustomHeadersTest {
 
     private val plugins = mapOf(
         "ai-rewrite" to ("com.kingzcheung.xime.plugin.ai_rewrite" to "我明天早上八点到公司，你们先开会吧。"),
-        "ai-reply" to ("com.kingzcheung.xime.plugin.ai_reply" to """{"candidates": ["好的，我准时到"]}"""),
         "translate" to ("com.kingzcheung.xime.plugin.translate" to "Hello, see you tomorrow."),
     )
 
@@ -75,7 +74,7 @@ class LuaCustomHeadersTest {
         return http.headers.last()
     }
 
-    @Test fun `三个插件都加上自定义请求头`() {
+    @Test fun `两个插件都加上自定义请求头`() {
         for (name in plugins.keys) {
             val headers = headersSent(name) { it.set("customHeaders", "X-Title: CyIME\r\nHTTP-Referer: https://example.com/app") }
             assertEquals(name, "CyIME", headers["X-Title"])

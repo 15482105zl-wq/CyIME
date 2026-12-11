@@ -5,6 +5,7 @@ import com.kingzcheung.xime.plugin.core.config.PluginConfigStore
 import com.kingzcheung.xime.plugin.core.model.PluginContext
 import com.kingzcheung.xime.plugin.core.model.PluginInfo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -299,5 +300,40 @@ class LuaToolPluginAdapterTest {
         assertEquals(com.kingzcheung.xime.plugin.core.config.UiNodeType.TEXT, state.ui!![0].type)
         assertEquals("未来节点", state.ui!![0].value)
         assertEquals(2, state.ui!!.size)
+    }
+
+    @Test
+    fun `插件按钮出错时报错，不当成功`() {
+        // 从已删的 LuaAiPluginTest.kt 移过来：与已删插件无关，测的是宿主 onAction 的通用报错路径。
+        val dir = kotlin.io.path.createTempDirectory("lua-action").toFile()
+        File(dir, "main.lua").writeText(
+            """
+            local plugin = {}
+            function plugin.ok() return nil end
+            function plugin.bad() error("坏了") end
+            function plugin.say() return "密钥不对" end
+            return plugin
+            """.trimIndent()
+        )
+        val store = InMemoryConfigStore()
+        val runtime = LuaScriptRuntime("test.action", dir, "main.lua", store)
+        assertTrue(runtime.load())
+        val adapter = LuaToolPluginAdapter(runtime, PluginContext(
+            application = Application(),
+            pluginInfo = PluginInfo(
+                id = "test.action", name = "t", description = "t",
+                iconResId = 0, versionCode = 1, versionName = "0.1.0",
+                path = File(dir, "main.lua").absolutePath, type = "tool"
+            ),
+            configStore = store,
+        ))
+        kotlinx.coroutines.runBlocking {
+            assertEquals(null, adapter.onAction("ok"))
+            assertEquals("密钥不对", adapter.onAction("say"))
+            val err = adapter.onAction("bad")
+            assertNotNull(err)
+            assertTrue(err!!, err.startsWith("插件出错：") && err.contains("坏了"))
+        }
+        dir.deleteRecursively()
     }
 }
