@@ -14,7 +14,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.kingzcheung.xime.report.ContribUpload
 import com.kingzcheung.xime.ui.i18n.LocalUiTranslations
 import com.kingzcheung.xime.ui.i18n.UiTexts
 import com.kingzcheung.xime.ui.settings.FeedbackScreen
@@ -46,21 +45,20 @@ class ReportDeliveryRenderTest {
                 }
             }
         }
-        val uploads = ContribUpload.available()
         for (en in listOf(false, true)) {
             rule.runOnIdle { english.value = en }
             rule.onNodeWithText(if (en) "Stop and describe the problem" else "结束，填写问题", substring = true)
                 .assertIsDisplayed()
             rule.onNodeWithText(if (en) "“Share”" else "「分享」", substring = true).assertIsDisplayed()
             rule.onNodeWithText(if (en) "Select which ones to" else "勾选后可", substring = true).assertIsDisplayed()
-            if (!uploads) rule.onNodeWithText(if (en) "upload" else "上传", substring = true, ignoreCase = true)
+            // 上传已移除：两处都不应出现「上传」。
+            rule.onNodeWithText(if (en) "upload" else "上传", substring = true, ignoreCase = true)
                 .assertDoesNotExist()
             capture(if (en) "en" else "zh")
         }
         rule.onNodeWithText("Describe the problem (no logs)").performClick()
         rule.onNodeWithText("Share").assertIsDisplayed()
-        val upload = rule.onNodeWithText("Upload")
-        if (uploads) upload.assertIsDisplayed() else upload.assertDoesNotExist()
+        rule.onNodeWithText("Upload").assertDoesNotExist()
     }
 
     private fun capture(language: String) {

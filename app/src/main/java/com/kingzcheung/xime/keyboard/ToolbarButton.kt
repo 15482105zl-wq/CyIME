@@ -52,7 +52,6 @@ enum class ToolbarButton(
     // 豆包式面板两页 4×2 共 16 格已满，不进 DEFAULT_MENU；用户可在“定制工具栏”里加上。
     SCAN("scan", "扫码", Icons.Outlined.QrCodeScanner),
     FLOATING("floating", "悬浮", Icons.TwoTone.PictureInPictureAlt),
-    ONE_HANDED("one_handed", "单手模式", Icons.TwoTone.Smartphone),
     // 切换当前方案的输出字形；注音使用独立的简体设置。
     // 键盘上按当前状态显示“繁体”或“简体”（见 [stateLabel]）；图标随状态换「简」或「繁」（TraditionalGlyphIcons.kt、ToolbarButtonIcon）。
     TRADITIONAL("traditional", "简繁", SimplifiedGlyphIcon),
@@ -72,15 +71,15 @@ enum class ToolbarButton(
         // 仅在用户还没有保存工具栏偏好时使用，保留已有选择及顺序。
         val DEFAULT_VISIBLE = linkedSetOf(TRADITIONAL, CLIPBOARD, PHRASES, TRANSLATE, EMOJI)
 
-        /** 豆包式面板默认两页 4×2、共 14 项，按豆包顺序；「定制工具栏」排第 7（第一页末尾）。 */
+        /** 豆包式面板默认两页 4×2、共 13 项，按豆包顺序；「定制工具栏」排第 7（第一页末尾）。 */
         val DEFAULT_MENU = listOf(
             VOICE, EMOJI, SCHEMA, PHRASES, CLIPBOARD, ARRANGE, HANDWRITING_LOOKUP,
-            SUPER_PREDICTION, TRANSLATE, TRADITIONAL, FLOAT, ONE_HANDED, SETTINGS, HELP,
+            SUPER_PREDICTION, TRANSLATE, TRADITIONAL, FLOAT, SETTINGS, HELP,
         )
         /** 布局手势开关：默认排在菜单的“排列”之前（见 QuickActionLayout.defaultMenu），每个布局只显示适用的一两个。 */
         val LAYOUT_GESTURES = listOf(T9_FLICK, FLICK_DISC)
         /** 开关类入口：菜单中显示开/关状态，工具栏中开启时高亮。 */
-        val TOGGLES = setOf(FLOATING, ONE_HANDED, TRADITIONAL) + LAYOUT_GESTURES
+        val TOGGLES = setOf(FLOATING, TRADITIONAL) + LAYOUT_GESTURES
 
         val CUSTOMIZABLE = entries.toList()
 
@@ -93,8 +92,12 @@ enum class ToolbarButton(
          */
         private val LEGACY_EDITING = setOf("select_all", "copy", "paste", "home", "end")
 
+        /** 单手模式改为尺寸/位置自适应触发，移除手动入口；旧配置里的 "one_handed" 自动忽略。 */
+        private const val LEGACY_ONE_HANDED = "one_handed"
+
         fun normalizeIds(ids: List<String>): List<String> =
-            ids.mapNotNull { when (it) { LEGACY_QUICK_PHRASE -> CLIPBOARD.id; in LEGACY_EDITING -> null; else -> it } }.distinct()
+            ids.filter { it != LEGACY_ONE_HANDED }
+                .mapNotNull { when (it) { LEGACY_QUICK_PHRASE -> CLIPBOARD.id; in LEGACY_EDITING -> null; else -> it } }.distinct()
 
         fun fromId(id: String): ToolbarButton? =
             entries.find { it.id == id }

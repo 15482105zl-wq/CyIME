@@ -73,7 +73,6 @@ import com.kingzcheung.xime.feedback.FeedbackReport
 import com.kingzcheung.xime.feedback.Feedbacks
 import com.kingzcheung.xime.feedback.FeedbackRecorder
 import com.kingzcheung.xime.feedback.Recording
-import com.kingzcheung.xime.report.ContribUpload
 import com.kingzcheung.xime.ui.i18n.Text
 import com.kingzcheung.xime.ui.i18n.UiTexts
 import com.kingzcheung.xime.util.FileLogger
@@ -94,7 +93,7 @@ private const val PREVIEW_CHARS = 200_000
 
 /**
  * 「问题反馈」（用户 11-26）：开始记录 → 去把问题弄出来 → 回来结束 → 填写出了什么问题，自动带上这段日志、
- * 机型、系统和设置 → 上传或分享。偶尔才出的问题用「一直记着」。下面列出录下的日志，可以看、勾选、删掉。
+ * 机型、系统和设置 → 提 GitHub Issue 或分享。偶尔才出的问题用「一直记着」。下面列出录下的日志，可以看、勾选、删掉。
  * 键盘菜单「记录日志」也能开始、结束（结束后打开这一页的填写页）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -153,8 +152,7 @@ fun FeedbackScreen(onBack: () -> Unit) {
     val ids = formIds
     if (ids != null) {
         BackHandler { formIds = null }
-        FeedbackForm(initial = ids, recordings = recordings, onBack = { formIds = null },
-            onSent = { formIds = null; selected = emptySet() })
+        FeedbackForm(initial = ids, recordings = recordings, onBack = { formIds = null })
         return
     }
 
@@ -254,10 +252,7 @@ private fun RecordCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (live == null) {
                 Text("记录问题日志", style = MaterialTheme.typography.titleMedium)
-                Text(if (ContribUpload.available())
-                    "1. 点击「开始记录」\n2. 重现问题\n3. 返回此页，点击「结束，填写问题」。填写说明后，点击「上传」或「分享」。"
-                else
-                    "1. 点击「开始记录」\n2. 重现问题\n3. 返回此页，点击「结束，填写问题」。填写说明后，点击「提 GitHub Issue」或「分享」。",
+                Text("1. 点击「开始记录」\n2. 重现问题\n3. 返回此页，点击「结束，填写问题」。填写说明后，点击「提 GitHub Issue」或「分享」。",
                     style = MaterialTheme.typography.bodyMedium)
                 Text("也可通过键盘菜单中的「记录日志」开始或停止记录。", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -310,10 +305,10 @@ private fun RecordingRow(rec: Recording, checked: Boolean, enabled: Boolean, onC
     }
 }
 
-/** 填写问题：写一句出了什么问题，勾上要带的日志，看看要发的全部内容，上传或分享。 */
+/** 填写问题：写一句出了什么问题，勾上要带的日志，看看要发的全部内容，提 GitHub Issue 或分享。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onBack: () -> Unit, onSent: () -> Unit) {
+private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onBack: () -> Unit) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val app = context.applicationContext
@@ -328,7 +323,6 @@ private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onB
     var preview by remember { mutableStateOf<String?>(null) }
     var previewOpen by remember { mutableStateOf(false) }
     var consentFor by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var sent by remember { mutableStateOf(false) }
     var summary by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         summary = withContext(Dispatchers.IO) {
@@ -361,23 +355,6 @@ private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onB
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (ContribUpload.available()) Button(enabled = ready, modifier = Modifier.weight(1f), onClick = {
-                    withConsent {
-                        busy = true
-                        scope.launch {
-                            try {
-                                val r = report()
-                                withContext(Dispatchers.IO) { Feedbacks.upload(app, r, BuildConfig.VERSION_NAME) }
-                                sent = true
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (e: Exception) {
-                                FileLogger.e(TAG, "upload failed", e)
-                                snackbar.showSnackbar(UiTexts.text(context, "上传失败：${e.message ?: "未知错误"}。可以点「分享」发给作者"))
-                            } finally { busy = false }
-                        }
-                    }
-                }) { Text("上传") }
                 OutlinedButton(enabled = ready, modifier = Modifier.weight(1f), onClick = {
                     withConsent {
                         scope.launch {
@@ -484,22 +461,6 @@ private fun FeedbackForm(initial: List<String>, recordings: List<Recording>, onB
             dismissButton = { TextButton(onClick = { consentFor = null }) { Text("取消") } },
         )
     }
-
-    if (sent) AlertDialog(
-        onDismissRequest = { sent = false; onSent() },
-        title = { Text("反馈已上传") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("反馈编号")
-                androidx.compose.material3.Text(code, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
-                Text("在反馈群中提供此编号，便于作者查找对应的反馈和日志。")
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { clipboard.setText(AnnotatedString(code)); sent = false; onSent() }) { Text("复制编号") }
-        },
-        dismissButton = { TextButton(onClick = { sent = false; onSent() }) { Text("确定") } },
-    )
 }
 
 /** 看一段日志或要发的全部内容（只显示最后 [PREVIEW_CHARS] 字）。 */

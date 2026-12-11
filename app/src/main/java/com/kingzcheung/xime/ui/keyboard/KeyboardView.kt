@@ -1288,10 +1288,6 @@ fun KeyboardView(
                         viewModel.closeOverlay()
                         callbacks.onFloatingModeChange?.invoke(!state.isFloatingMode)
                     })
-                    ToolbarButton.ONE_HANDED -> ({
-                        viewModel.closeOverlay()
-                        callbacks.onOneHandedToggle?.invoke()
-                    })
                     // 拼音、双拼、仓颉、注音共用一个简繁开关。
                     ToolbarButton.TRADITIONAL -> if (traditionalSwitchApplies) ({
                         inputPreferences.copy(traditionalOutput = !inputPreferences.traditionalOutput).save(quickContext)
@@ -1393,24 +1389,6 @@ fun KeyboardView(
                     state.isHandwritingMode || viewModel.hasTemporaryHandwriting)
                 ToolbarButton.VOICE -> state.voiceSticky
                 ToolbarButton.FLOATING -> state.isFloatingMode
-                ToolbarButton.ONE_HANDED -> {
-                    val splitActive = inputPreferences.splitKeyboardEnabled &&
-                        splitsFullWidth(state.currentSchemaId, state.isAsciiMode, state.isFloatingMode)
-                    if (state.isFloatingMode || splitActive || state.handwritingExpanded) false
-                    else {
-                        val w = state.keyboardWidthDp.takeIf { it > 0 }
-                            ?: resolvedFixedKeyboardWidth(screenW, state.fixedWidthDp)
-                        val travel = ((screenW - w) / 2f).coerceAtLeast(0f)
-                        val shift = state.fixedOffsetX.toFloat().coerceIn(-travel, travel)
-                        val cardLeft = travel + shift
-                        resolveOneHandedSideState(
-                            hostWidthDp = screenW.toFloat(),
-                            cardLeftDp = cardLeft,
-                            cardRightDp = cardLeft + w,
-                            fold = KeyboardFoldState.fold,
-                        ).mode != OneHandedEmptySideMode.NONE
-                    }
-                }
                 in ToolbarButton.LAYOUT_GESTURES -> item.button.gestureOn(inputPreferences, chineseGlideMenu, nineGlideMenu)
                 ToolbarButton.TRADITIONAL -> inputPreferences.traditionalOutput
                 ToolbarButton.TRANSLATE -> toolPanelOpenFor(state.toolPanelVisible, state.toolPanelPluginId,

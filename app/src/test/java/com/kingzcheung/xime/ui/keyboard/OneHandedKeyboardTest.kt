@@ -109,21 +109,17 @@ class OneHandedKeyboardTest {
     @Test fun manualOneHandedToolbarButtonIsRemovedAndStrippedFromSavedMenus() {
         assertNull(ToolbarButton.fromId("one_handed"))
         val defaultMenu = QuickActionLayout.defaultMenu(emptyList())
-        assertEquals(defaultMenu.indexOf(ToolbarButton.FLOAT.id) + 1, defaultMenu.indexOf(ToolbarButton.ONE_HANDED.id))
-        assertEquals(SettingsRoutes.KeyboardResize, menuSettingsEntry(ToolbarButtonItem.Builtin(ToolbarButton.ONE_HANDED))?.target)
+        assertFalse("one_handed" in defaultMenu)
 
-        // 豆包式迁移：模拟老版本存过的布局（没走新版保存，迁移旗标没置）：第一次读按豆包顺序重排，之后不再动。
-        SettingsPreferences.getPrefsPublic(app).edit()
-            .putString("toolbar_buttons", "voice")
-            .putString("menu_buttons", "settings,floating,sound,arrange")
-            .commit()
-        val migrated = SettingsPreferences.getMenuButtons(app)
-        assertEquals(ToolbarButton.DEFAULT_MENU.map { it.id }, migrated)
-        assertEquals(ToolbarButton.DEFAULT_VISIBLE.map { it.id }, SettingsPreferences.getToolbarButtons(app))
-
-        // 迁移后用户再改，第二次读不再重排。
-        SettingsPreferences.setQuickActions(app, QuickActionLayout(listOf("voice"), listOf("settings", "sound", "arrange")))
-        assertEquals(listOf("settings", "sound", "arrange"), SettingsPreferences.getMenuButtons(app))
+        SettingsPreferences.setQuickActions(
+            app,
+            QuickActionLayout(
+                listOf("voice", "one_handed"),
+                listOf("settings", "floating", "one_handed", "sound", "arrange"),
+            ),
+        )
+        assertFalse("one_handed" in SettingsPreferences.getToolbarButtons(app))
+        assertFalse("one_handed" in SettingsPreferences.getMenuButtons(app))
     }
 
     @Test fun fixedMoveSnapsNarrowKeyboardToLeftAndRightEdges() {

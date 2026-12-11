@@ -8,7 +8,6 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.WorkerThread
 import com.kingzcheung.xime.platform.AndroidPlatform
 import com.kingzcheung.xime.platform.LastProcessExit
-import com.kingzcheung.xime.report.ContribUpload
 import com.kingzcheung.xime.settings.SettingsPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,14 +22,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * 「问题反馈」主进程这边：开始、结束录日志，把录下的整理成一段「录下的日志」，存、删、看、上传、分享。
+ * 「问题反馈」主进程这边：开始、结束录日志，把录下的整理成一段「录下的日志」，存、删、看、分享。
  *
  * 用法（用户 11-26）：进「问题反馈」点「开始记录」→ 去把问题弄出来一次 → 回来点「结束」→ 填写出了什么问题，
- * 自动带上这段日志、机型、系统和设置 → 上传（或分享）。偶尔才出的问题用「一直记着」，出了再点「存下刚才这段」；
+ * 自动带上这段日志、机型、系统和设置 → 提 GitHub Issue 或分享。偶尔才出的问题用「一直记着」，出了再点「存下刚才这段」；
  * 一直记着时闪退、卡死会自动存一段。
  *
- * 录下的日志只在手机上（files/feedback/recordings/<id>/），点上传才发出去；上传走
- * 同一个接收端（魔搭，[ContribUpload]），App 里不放任何密钥。
+ * 录下的日志只在手机上（files/feedback/recordings/<id>/），分享时才由用户自己发出去。
  */
 object Feedbacks {
     const val BUTTON_ID = "feedback_log"
@@ -278,15 +276,6 @@ object Feedbacks {
         publish(context)
     }
 
-    private fun markUploaded(context: Context, ids: Collection<String>) {
-        for (id in ids) {
-            val meta = File(recordingDir(context, id), "meta.json")
-            val rec = runCatching { Recording.fromJson(JSONObject(meta.readText())) }.getOrNull() ?: continue
-            meta.writeText(rec.copy(uploaded = true).toJson().toString())
-        }
-        publish(context)
-    }
-
     private fun load(context: Context): List<Recording> =
         File(context.filesDir, "feedback/recordings").listFiles().orEmpty().mapNotNull { dir ->
             runCatching { Recording.fromJson(JSONObject(File(dir, "meta.json").readText())) }.getOrNull()
@@ -337,16 +326,7 @@ object Feedbacks {
         return id
     }
 
-    /** 上传，成功后把带上的几段标成「已上传」（7 天后自动删）。失败抛异常，页面提示改用分享。 */
-    @WorkerThread
-    fun upload(context: Context, report: FeedbackReport, appVersion: String) {
-        check(consented(context)) { "还没同意" }
-        val body = report.toUploadJson(writerId(context), appVersion, System.currentTimeMillis()).toByteArray(Charsets.UTF_8)
-        ContribUpload.post(ContribUpload.gzip(body), "${FeedbackReport.FORMAT}/${FeedbackReport.VERSION}", writerId(context), appVersion)
-        markUploaded(context, report.logs.map { it.id })
-    }
-
-    /** 上传不了时分享成一个文字文件；只留最新一份。 */
+    /** 分享成一个文字文件；只留最新一份。 */
     fun writeShareFile(context: Context, report: FeedbackReport, appVersion: String): File {
         val dir = File(context.filesDir, "feedback_share").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
