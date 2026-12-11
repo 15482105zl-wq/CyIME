@@ -130,7 +130,10 @@ object BuiltinModelCatalog {
             versions = listOf(ModelVersion(version = "v1.0", size = "27.0 MB",
                 files = listOf(
                     // 上游 Release 标签就拼作 recongition；字面量写全，打包脚本按文本解析目录。
-                    ModelFile("3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx", "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx", "f682b514c05d947ee3fa91cd6ec6c5c7543479a128373fa29b1faedccd21fd11", 28281138L,
+                    // 2026-12-11：k2-fsa 重新导出了这个文件（PyTorch 2.4.1 → 2.14.1，权重没变；逐字节对过，
+                    // 只差 producer 版本串和 52 处 count_include_pad 属性，且 pads 全是 0，该属性不起作用），
+                    // 钉住新文件的哈希和大小；ModelScope 镜像里还是旧文件，留作备用。
+                    ModelFile("3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx", "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx", "e6af4d4c444f3dab01d991bb9b7d5af98eb979e329f6c8880a19d5553561ed25", 28281139L,
                         mirrors = listOf(DownloadMirrors.CYIME_MODELSCOPE + "3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx")),
                 )))),
         // 2026-11-03 起不再提供下载：中文边说边出字用 Paraformer，定稿用 SenseVoice / X-ASR（效果更好）。
