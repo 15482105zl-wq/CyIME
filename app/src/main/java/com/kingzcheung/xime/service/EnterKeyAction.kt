@@ -51,6 +51,18 @@ internal object EnterKeyAction {
         return action.takeIf { imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0 && it in actions }
     }
 
+    /**
+     * 按住说话滑到右边松手会执行的输入框动作：发送、前往、搜索；其他（完成、下一项、无动作）返回 null，调用方补换行。
+     * 和面板/空格上的文案同一规则：返回非空时写“发送”，否则写“换行”。
+     * 标了「回车不做动作」的框不执行（多行搜索框按回车是换行，这里也一样）。
+     */
+    fun voiceHoldAction(imeOptions: Int): Int? {
+        if (imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return null
+        val action = imeOptions and EditorInfo.IME_MASK_ACTION
+        return if (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_GO ||
+            action == EditorInfo.IME_ACTION_SEARCH) action else null
+    }
+
     /** [appSend]：设置「回车发送」开着。[hint]：输入框的提示文字，认搜索框用。 */
     fun enter(imeOptions: Int, inputType: Int, terminal: Boolean, appSend: Boolean = false, hint: CharSequence? = null): Plan {
         editorAction(imeOptions)?.let { return EditorAction(it) }

@@ -146,6 +146,8 @@ internal val SettingsSearchIndex: List<SettingsSearchEntry> = run {
         page("手写", more, SettingsRoutes.Handwriting, "手写 写字 笔迹 公式 手写模型"),
         page("剪贴板设置", main, SettingsRoutes.ClipboardPanel, "剪贴板 剪贴板面板 剪贴板与同步 菜单 更多 设置 面板 验证码 短信 复制"),
         page("更多设置", main, SettingsRoutes.MoreSettings, "更多 其他 全部 设置 其余"),
+        // 扩展入口（2026-12-11 恢复：第三轮砍掉这一行时，索引里的扩展条目也一起没了；行在更多设置页，目标是扩展页，打开第一个页签）。
+        SettingsSearchEntry("扩展", more, SettingsRoutes.Market, "扩展 插件 模型 输入方案 插件市场 下载 已安装 导入", anchor = null),
         page("其他设置", more, SettingsRoutes.Other, "其他 更多 界面语言 显示语言 Language"),
         SettingsSearchEntry("界面语言", other, SettingsRoutes.Other, "界面语言 显示语言 语言 中文 英文 English Language 设置语言 菜单语言"),
         page("按设备推荐配置", more, SettingsRoutes.SetupGuide, "推荐 自动 检测 手机 平板 配置 引导 向导 不会设置 不懂 省空间 删模型 体积 太大 占空间 语音模型 整句模型 词组模型 九键模型 怎么选 打字习惯 全拼 双拼 小鹤 自然码 微软双拼 五笔 模糊音 平翘舌 前后鼻音 字幕 桌面图标"),

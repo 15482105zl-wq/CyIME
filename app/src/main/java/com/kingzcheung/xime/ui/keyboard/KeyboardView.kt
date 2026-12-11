@@ -571,6 +571,7 @@ fun KeyboardView(
             onVoiceHoldEnd = callbacks.onVoiceHoldEnd,
             onVoiceHoldCancel = callbacks.onVoiceHoldCancel,
             onVoiceHoldNewline = callbacks.onVoiceHoldNewline,
+            voiceHoldRightIsSend = callbacks.voiceHoldRightIsSend?.invoke() ?: false,
             isSttEnabled = state.isSttEnabled,
             schemas = com.kingzcheung.xime.settings.InputModes.available(state.schemas),
             currentInputModeId = com.kingzcheung.xime.settings.InputModes.selectedId(state.currentSchemaId, state.isAsciiMode),
@@ -3054,7 +3055,9 @@ fun KeyboardView(
             }
             // 按住说话的面板（豆包式，2026-12-10 精简改版）：顶部音量波形 + 撤回/换行两个大按钮 + 松手结束。
             // 最上面一层，不接触摸、不占布局；手指已经按在空格上，手势照旧由空格键自己算。
-            SpaceVoiceHoldPanel(spaceVoiceLock, accentColor, keyBgColor, candidateTextColor, state.isDarkTheme, Modifier.matchParentSize().zIndex(30f))
+            SpaceVoiceHoldPanel(spaceVoiceLock, accentColor, keyBgColor, candidateTextColor, state.isDarkTheme,
+                modifier = Modifier.matchParentSize().zIndex(30f),
+                rightIsSend = callbacks.voiceHoldRightIsSend?.invoke() ?: false)
             }
             // 横条和快捷按钮共用卡片底部，系统导航区仍由宿主避让。
             if (state.bottomRowDp > 0) {

@@ -82,7 +82,7 @@ enum class CursorGestureMode(val label: String) {
 }
 
 data class KeyboardInputPreferences(
-    val spaceHold: SpaceHoldAction = SpaceHoldAction.CURSOR,
+    val spaceHold: SpaceHoldAction = SpaceHoldAction.VOICE_TOGGLE,
     val cursorStepDp: Float = 10f,
     val keyTextScale: Float = DEFAULT_KEY_TEXT_SCALE,
     /**
@@ -552,7 +552,7 @@ data class KeyboardInputPreferences(
             // 语言键旧默认 0.1 秒迁移为 0.15 秒；其他已设时长保留。
             val legacyLanguageHold = prefs.getFloat("language_key_hold_seconds", 0.15f)
             val languageHold = prefs.getFloat("language_key_hold_seconds_v2", if (legacyLanguageHold == 0.1f) 0.15f else legacyLanguageHold)
-            val hold = SpaceHoldAction.entries.firstOrNull { it.name == prefs.getString("space_hold_action", "CURSOR") }
+            val hold = SpaceHoldAction.entries.firstOrNull { it.name == prefs.getString("space_hold_action", "VOICE_TOGGLE") }
                 ?: SpaceHoldAction.CURSOR
             val numberRow = SettingsPreferences.isNumberRowEnabled(context)
             // 数字行或上下角标提示的开关一变，26 键的角标换成那一套（见 CornerVariant）；键盘随后按新设置重画。
@@ -840,8 +840,10 @@ data class KeyboardInputActions(
     val onVoiceHoldEnd: (() -> Unit)? = null,
     /** 按住空格说话上滑后松手：停麦，这次说的字全部撤掉，什么都不上屏。 */
     val onVoiceHoldCancel: (() -> Unit)? = null,
-    /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行。 */
+    /** 按住说话滑到右“发送或换行”松手：结束本次语音，最终结果上屏后，输入框动作是发送、前往、搜索就执行它，否则补一个换行。 */
     val onVoiceHoldNewline: (() -> Unit)? = null,
+    /** 按住说话右边按钮是不是“发送”（和 [onVoiceHoldNewline] 同一规则）：输入框动作是发送、前往、搜索时 true，否则写“换行”。默认 false。 */
+    val voiceHoldRightIsSend: Boolean = false,
     val isSttEnabled: Boolean = false,
     val schemas: List<SchemaInfo> = emptyList(),
     val currentInputModeId: String = "",

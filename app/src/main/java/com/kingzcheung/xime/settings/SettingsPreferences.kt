@@ -360,6 +360,7 @@ object SettingsPreferences {
     fun getToolbarButtons(context: Context): List<String> {
         migrateToDoubaoToolbarOnce(context)
         migrateCutFeaturesOnce(context)
+        migrateSpaceHoldVoiceOnce(context)
         val raw = getPrefs(context).getString(KEY_TOOLBAR_BUTTONS, DEFAULT_TOOLBAR_BUTTONS) ?: DEFAULT_TOOLBAR_BUTTONS
         return com.kingzcheung.xime.keyboard.ToolbarButton.normalizeIds(raw.split(",").filter { it.isNotEmpty() })
     }
@@ -411,6 +412,26 @@ object SettingsPreferences {
         com.kingzcheung.xime.stats.TypingStats.setEnabled(context, false)
         // 网盘同步通道自己的开关（另一份偏好）：一起关掉，否则还在后台拉网盘。
         com.kingzcheung.xime.clipboard.sync.ClipboardRelayChannel.setEnabled(context, false)
+    }
+
+    /**
+     * 长按空格默认进语音（2026-12-11）：老用户手机上多半已存了 CURSOR，只改默认值不会生效，
+     * 一次性写成 VOICE_TOGGLE，滑动光标随之关掉（NONE）。不挂在 [migrateCutFeaturesOnce] 里，另起标志位。
+     * 不能用 withSpaceHold 写：它会把滑动光标切成 KEYBOARD，KeySlideMode.resolved 在 KEYBOARD 时返回 NONE，
+     * 键上滑出角标符号的功能会整个失效。键盘起工具栏时跑一次（[getToolbarButtons]），之后不再动。
+     */
+    private const val KEY_SPACE_HOLD_VOICE_MIGRATED = "space_hold_voice_v1_migrated"
+
+    private fun migrateSpaceHoldVoiceOnce(context: Context) {
+        val prefs = getPrefs(context)
+        if (prefs.getBoolean(KEY_SPACE_HOLD_VOICE_MIGRATED, false)) return
+        prefs.edit()
+            .putBoolean(KEY_SPACE_HOLD_VOICE_MIGRATED, true)
+            .putString("space_hold_action",
+                com.kingzcheung.xime.ui.keyboard.SpaceHoldAction.VOICE_TOGGLE.name)
+            .putString("cursor_gesture_mode",
+                com.kingzcheung.xime.ui.keyboard.CursorGestureMode.NONE.name)
+            .apply()
     }
 
     private fun migrateToDoubaoToolbarOnce(context: Context) {

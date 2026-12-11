@@ -315,9 +315,9 @@ class KeyboardInputPreferencesTest {
     }
 
     @Test
-    fun `existing installs default to cursor hold and usable sensitivity`() {
+    fun `existing installs default to voice hold and usable sensitivity`() {
         val settings = KeyboardInputPreferences.read(context)
-        assertEquals(SpaceHoldAction.CURSOR, settings.spaceHold)
+        assertEquals(SpaceHoldAction.VOICE_TOGGLE, settings.spaceHold)
         assertEquals(0.2f, settings.cursorHoldSeconds, 0f)
         assertEquals(200L, settings.spaceHoldDelayMs)
         assertEquals(10f, settings.cursorStepDp, 0f)

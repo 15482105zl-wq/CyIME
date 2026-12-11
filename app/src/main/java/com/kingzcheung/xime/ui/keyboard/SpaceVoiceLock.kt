@@ -76,8 +76,8 @@ internal class SpaceVoiceLockState {
     var finger by mutableStateOf(Offset.Unspecified)
 
     /**
-     * 松手就锁定：锁按钮浮着（麦克风真开着）且手指到位。锁按钮画「到位」的样子、空格写「松手锁定」、
-     * 松手时真的锁定，三处都看这一个条件，动画到了就一定锁得上（用户 11-22：动画到头了松手没锁上）。
+     * 手指到位：锁按钮浮着（麦克风真开着）且手指到位时，锁按钮画「到位」的样子。
+     * 注意：2026-12-11 11:24 起右按钮不再进锁定（改成发送或换行），这个条件只留给锁状态机本身用，松手不再锁定。
      */
     val lockReady: Boolean get() = holding && armed
 

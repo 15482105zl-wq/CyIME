@@ -88,6 +88,8 @@ fun SpaceKeyButton(
     val onVoiceToggle by rememberUpdatedState(actions.onVoiceToggle)
     val onVoiceHoldEnd by rememberUpdatedState(actions.onVoiceHoldEnd)
     val onVoiceHoldCancel by rememberUpdatedState(actions.onVoiceHoldCancel)
+    val onVoiceHoldNewline by rememberUpdatedState(actions.onVoiceHoldNewline)
+    val voiceHoldRightIsSend = actions.voiceHoldRightIsSend
     val voiceOn by rememberUpdatedState(isVoiceMode)
     val holdAction = settings.effectiveSpaceHold
     val cursorUnitPx = rememberCursorUnitPx()
@@ -297,8 +299,8 @@ fun SpaceKeyButton(
                             val dy = change.position.y - lastY
                             lastY = change.position.y
                             // 按住说话滑到两边大按钮（豆包式面板）：手指在空格顶边以上、滑出空格左右边，
-                            // 就到那边的按钮（左撤回、右锁定）；中间直上是取消，两边按钮优先。
-                            // 右“锁定”接到保留的锁状态机（松手锁定，见下面结算处）。
+                            // 就到那边的按钮（左撤回、右发送/换行）；中间直上是取消，两边按钮优先。
+                            // 右“发送或换行”走 onVoiceHoldNewline（松手结算处）；锁状态机保留，但不再从右按钮进入。
                             if (startedVoice && voiceLock != null) {
                                 val inRoot = Offset(spaceOrigin[0] + change.position.x, spaceOrigin[1] + change.position.y)
                                 val action = when {
@@ -396,12 +398,9 @@ fun SpaceKeyButton(
                             when {
                                 // 左“撤回输入”：停麦，这次说的字撤掉，不上屏（和上滑取消同一条路）。
                                 voiceLock?.holdAction == -1 -> onVoiceHoldCancel?.invoke()
-                                // 右“锁定”（boss 2026-12-10 19:41 定）：松手锁定，手指离开也一直听，
-                                // 再点一下空格结束（endsLock 那条路）；换行链路留着备用，这里不再调它。
-                                voiceLock?.holdAction == 1 -> {
-                                    voiceLock?.locked = true
-                                    voiceLock?.lockedSide = 1
-                                }
+                                // 右“发送或换行”（boss 2026-12-11 11:24 定，取代 19:41 的“锁定”）：
+                                // 结束本次语音，最终结果上屏后，输入框动作是发送、前往、搜索就执行它，否则补一个换行。
+                                voiceLock?.holdAction == 1 -> onVoiceHoldNewline?.invoke()
                                 voiceHolding && voiceCancelArmed -> onVoiceHoldCancel?.invoke()
                                 else -> onVoiceHoldEnd?.invoke()
                             }
@@ -472,7 +471,7 @@ fun SpaceKeyButton(
                     Text(when {
                         voiceLocked && !voiceHoldStarted -> "点按结束"
                         voiceHoldStarted && voiceLock?.holdAction == -1 -> "松手撤回"
-                        voiceHoldStarted && voiceLock?.holdAction == 1 -> "松手锁定"
+                        voiceHoldStarted && voiceLock?.holdAction == 1 -> if (voiceHoldRightIsSend) "松手发送" else "松手换行"
                         showVoiceCancel && voiceCancelArmed -> "松手取消"
                         showVoiceCancel -> "上滑取消"
                         else -> "正在听…"

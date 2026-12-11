@@ -1088,30 +1088,38 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     /** 按住空格说话上滑取消：停麦，撤掉这次已经写进输入框的字，迟到的识别结果也不再写。 */
     internal fun cancelVoiceSession() {
-        voiceNewlineAfterFinish = false
+        voiceSendOrNewlineAfterFinish = false
         voiceSpeakSendPending = false
         voiceRecognitionHandler.discardSession()
         voiceRecognitionHandler.cancelPreStart()
         restoreAfterVoiceFinish()
     }
 
-    /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行（见 [restoreAfterVoiceFinish]）。 */
-    private var voiceNewlineAfterFinish = false
+    /** 按住说话滑到右“发送或换行”松手（boss 2026-12-11 11:24 定）：结束本次语音，最终结果上屏后，
+     * 输入框动作是发送、前往、搜索就执行它，否则补一个换行（见 [restoreAfterVoiceFinish]）。 */
+    private var voiceSendOrNewlineAfterFinish = false
 
     /** 说完即发待发送：只在语音正常完成、有识别文本时由 onVoiceComplete 置 true，取消/无话时为 false。 */
     private var voiceSpeakSendPending = false
 
-    internal fun endVoiceSessionWithNewline() {
-        voiceNewlineAfterFinish = true
+    internal fun endVoiceSessionWithSendOrNewline() {
+        voiceSendOrNewlineAfterFinish = true
         endVoiceSession()
     }
 
     /** 语音会话真正完成（最终结果已提交/超时兜底/出错）后恢复键盘状态。幂等。 */
     internal fun restoreAfterVoiceFinish() {
-        // 滑到“换行”松手的：最终结果已经上屏，在末尾补一个换行；取消路径不补（上面已清旗标）。
-        if (voiceNewlineAfterFinish) {
-            voiceNewlineAfterFinish = false
-            runCatching { currentInputConnection?.commitText("\n", 1) }
+        // 滑到右“发送或换行”松手的：最终结果已经上屏，再看输入框的回车动作；发送、前往、搜索就执行它，
+        // 否则补一个换行；取消路径不执行（上面已清旗标）。执行了发送类动作时，说完即发的待发送也清掉，免得同一句话发两次。
+        if (voiceSendOrNewlineAfterFinish) {
+            voiceSendOrNewlineAfterFinish = false
+            val action = currentInputEditorInfo?.imeOptions?.let { EnterKeyAction.voiceHoldAction(it) }
+            if (action != null) {
+                voiceSpeakSendPending = false
+                runCatching { currentInputConnection?.performEditorAction(action) }
+            } else {
+                runCatching { currentInputConnection?.commitText("\n", 1) }
+            }
         }
         // 说完即发：开关开着、这次说了话，最终结果已上屏就执行「发送」动作（同 Ctrl+回车那条路，
         // TIM、微信实测能发）；没说话、取消、无话、隔空输入（话发到电脑）都不发。

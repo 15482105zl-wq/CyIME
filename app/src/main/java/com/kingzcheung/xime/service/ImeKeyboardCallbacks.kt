@@ -337,9 +337,13 @@ internal fun rememberImeKeyboardCallbacks(
                 if (state.isVoiceMode && state.voiceSticky) service.cancelVoiceSession()
             },
             onVoiceHoldNewline = {
-                // 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行。
+                // 按住说话滑到右“发送或换行”松手（boss 2026-12-11 11:24 定）：结束本次语音，最终结果上屏后，
+                // 输入框动作是发送、前往、搜索就执行它，否则补一个换行。
                 val state = service.uiState.value
-                if (state.isVoiceMode && state.voiceSticky) service.endVoiceSessionWithNewline()
+                if (state.isVoiceMode && state.voiceSticky) service.endVoiceSessionWithSendOrNewline()
+            },
+            voiceHoldRightIsSend = {
+                service.currentInputEditorInfo?.imeOptions?.let { EnterKeyAction.voiceHoldAction(it) } != null
             },
             onPageDown = { service.keyRouter.pageDown() },
             onPageUp = { service.keyRouter.pageUp() },

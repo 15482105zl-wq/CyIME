@@ -43,7 +43,7 @@ class T9SpaceUpZeroLockTest {
 
     /** 长按空格不是语音时上滑取消不起作用（设置页也不显示），不去锁 0。 */
     @Test fun swipeCancelWithoutVoiceHoldDoesNotLock() {
-        val p = KeyboardInputPreferences(voiceSwipeCancel = true)
+        val p = KeyboardInputPreferences(spaceHold = SpaceHoldAction.CURSOR, voiceSwipeCancel = true)
         assertEquals(SpaceHoldAction.CURSOR, p.effectiveSpaceHold)
         assertNull(zeroLock(p))
     }

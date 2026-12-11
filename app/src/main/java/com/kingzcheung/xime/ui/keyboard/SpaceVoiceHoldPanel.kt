@@ -30,11 +30,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 
 /**
- * 按住说话的面板（豆包式，2026-12-10 精简改版；设计板第 2 帧；boss 2026-12-10 19:41 定右按钮为锁定）：
- * 顶部是跟随音量的波形，中间是两个大按钮——左“撤回输入”、右“锁定”，下面居中写提示（滑到哪边就写哪边的松手提示）。
+ * 按住说话的面板（豆包式，2026-12-10 精简改版；设计板第 2 帧；boss 2026-12-11 11:24 定右按钮为“发送或换行”，取代 19:41 的“锁定”）：
+ * 顶部是跟随音量的波形，中间是两个大按钮——左“撤回输入”、右“发送”或“换行”（按输入框的回车动作定），下面居中写提示（滑到哪边就写哪边的松手提示）。
  * 面板盖住键区、不接触摸：手指已经按在空格上，手势照旧由空格键自己算（滑到哪边按钮、松手结算）；
- * 右“锁定”接到保留的锁状态机（SpaceVoiceLockState.locked）：滑到右边松手就锁定，手指离开也一直听，
- * 再点一下空格结束。左撤回不动。换行链路（onVoiceHoldNewline 那条）留着备用，这里面不再调它。
+ * 右边松手走 onVoiceHoldNewline：结束本次语音，最终结果上屏后，输入框动作是发送、前往、搜索就执行它，否则补一个换行。左撤回不动。
+ * 锁状态机保留，但不再从右按钮进入。
  *
  * 两个按钮是滑过去松手触发，不是点按：按住说话时手指本来就在空格上，点按够不着。
  * 滑到按钮上时按钮高亮（强调色填满），松手按它结算；中间直上是取消，按钮优先。
@@ -46,6 +46,8 @@ internal fun SpaceVoiceHoldPanel(
     surface: Color,
     textColor: Color,
     isDark: Boolean,
+    /** 右边大按钮是不是“发送”（和松手结算同一规则）：输入框动作是发送、前往、搜索时 true，否则写“换行”。 */
+    rightIsSend: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     if (state == null) return
@@ -68,14 +70,14 @@ internal fun SpaceVoiceHoldPanel(
                 HoldActionButton("撤回输入", armed = state.holdAction == -1, tiltDegrees = -5f,
                     accent = accent, textColor = textColor, isDark = isDark,
                     modifier = Modifier.weight(1f).testTag("space-voice-hold-retract"))
-                HoldActionButton("锁定", armed = state.holdAction == 1, tiltDegrees = 5f,
+                HoldActionButton(if (rightIsSend) "发送" else "换行", armed = state.holdAction == 1, tiltDegrees = 5f,
                     accent = accent, textColor = textColor, isDark = isDark,
                     modifier = Modifier.weight(1f).testTag("space-voice-hold-lock"))
             }
             Spacer(Modifier.height(22.dp))
             Text(when (state.holdAction) {
                 -1 -> "松手撤回"
-                1 -> "松手锁定"
+                1 -> if (rightIsSend) "松手发送" else "松手换行"
                 else -> "松手结束"
             }, color = if (isDark) Color(0xFF9AA3AD) else Color(0xFF8B939E),
                 fontSize = 15.sp, lineHeight = (15 * 1.2f).sp,

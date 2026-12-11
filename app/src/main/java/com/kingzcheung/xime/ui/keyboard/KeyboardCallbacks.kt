@@ -60,8 +60,10 @@ data class KeyboardCallbacks(
     val onVoiceStickyToggle: (() -> Unit)? = null,
     val onVoiceHoldEnd: (() -> Unit)? = null,
     val onVoiceHoldCancel: (() -> Unit)? = null,
-    /** 按住说话滑到右“换行”松手：结束本次语音，最终结果上屏后在末尾加一个换行。 */
+    /** 按住说话滑到右“发送或换行”松手：结束本次语音，最终结果上屏后，输入框动作是发送、前往、搜索就执行它，否则补一个换行。 */
     val onVoiceHoldNewline: (() -> Unit)? = null,
+    /** 按住说话右边按钮是不是“发送”（和 [onVoiceHoldNewline] 同一规则）：输入框动作是发送、前往、搜索时 true，否则写“换行”。 */
+    val voiceHoldRightIsSend: (() -> Boolean)? = null,
     val onPageDown: (() -> Unit)? = null,
     val onPageUp: (() -> Unit)? = null,
     val onCursorMove: ((Int) -> Unit)? = null,

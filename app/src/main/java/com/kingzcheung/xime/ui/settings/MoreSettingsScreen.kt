@@ -15,6 +15,7 @@ import androidx.compose.material.icons.twotone.Language
 import androidx.compose.material.icons.twotone.MenuBook
 import androidx.compose.material.icons.twotone.MoreHoriz
 import androidx.compose.material.icons.twotone.Palette
+import androidx.compose.material.icons.twotone.Storefront
 import androidx.compose.material.icons.twotone.Swipe
 import androidx.compose.material.icons.twotone.TableChart
 import androidx.compose.material.icons.twotone.ToggleOn
@@ -199,6 +200,19 @@ fun MoreSettingsContent(onBack: () -> Unit, onNavigateToRoute: (String) -> Unit)
                                 as InputMethodManager
                             imm.showInputMethodPicker()
                         }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    // 扩展（2026-12-11 恢复：第三轮砍入口时删掉了这一行，但扩展页是翻译模型和插件的唯一下载入口）。
+                    SettingsItem(
+                        icon = Icons.TwoTone.Storefront,
+                        title = stringResource(R.string.item_extensions_title), searchKey = "扩展",
+                        subtitle = stringResource(R.string.item_extensions_summary),
+                        onClick = { onNavigateToRoute(SettingsRoutes.Market) },
+                        showArrow = true
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 56.dp),
