@@ -12,20 +12,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import com.kingzcheung.xime.R
 
+// 2026-12-12：六个别名已全部指向 facet 图标，预览也一律画 facet；
+// 再按样式分 neon/glass/frost 的话，图标设置页仍会显示上游旧图。
 internal fun launcherIconResource(style: VisualStyle, framed: Boolean): Int = if (framed) {
-    when (style) {
-        VisualStyle.NEON -> R.mipmap.cyime_launcher_neon
-        VisualStyle.GLASS -> R.mipmap.cyime_launcher_glass
-        VisualStyle.FROST -> R.mipmap.cyime_launcher_frost
-        else -> R.mipmap.cyime_launcher_facet
-    }
+    R.mipmap.cyime_launcher_facet
 } else {
-    when (style) {
-        VisualStyle.NEON -> R.drawable.cyime_launcher_bare_neon
-        VisualStyle.GLASS -> R.drawable.cyime_launcher_bare_glass
-        VisualStyle.FROST -> R.drawable.cyime_launcher_bare_frost
-        else -> R.drawable.cyime_launcher_bare_facet
-    }
+    R.drawable.cyime_launcher_bare_facet
 }
 
 /** Draw the actual launcher resource, including Android's adaptive mask. */

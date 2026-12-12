@@ -240,17 +240,17 @@ class KeyboardInputPreferencesTest {
         assertTrue(com.kingzcheung.xime.keyboard.DeleteRepeatSpeed.KEY in KeyboardInputPreferences.watchedKeys)
     }
 
-    @Test fun `delete swipe reverse defaults to swipe-up clear-all and persists`() {
+    @Test fun `delete swipe reverse and clear distance default to the old behaviour and persist`() {
         val before = KeyboardInputPreferences.read(context)
-        assertEquals(true, before.reverseDeleteSwipe)
+        assertEquals(false, before.reverseDeleteSwipe)
         assertEquals(100f, before.clearSwipePercent, 0.001f)
         assertEquals(80f, before.clearSwipeDistanceDp, 0.001f)
-        assertEquals(!before.reverseSymbolSwipe, before.deleteSwipeReversed)
-        before.copy(reverseDeleteSwipe = false, clearSwipePercent = 70f).save(context)
+        assertEquals(before.reverseSymbolSwipe, before.deleteSwipeReversed)
+        before.copy(reverseDeleteSwipe = true, clearSwipePercent = 70f).save(context)
         val after = KeyboardInputPreferences.read(context)
-        assertEquals(false, after.reverseDeleteSwipe)
+        assertEquals(true, after.reverseDeleteSwipe)
         assertEquals(56f, after.clearSwipeDistanceDp, 0.001f)
-        assertEquals(before, after.copy(reverseDeleteSwipe = true, clearSwipePercent = 100f))
+        assertEquals(before, after.copy(reverseDeleteSwipe = false, clearSwipePercent = 100f))
         // 单独反向在「反转上下滑方向」之上再对调
         assertEquals(true, KeyboardInputPreferences(reverseDeleteSwipe = true).deleteSwipeReversed)
         assertEquals(false, KeyboardInputPreferences(reverseSymbolSwipe = true, reverseDeleteSwipe = true).deleteSwipeReversed)
