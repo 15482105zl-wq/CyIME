@@ -123,7 +123,7 @@
         <activity-alias android:name="com.kingzcheung.xime.launcher.IconNeon"
             android:targetActivity="com.kingzcheung.xime.MainActivity"
             android:enabled="false" android:exported="true"
-            android:icon="@mipmap/cyime_launcher_neon" android:label="@string/app_name">
+            android:icon="@mipmap/cyime_launcher_facet" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -132,7 +132,7 @@
         <activity-alias android:name="com.kingzcheung.xime.launcher.IconGlass"
             android:targetActivity="com.kingzcheung.xime.MainActivity"
             android:enabled="false" android:exported="true"
-            android:icon="@mipmap/cyime_launcher_glass" android:label="@string/app_name">
+            android:icon="@mipmap/cyime_launcher_facet" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -150,7 +150,7 @@
         <activity-alias android:name="com.kingzcheung.xime.launcher.IconFrost"
             android:targetActivity="com.kingzcheung.xime.MainActivity"
             android:enabled="false" android:exported="true"
-            android:icon="@mipmap/cyime_launcher_frost" android:label="@string/app_name">
+            android:icon="@mipmap/cyime_launcher_facet" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -170,7 +170,7 @@
         <activity-alias android:name="com.kingzcheung.xime.launcher.IconNeonBare"
             android:targetActivity="com.kingzcheung.xime.MainActivity"
             android:enabled="false" android:exported="true"
-            android:icon="@drawable/cyime_launcher_bare_neon" android:label="@string/app_name">
+            android:icon="@drawable/cyime_launcher_bare_facet" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -180,7 +180,7 @@
         <activity-alias android:name="com.kingzcheung.xime.launcher.IconGlassBare"
             android:targetActivity="com.kingzcheung.xime.MainActivity"
             android:enabled="false" android:exported="true"
-            android:icon="@drawable/cyime_launcher_bare_glass" android:label="@string/app_name">
+            android:icon="@drawable/cyime_launcher_bare_facet" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -200,7 +200,7 @@
         <activity-alias android:name="com.kingzcheung.xime.launcher.IconFrostBare"
             android:targetActivity="com.kingzcheung.xime.MainActivity"
             android:enabled="false" android:exported="true"
-            android:icon="@drawable/cyime_launcher_bare_frost" android:label="@string/app_name">
+            android:icon="@drawable/cyime_launcher_bare_facet" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

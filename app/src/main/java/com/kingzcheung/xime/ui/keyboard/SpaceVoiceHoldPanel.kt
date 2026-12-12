@@ -1,6 +1,7 @@
 package com.kingzcheung.xime.ui.keyboard
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,15 +53,26 @@ internal fun SpaceVoiceHoldPanel(
     modifier: Modifier = Modifier,
 ) {
     if (state == null) return
+    // 入场要柔和：整块盖住键区的面板 140ms 淡入看着像“啪”地弹出来，改成 220ms 淡入 + 内容轻微上浮回正；
+    // 退出 160ms 淡出，不生硬消失。只动出现/消失动画，面板内容、按钮和手势逻辑不动。
     val shown by animateFloatAsState(if (state.holding) 1f else 0f,
-        tween(140), label = "voiceHoldPanelShown")
+        if (state.holding) tween(220, easing = FastOutSlowInEasing) else tween(160, easing = FastOutSlowInEasing),
+        label = "voiceHoldPanelShown")
     if (!state.holding && shown <= 0.01f) return
+    val density = LocalDensity.current
+    val risePx = with(density) { 12.dp.toPx() }
     Box(modifier.then(Modifier.fillMaxSize().zIndex(30f)
         .background(surface.copy(alpha = 0.88f * shown))
         .graphicsLayer { alpha = shown }
         .testTag("space-voice-hold-panel")),
         contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.fillMaxSize(),
+        Column(Modifier.fillMaxSize()
+            .graphicsLayer {
+                val settle = 0.97f + 0.03f * shown
+                scaleX = settle
+                scaleY = settle
+                translationY = (1f - shown) * risePx
+            },
             horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(20.dp))
             // 顶部音量波形：30 根竖条，中部高、两端矮，高度跟随实时音量。
