@@ -60,6 +60,10 @@ class VoiceRecognitionHandlerFinishTest {
     private val stateChanges = mutableListOf<InputUIState>()
     private var recordingStoppedCount = 0
     private var voiceCompleteCount = 0
+    /** onVoiceComplete 的成败参数逐次记录；true 才允许宿主执行滑右“发送或换行”。 */
+    private val voiceCompleteResults = mutableListOf<Boolean>()
+    /** onVoiceComplete 触发那一刻输入框里的字，用来证明发送动作排在最终结果上屏之后。 */
+    private val editorAtVoiceComplete = mutableListOf<String>()
     private var currentState = InputUIState(currentSchemaId = "rime_ice")
     private var wholeSentence = false
     private var autoPunctuation = false
@@ -126,7 +130,11 @@ class VoiceRecognitionHandlerFinishTest {
             onStateChanged = { stateChanges.add(it); currentState = it },
             getState = { currentState },
             getInputConnection = { mockInputConnection },
-            onVoiceComplete = { voiceCompleteCount++ },
+            onVoiceComplete = { recognized ->
+                voiceCompleteCount++
+                voiceCompleteResults.add(recognized)
+                editorAtVoiceComplete.add(editor.toString())
+            },
             managerFactory = { mockManager },
             mainHandler = mockMainHandler,
             remoteTyping = { remoteSinkFn },
@@ -974,6 +982,44 @@ class VoiceRecognitionHandlerFinishTest {
         onResult.invoke("说话语音")
         // 词表同样转过：简体写的「说话」配上「說話」，正体写的「語音」照样配上；换上的字也是转过的（假表里没有「讲」，「话」转成「話」）
         verify(mockInputConnection).commitText(eq("讲話糾錯"), eq(1))
+    }
+
+    @Test fun `滑右发送等最终结果上屏后才算完成且结果为成功`() {
+        // 按住空格滑右松手走工具栏路径：松手只恢复键盘（onRecordingStopped），
+        // 发送动作挂在 onVoiceComplete(true) 上，必须等最终结果上屏之后。
+        startToolbar(); onPartial("你好")
+        handler.finishRecognition()
+        assertEquals(1, recordingStoppedCount)
+        assertEquals(0, voiceCompleteCount)
+        onResult("你好世界")
+        assertEquals(listOf(true), voiceCompleteResults)
+        // 完成回调触发时最终结果已经在输入框里，发送不会抢在上屏前面。
+        assertEquals(listOf("你好世界"), editorAtVoiceComplete)
+    }
+
+    @Test fun `收尾期间引擎报错完成结果为失败不许发送`() {
+        startToolbar(); onPartial("你好")
+        handler.finishRecognition()
+        onError("引擎出错", false)
+        assertEquals(listOf(false), voiceCompleteResults)
+        // 错误后迟到的最终结果被抑制；即便再报完成，宿主的发送旗标也已在失败时清掉。
+        onResult("你好世界")
+        assertEquals("你好", editor.toString())
+    }
+
+    @Test fun `最终结果是错误文字时完成结果为失败`() {
+        startToolbar(); onPartial("你好")
+        handler.finishRecognition()
+        onResult("错误:识别失败")
+        assertEquals(listOf(false), voiceCompleteResults)
+        assertEquals("你好", editor.toString())
+    }
+
+    @Test fun `超时兜底提交部分结果后完成结果为成功`() {
+        startToolbar(); onPartial("你好")
+        handler.finishRecognition(); runTimeouts()
+        assertEquals(listOf(true), voiceCompleteResults)
+        assertEquals(listOf("你好"), editorAtVoiceComplete)
     }
 
     @After

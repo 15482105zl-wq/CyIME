@@ -20,7 +20,11 @@ class VoiceRecognitionHandler(
     private val onStateChanged: (InputUIState) -> Unit,
     private val getState: () -> InputUIState,
     private val getInputConnection: () -> InputConnection?,
-    private val onVoiceComplete: () -> Unit = {},
+    /**
+     * 一次语音会话收尾完成。参数 true 表示识别正常完成、最终结果（或超时兜底的部分结果）已上屏；
+     * false 表示识别出错或会话被丢弃，宿主挂在收尾后的动作（如滑右“发送或换行”）不要执行。
+     */
+    private val onVoiceComplete: (Boolean) -> Unit = {},
     /** 录音停止即恢复工具栏；最终文本仍允许后台收尾。 */
     private val onRecordingStopped: () -> Unit = {},
     private val onAmplitudeChanged: (Float) -> Unit = {},
@@ -247,7 +251,7 @@ class VoiceRecognitionHandler(
             abandonSession()
             cancelPreStart()
             if (::speechRecognitionManager.isInitialized) speechRecognitionManager.cancelRecognition()
-            onVoiceComplete()
+            onVoiceComplete(false)
         }
         return false
     }
@@ -346,7 +350,7 @@ class VoiceRecognitionHandler(
     private fun cancelPendingWriteOnSelectionChange() {
         val wasWaiting = finishing
         abandonSession()
-        if (wasWaiting) onVoiceComplete()
+        if (wasWaiting) onVoiceComplete(false)
     }
 
     /** 说话开始时的光标位置（读不到为 null），上滑取消时用来算这次写进了多少字。 */
@@ -443,7 +447,7 @@ class VoiceRecognitionHandler(
             // 无已识别文本（没说话/极短语音）：无内容可等，直接结束；
             // 迟到的最终结果仍走正常提交路径（说了话就该上屏）
             speechRecognitionManager.stopRecognition()
-            onVoiceComplete()
+            onVoiceComplete(true)
             return
         }
         finishing = true
@@ -470,7 +474,7 @@ class VoiceRecognitionHandler(
         // partial; the recognizer language was already validated at session start.
         // commitPendingOnRelease also rejects late finals after this fallback.
         commitPendingOnRelease()
-        onVoiceComplete()
+        onVoiceComplete(true)
     }
 
     private fun receiveFinal(text: String, parts: List<SpeechSegment>?) {
@@ -494,7 +498,7 @@ class VoiceRecognitionHandler(
         if (sessionAbandoned) {
             sessionAbandoned = false
             lastPartialText = ""
-            onVoiceComplete()
+            onVoiceComplete(false)
             return
         }
 
@@ -502,14 +506,16 @@ class VoiceRecognitionHandler(
             // 抬起时已提交，忽略迟到的重复最终结果
             suppressDuplicateFinal = false
             lastPartialText = ""
-            onVoiceComplete()
+            onVoiceComplete(true)
             return
         }
 
         val cleanText = normalizeResult(text, parts, isFinal = true)
+        // 引擎把出错写成最终结果文字（"错误:..."）：不算识别成功，宿主挂在收尾后的发送动作不执行。
+        val isErrorText = text.trimStart().startsWith("错误:") || text.trimStart().startsWith("错误：")
         remoteSink?.let { sink ->
             // 隔空输入：整句发到电脑；规则同本机上屏（错误文字不发，工具栏模式 stop 时重发的上一句只发一次）。
-            val error = text.trimStart().startsWith("错误:") || text.trimStart().startsWith("错误：")
+            val error = isErrorText
             val repeated = toolbarSession && wasFinishing && lastPartialText.isEmpty() && cleanText == lastToolbarFinal
             val piece = when {
                 error || repeated -> ""
@@ -524,13 +530,13 @@ class VoiceRecognitionHandler(
             lastPartialText = ""
             if (wasFinishing) {
                 if (toolbarSession) suppressDuplicateFinal = true
-                onVoiceComplete()
+                onVoiceComplete(!error)
             }
             return
         }
         if (toolbarSession) {
             // 部分引擎 stop 时重发上一句 final；没有新 partial 时只保留一次。
-            if (cleanText.isNotEmpty() && !text.trimStart().startsWith("错误:") && !text.trimStart().startsWith("错误：") &&
+            if (cleanText.isNotEmpty() && !isErrorText &&
                 !(wasFinishing && lastPartialText.isEmpty() && cleanText == lastToolbarFinal)) {
                 getInputConnection()?.let { updateToolbarText(it, cleanText) }
                 lastToolbarFinal = cleanText
@@ -545,7 +551,7 @@ class VoiceRecognitionHandler(
             lastPartialText = ""
             if (wasFinishing) {
                 suppressDuplicateFinal = true
-                onVoiceComplete()
+                onVoiceComplete(!isErrorText)
             }
             return
         }
@@ -553,7 +559,7 @@ class VoiceRecognitionHandler(
         if (ic != null && cleanText.isEmpty() && SettingsPreferences.isSttUseLocal(context)) {
             ic.setComposingText("", 1); ic.finishComposingText()
         }
-        if (ic != null && cleanText.isNotEmpty() && !text.trimStart().startsWith("错误:") && !text.trimStart().startsWith("错误：")) {
+        if (ic != null && cleanText.isNotEmpty() && !isErrorText) {
             // 终端里临时结果没写进去（见 handlePartialResult），整句按新文字上屏。
             commitFinal(ic, cleanText, if (TerminalEditor.active) "" else lastPartialText)
         }
@@ -566,7 +572,7 @@ class VoiceRecognitionHandler(
             // （isVoiceMode || isRecording）全部失效，录音线程会一直在后台运行。
             return
         }
-        onVoiceComplete()
+        onVoiceComplete(!isErrorText)
     }
     
     // 增量语音模式：先结束 composing，再只提交增量，避免重复与整段重写。
@@ -748,7 +754,7 @@ class VoiceRecognitionHandler(
             errorToast = Toast.makeText(context, error, Toast.LENGTH_LONG)
             errorToast?.show()
         }
-        onVoiceComplete()
+        onVoiceComplete(false)
         if (userVisible && error.isNotBlank()) showVoiceNotice(error)
     }
 

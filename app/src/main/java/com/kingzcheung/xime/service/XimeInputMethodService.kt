@@ -1068,17 +1068,24 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         host = { currentInputConnection },
     )
 
+    /** 按住说话滑到右“发送或换行”松手（boss 2026-12-11 11:24 定）：先记下，等识别最终结果上屏后
+     * 再执行发送/换行（见 [performVoiceSendOrNewlineIfPending]）；识别出错或开始新一次说话时清掉，不执行。 */
+    private var voiceSendOrNewlineAfterFinish = false
+
     internal val voiceRecognitionHandler = VoiceRecognitionHandler(
         context = this,
         onStateChanged = { newState -> uiState.value = newState },
         getState = { uiState.value },
         getInputConnection = { voiceTarget.connection() },
+        // 松手即收面板、恢复键盘（体验不变）；发送/换行不在这里执行，等最终结果上屏。
         onRecordingStopped = { restoreAfterVoiceFinish() },
-        onVoiceComplete = {
+        onVoiceComplete = { recognized ->
             val action = pendingVoiceAction
             pendingVoiceAction = null
             action?.invoke()
 
+            if (recognized) performVoiceSendOrNewlineIfPending()
+            else voiceSendOrNewlineAfterFinish = false
             restoreAfterVoiceFinish()
         },
         onAmplitudeChanged = { amplitude ->
@@ -1091,7 +1098,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         onComposingWritten = { if (!voiceTarget.internal) markInputBoxComposing() },
         remoteTyping = { if (voiceTarget.internal) null else remoteTypingSink() },
         traditionalConverter = { if (traditionalChineseOutput()) rimeEngine::toTraditional else null },
-        onSessionStart = { voiceTarget.begin() },
+        onSessionStart = {
+            // 上一次滑右的发送还没等到最终结果就又开始说话：作废，不带到这次。
+            voiceSendOrNewlineAfterFinish = false
+            voiceTarget.begin()
+        },
     )
 
     /** 隔空输入开着、存过电脑时：说完的话发到电脑（RemoteTyping），开始说话时提示一次发到哪。 */
@@ -1140,28 +1151,30 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         restoreAfterVoiceFinish()
     }
 
-    /** 按住说话滑到右“发送或换行”松手（boss 2026-12-11 11:24 定）：结束本次语音，最终结果上屏后，
-     * 输入框动作是发送、前往、搜索就执行它，否则补一个换行（见 [restoreAfterVoiceFinish]）。 */
-    private var voiceSendOrNewlineAfterFinish = false
-
+    /** 按住说话滑到右“发送或换行”松手：结束本次语音，发送/换行等最终结果上屏后再执行。 */
     internal fun endVoiceSessionWithSendOrNewline() {
         voiceSendOrNewlineAfterFinish = true
         endVoiceSession()
     }
 
-    /** 语音会话真正完成（最终结果已提交/超时兜底/出错）后恢复键盘状态。幂等。 */
-    internal fun restoreAfterVoiceFinish() {
-        // 滑到右“发送或换行”松手的：最终结果已经上屏，再看输入框的回车动作；发送、前往、搜索就执行它，
-        // 否则补一个换行；取消路径不执行（上面已清旗标）。
-        if (voiceSendOrNewlineAfterFinish) {
-            voiceSendOrNewlineAfterFinish = false
-            val action = currentInputEditorInfo?.imeOptions?.let { EnterKeyAction.voiceHoldAction(it) }
-            if (action != null) {
-                runCatching { currentInputConnection?.performEditorAction(action) }
-            } else {
-                runCatching { currentInputConnection?.commitText("\n", 1) }
-            }
+    /**
+     * 滑到右“发送或换行”的发送动作：只在识别最终结果（或超时兜底的部分结果）上屏后、
+     * 经 onVoiceComplete 成功回调时执行。看输入框的回车动作：发送、前往、搜索就执行它，
+     * 否则补一个换行。松手那一刻不执行——那时最终结果还没上屏，发送会把没说完的字发出去。
+     */
+    private fun performVoiceSendOrNewlineIfPending() {
+        if (!voiceSendOrNewlineAfterFinish) return
+        voiceSendOrNewlineAfterFinish = false
+        val action = currentInputEditorInfo?.imeOptions?.let { EnterKeyAction.voiceHoldAction(it) }
+        if (action != null) {
+            runCatching { currentInputConnection?.performEditorAction(action) }
+        } else {
+            runCatching { currentInputConnection?.commitText("\n", 1) }
         }
+    }
+
+    /** 语音会话结束（松手/最终结果已提交/超时兜底/出错）后恢复键盘状态。幂等，不含发送动作。 */
+    internal fun restoreAfterVoiceFinish() {
         if (uiState.value.isVoiceMode && uiState.value.voiceSticky) feedbackManager.playKeySound("voice_end")
         // 兜底：会话结束的任何路径都确保录音已请求停止（幂等，正常松手路径
         // recordingThread 已置空时直接返回）。UI 状态一旦清零，松手停止链就失效，

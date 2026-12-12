@@ -9,6 +9,16 @@ class InstallIntegrityTest {
     private val other = "0".repeat(64)
 
     @Test
+    fun officialCertIsTheDustOraFixedKey() {
+        // 钉死 DustOra 固定签名（2026-12-12 生成）：换了这把，老用户无法覆盖升级，
+        // 误改成上游作者证书会把所有正式包判成"非官方"。
+        assertEquals(
+            setOf("c95a5636c8092fc4e51130e6d6cf9e907e08e85590026ced3e5f5aac691bb563"),
+            InstallIntegrity.OFFICIAL_CERTS,
+        )
+    }
+
+    @Test
     fun authorKeyIsOfficial() {
         assertEquals(InstallIntegrity.Result.OFFICIAL, InstallIntegrity.classify(listOf(official), listOf(official)))
         assertEquals(InstallIntegrity.Result.OFFICIAL, InstallIntegrity.classify(listOf(official.uppercase()), emptyList()))
