@@ -38,7 +38,9 @@ object IconAppearance {
 
     fun setKeyboardStyle(context: Context, style: VisualStyle) {
         reload(context)
-        if (linked) LauncherIcons.apply(context, style)
+        // 不切桌面图标别名：所有别名已指向同一张 facet 图标，切了也看不出变化；
+        // 且切别名（setComponentEnabledSetting）会让系统杀掉正开在旧入口上的设置页进程，
+        // vivo 上直接退回桌面、无报错（上游已知问题 GitHub #120）。
         val editor = SettingsPreferences.getPrefsPublic(context).edit().putString(SettingsPreferences.KEY_VISUAL_STYLE, style.id)
         if (linked) { editor.putString(KEY_STYLE, style.id); selected = style }
         // 图标可以是玻璃、毛玻璃；键盘材质只画还在提供的三种。
