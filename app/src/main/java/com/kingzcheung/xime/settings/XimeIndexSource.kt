@@ -44,7 +44,7 @@ data class SchemesFetch(
  */
 object XimeIndexSource {
     private const val TAG = "XimeIndexSource"
-    private val defaultBaseUrls = CYIME_STORE_BASE_URLS
+    private val defaultBaseUrls = DUSTORA_STORE_BASE_URLS
 
     private var baseUrls: List<String> = defaultBaseUrls
     private var mirrors: List<String> = buildMirrors(defaultBaseUrls)
@@ -82,7 +82,7 @@ object XimeIndexSource {
         withContext(Dispatchers.IO) {
             ensureConfigured(context)
             try {
-                // 遍历所有镜像（国内先魔搭、海外先 GitHub），第一个成功获取到方案的返回
+                // 遍历所有镜像（本仓库的 jsDelivr 与 GitHub raw），第一个成功获取到方案的返回
                 for (base in StoreMirrors.orderedBases(context, mirrors)) {
                     val result = tryFetchFromBase(base, appVersion)
                     if (result != null) return@withContext Result.success(result)
@@ -158,7 +158,7 @@ object XimeIndexSource {
 
     /**
      * 线上目录补上安装包自带的插件：线上没有的整条补上；随包版本更新时用随包那条，线上独有的旧版本留在后面。
-     * 国内先读魔搭，魔搭目录没同步时翻译、字幕这些随包插件照样能在市场里找到、离线装上（11-09）。
+     * 线上目录读不到时翻译、字幕这些随包插件照样能在市场里找到、离线装上（11-09）。
      */
     internal fun withBundledPlugins(remote: PluginsDirectIndex, bundled: PluginsDirectIndex): PluginsDirectIndex {
         val byId = remote.plugins.associateBy { it.id }
@@ -222,7 +222,7 @@ object XimeIndexSource {
                             val file = local.url.substringAfterLast('/')
                             context.assets.open("plugin-market/packages/$file").use { copyPlugin(it, tmp, hash) }
                         } else {
-                            // 同一个包的几条线路（国内魔搭、jsDelivr、GitHub）按地区排好，逐条试到校验通过为止。
+                            // 同一个包的几条线路（本仓库 jsDelivr、GitHub raw）按地区排好，逐条试到校验通过为止。
                             var lastError: Exception? = null
                             val downloaded = StoreMirrors.fileCandidates(context, copy.url, hash).any { url ->
                                 try {

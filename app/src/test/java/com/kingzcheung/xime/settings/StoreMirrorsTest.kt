@@ -8,21 +8,27 @@ import org.junit.Test
 class StoreMirrorsTest {
     private val sha = "a".repeat(64)
     private val ms = StoreMirrors.MODELSCOPE_STORE
-    private val raw = "https://raw.githubusercontent.com/Cyletix/CyIME/main/store/"
-    private val cdn = "https://cdn.jsdelivr.net/gh/Cyletix/CyIME@main/store/"
+    private val raw = "https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/"
+    private val cdn = "https://cdn.jsdelivr.net/gh/15482105zl-wq/DustOra@main/store/"
 
-    @Test fun chinaReadsTheStoreFromModelScopeFirst() {
-        assertEquals(listOf(ms, cdn, raw), StoreMirrors.orderedBases(listOf(cdn, raw, ms), preferDomestic = true))
-        assertEquals(listOf(cdn, raw, ms), StoreMirrors.orderedBases(listOf(ms, cdn, raw), preferDomestic = false))
+    @Test fun chinaReadsTheModelStoreFromModelScopeFirst() {
+        // 模型目录仍走上游：国内魔搭在前，海外魔搭在最后。
+        val upstreamRaw = "https://raw.githubusercontent.com/Cyletix/CyIME/main/store/"
+        val upstreamCdn = "https://cdn.jsdelivr.net/gh/Cyletix/CyIME@main/store/"
+        assertEquals(listOf(ms, upstreamCdn, upstreamRaw),
+            StoreMirrors.orderedBases(listOf(upstreamCdn, upstreamRaw, ms), preferDomestic = true))
+        assertEquals(listOf(upstreamCdn, upstreamRaw, ms),
+            StoreMirrors.orderedBases(listOf(ms, upstreamCdn, upstreamRaw), preferDomestic = false))
     }
 
-    @Test fun ownPluginPackageHasEveryStoreRoute() {
-        val url = raw + "plugins/packages/typing-stats-0.3.1.xipk"
-        val china = StoreMirrors.fileCandidates(url, sha, listOf(ms, cdn, raw), preferDomestic = true)
-        assertEquals(ms + "plugins/packages/typing-stats-0.3.1.xipk", china.first())
-        assertTrue(cdn + "plugins/packages/typing-stats-0.3.1.xipk" in china)
-        assertTrue(url in china)
-        assertEquals(url, StoreMirrors.fileCandidates(url, sha, listOf(ms, cdn, raw), preferDomestic = false).first())
+    @Test fun ownPluginPackageOnlyUsesOwnRepoRoutes() {
+        val url = raw + "plugins/packages/translate-0.6.0.xipk"
+        val routes = StoreMirrors.fileCandidates(url, sha, listOf(cdn, raw), preferDomestic = true)
+        assertTrue(cdn + "plugins/packages/translate-0.6.0.xipk" in routes)
+        assertTrue(url in routes)
+        // 插件包不走上游魔搭那份拷贝。
+        assertTrue(routes.none { it.startsWith(ms) })
+        assertTrue(routes.all { "15482105zl-wq/DustOra" in it })
     }
 
     @Test fun thirdPartyFileGetsModelScopeCopyAndJsDelivr() {

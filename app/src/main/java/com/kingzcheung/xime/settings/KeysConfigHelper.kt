@@ -571,10 +571,21 @@ data class XimeConfig(
 }
 
 /**
- * CyIME 自己的商店目录（仓库 store/），与 assets/xime.yaml 的 xime_index.base_urls 保持一致。
- * 顺序只是登记顺序，实际按地区排（[StoreMirrors.orderedBases]）：国内先魔搭，海外先 jsDelivr/GitHub。
+ * DustOra 自己的商店目录（本仓库 store/，插件与方案索引），与 assets/xime.yaml 的
+ * xime_index.base_urls 保持一致。插件是 Lua、能读输入，索引与包的 sha256 必须同源
+ * 且在本仓库，不再读上游 main。顺序只是登记顺序，实际按地区排（[StoreMirrors.orderedBases]）。
  */
-internal val CYIME_STORE_BASE_URLS = listOf(
+internal val DUSTORA_STORE_BASE_URLS = listOf(
+    "https://cdn.jsdelivr.net/gh/15482105zl-wq/DustOra@main/store/",
+    "https://fastly.jsdelivr.net/gh/15482105zl-wq/DustOra@main/store/",
+    "https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/",
+)
+
+/**
+ * 上游商店目录：只给网上模型目录（store/models/index.yaml）和词库更新用，
+ * 模型与词库按 boss 定版继续跟上游，不读本仓库那份旧拷贝。
+ */
+internal val UPSTREAM_STORE_BASE_URLS = listOf(
     "https://www.modelscope.cn/models/Cyletix/cyime-model/resolve/master/store/",
     "https://cdn.jsdelivr.net/gh/Cyletix/CyIME@main/store/",
     "https://fastly.jsdelivr.net/gh/Cyletix/CyIME@main/store/",
@@ -584,7 +595,7 @@ internal val CYIME_STORE_BASE_URLS = listOf(
 @Serializable
 data class XimeIndexConfig(
     @SerialName("base_urls")
-    val baseUrls: List<String> = CYIME_STORE_BASE_URLS
+    val baseUrls: List<String> = DUSTORA_STORE_BASE_URLS
 )
 
 data class KeysConfig(

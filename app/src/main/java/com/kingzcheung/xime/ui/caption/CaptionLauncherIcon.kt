@@ -49,7 +49,7 @@ object CaptionLauncherIcon {
             else current != state
         }
         if (changes.isEmpty()) return
-        // Same swap as the main icon (LauncherIcons.apply): one batch on Android 13+, so the launcher
+        // One batch on Android 13+, so the launcher
         // treats it as a replacement; otherwise enable the new entry before disabling the old one.
         if (AndroidPlatform.batchComponentState) {
             pm.setComponentEnabledSettings(changes.map { (name, state) ->

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.twotone.Apps
 import androidx.compose.material.icons.twotone.AutoAwesome
 import androidx.compose.material.icons.twotone.Opacity
 import androidx.compose.material.icons.twotone.BlurOn
@@ -48,28 +47,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** 外观改动失败时不保存此次选择，提示重试（原来在已删除的图标设置页里）。 */
+internal fun changeAppearance(context: android.content.Context, onChanged: () -> Unit, change: () -> Unit) {
+    try { change(); onChanged() } catch (e: RuntimeException) {
+        com.kingzcheung.xime.util.FileLogger.e("Appearance", "Appearance change failed", e)
+        com.kingzcheung.xime.ui.i18n.UiToast.makeText(context, "外观切换失败，未保存此次选择，请重试", android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSettingsContent(
     onBack: () -> Unit,
     onThemeChanged: () -> Unit = {}
 ) {
-    var showIconSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val subPage = if (showIconSettings) "icons" else null
-    SettingsSubPages(subPage, onBack = { showIconSettings = false }) { shown ->
-        ThemeSettingsPage(shown, onBack, onThemeChanged,
-            openIcons = { showIconSettings = true }, closeSubPage = { showIconSettings = false })
-    }
+    ThemeSettingsPage(onBack, onThemeChanged)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeSettingsPage(
-    subPage: String?,
     onBack: () -> Unit,
     onThemeChanged: () -> Unit,
-    openIcons: () -> Unit,
-    closeSubPage: () -> Unit,
 ) {
     val viewModel: ThemeSettingsViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,11 +77,6 @@ private fun ThemeSettingsPage(
         rememberKeyboardInputPreferences(false).frostedGlass,
         rememberKeyboardInputPreferences(true).frostedGlass,
     )
-    if (subPage == "icons") {
-        IconSettingsContent(onBack = closeSubPage, onChanged = onThemeChanged)
-        return
-    }
-    
     var previewTheme by remember { mutableStateOf<KeyboardColorScheme?>(null) }
     var showGlassSettings by remember { mutableStateOf(false) }
     // 背景图片和配色分开（11-09 用户：「这是两个系统」）：开着图片时，配色列表里选中的是图片下面那套配色，
@@ -311,13 +305,6 @@ private fun ThemeSettingsPage(
                 }
             }
             item { KeyboardAppearanceSettings() }
-            item {
-                SettingsSection(title = "桌面图标") {
-                    SettingsItem(icon = Icons.TwoTone.Apps, title = "图标设置",
-                        subtitle = if (com.kingzcheung.xime.ui.theme.IconAppearance.linked) "与视觉样式同步" else "独立选择",
-                        onClick = openIcons, showArrow = true)
-                }
-            }
         }
 
         previewTheme?.let { theme ->

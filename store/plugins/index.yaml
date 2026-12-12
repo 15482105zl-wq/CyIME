@@ -9,47 +9,47 @@ plugins:
   versions:
   - version: 0.7.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.7.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.7.0.xipk
       sha256: 2b1415ae37e6e5d46552f890378e8d186d6a3dd28828574e4b97cc7cad5274b6
   - version: 0.6.2
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.6.2.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.6.2.xipk
       sha256: 44e55c3a2f505953994d1ed5dc1635471d07111db41599540f074a29317e4520
   - version: 0.6.1
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.6.1.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.6.1.xipk
       sha256: deabb018dda2df5ff068808f0142b16cda6efa52f6c69ef27a11492865bd7dff
   - version: 0.6.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.6.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.6.0.xipk
       sha256: ca560c2d5aaad8489ae58da001995c9dddc9fff66c6800dca8eebc1cda08af72
   - version: 0.5.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.5.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.5.0.xipk
       sha256: 9f8d90301526d8d4624ba79f62173507f882c7fbe0bcf16dcb1cd5fff429add5
   - version: 0.4.1
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.4.1.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.4.1.xipk
       sha256: f43867725ba736e8351ba8962d46e25cb71b6ea9539c724dfa5d37d54dc0d7fe
   - version: 0.4.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.4.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.4.0.xipk
       sha256: 4a13b9b9f546efe6d389fe5ab66ec3062c305eafef11b6a05c8f13677012b7f8
   - version: 0.3.2
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.3.2.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.3.2.xipk
       sha256: bbe6ee45381a5b9a291052c705908639c4e01b9b2286b125ec45f7e650ecb8da
   - version: 0.3.1
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.3.1.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.3.1.xipk
       sha256: 165fd372a298eea30f62f90dfc498170e7d0bd0d5a81ad247f7d8e5451070763
   - version: 0.2.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.2.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.2.0.xipk
       sha256: 7881aa1f6487d7f8cd6088bfc3600eba68b598aeaa9df07addf2518563a1de89
   - version: 0.1.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/ai-rewrite-0.1.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/ai-rewrite-0.1.0.xipk
       sha256: d8e9959d591dd50551fbde8d758b48f64c5df55ff45c629f6a7019f0c488aa23
 - id: com.kingzcheung.xime.plugin.translate
   name: 翻译
@@ -60,47 +60,47 @@ plugins:
   versions:
   - version: 0.6.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.6.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.6.0.xipk
       sha256: f6574a9c6cd37d296c9b412f3985c4caf0911235365ef9d6d2cf59faa6e6dcc9
   - version: 0.5.3
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.5.3.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.5.3.xipk
       sha256: 24132c9a24f4fbcdb5d567cb109fa1877b3e2650a2d54b71ec7a270d780cae68
   - version: 0.5.2
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.5.2.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.5.2.xipk
       sha256: e41e927d9f19643efa9a616e1c03efa3872f300ab0a8978dc8a40ceb1f20c2c2
   - version: 0.5.1
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.5.1.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.5.1.xipk
       sha256: 67fde046219d453a5ca2e7b87321e48bfeace4efaa540cec639b0f320908f854
   - version: 0.5.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.5.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.5.0.xipk
       sha256: ede5711e23b1b0ed8410d091d3f7d25649d3cfda4cc43c6aa022b016a99089cf
   - version: 0.4.2
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.4.2.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.4.2.xipk
       sha256: 3130ae635f3607e008982385c11e699231ca1a3d1c0d97e2dee84d40d8b44224
   - version: 0.4.1
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.4.1.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.4.1.xipk
       sha256: f0835c5506b3b47c8a63de23afd387a3c9067fdb2a29e67d216775957c7fca32
   - version: 0.4.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.4.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.4.0.xipk
       sha256: b1f5748c230dc500cf122a8895e461901cdd99d8f654ad28bc942e59f17b3625
   - version: 0.3.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.3.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.3.0.xipk
       sha256: f9883fac6ded5df47c55454326e0b9ca9702c5fd2cbee695cb08c3164241b14b
   - version: 0.2.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.2.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.2.0.xipk
       sha256: 4c6ca177ef20244a6ae8981aa81e6af9b60e5b8749e355a41e571291f4efef76
   - version: 0.1.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/translate-0.1.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/translate-0.1.0.xipk
       sha256: fe4f1877a396a79162d90dbb1a4f2a640df378ee1f4aafa3a6a825e75b19befc
 - id: com.kingzcheung.xime.plugin.caption
   name: 字幕
@@ -111,7 +111,7 @@ plugins:
   versions:
   - version: 0.1.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/caption-0.1.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/caption-0.1.0.xipk
       sha256: 5dfdcd8dccf9ea8c6853fdb3f7091201015df9b341e78749a657719d883f14df
 - id: com.kingzcheung.xime.plugin.contacts
   name: 通讯录
@@ -122,7 +122,7 @@ plugins:
   versions:
   - version: 0.2.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/contacts-0.2.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/contacts-0.2.0.xipk
       sha256: 2c3f85b49d4694963debe35ca3069e4a59abea5a12c51e025a4698056d38b467
 - id: com.kingzcheung.xime.plugin.japanese
   name: 日语
@@ -133,5 +133,5 @@ plugins:
   versions:
   - version: 0.1.0
     downloadUrl:
-    - url: https://raw.githubusercontent.com/Cyletix/CyIME/main/store/plugins/packages/japanese-0.1.0.xipk
+    - url: https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/plugins/packages/japanese-0.1.0.xipk
       sha256: 5c78571a68d2b0b7fe1c23f0fda83ab39404e50550f2fb1a28c67789219b8941

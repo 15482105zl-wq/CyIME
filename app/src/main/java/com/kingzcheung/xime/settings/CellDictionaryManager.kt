@@ -81,7 +81,8 @@ object CellDictionaryManager {
         if (!canDownload(context)) throw NetworkDenied()
         val bundled = bundledUpdates(context)
         var lastError: IOException? = null
-        for (base in CYIME_STORE_BASE_URLS) {
+        // 词库更新跟上游（boss 定版），不读本仓库。
+        for (base in UPSTREAM_STORE_BASE_URLS) {
             val url = base.removeSuffix("store/") + "app/src/main/assets/" + CellWordUpdates.ASSET
             try {
                 val bytes = downloadBytes(Request.Builder().url(url).build(), CellWordUpdates.MAX_BYTES, "词库更新源暂不可用")

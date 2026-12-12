@@ -1,13 +1,11 @@
 xime_index:
-  # CyIME 自己的方案/插件商店目录（仓库 store/ 目录）。
-  # 上游 ximeiorg/xime-index 的条目都要求 Xime 2.x，CyIME 装不了，已不再使用。
+  # DustOra 自己的方案/插件商店目录（本仓库 store/ 目录）。插件索引与包的
+  # sha256 同源在本仓库，不读上游；模型目录和词库更新另走上游，不在这里配。
   # 可在 xime.custom.yaml 换成自建代理/镜像；下载器逐个尝试，直到成功为止。末尾需要 /。
-  # 按地区排序：国内先用魔搭（scripts/store/sync_modelscope.py 同步），海外先用 jsDelivr/GitHub。
   base_urls:
-    - "https://www.modelscope.cn/models/Cyletix/cyime-model/resolve/master/store/"
-    - "https://cdn.jsdelivr.net/gh/Cyletix/CyIME@main/store/"
-    - "https://fastly.jsdelivr.net/gh/Cyletix/CyIME@main/store/"
-    - "https://raw.githubusercontent.com/Cyletix/CyIME/main/store/"
+    - "https://cdn.jsdelivr.net/gh/15482105zl-wq/DustOra@main/store/"
+    - "https://fastly.jsdelivr.net/gh/15482105zl-wq/DustOra@main/store/"
+    - "https://raw.githubusercontent.com/15482105zl-wq/DustOra/main/store/"
 
 style:
   # 浅色/深色模式的配色，deep 为降级后备

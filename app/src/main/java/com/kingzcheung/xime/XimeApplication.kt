@@ -97,12 +97,12 @@ class XimeApplication : Application(), ImageLoaderFactory {
         com.kingzcheung.xime.update.AppUpdater.init(this)
         com.kingzcheung.xime.ui.theme.VisualStyles.current = SettingsPreferences.getVisualStyle(this)
         com.kingzcheung.xime.ui.theme.KeyShapes.current = SettingsPreferences.getKeyShape(this)
-        com.kingzcheung.xime.ui.theme.IconAppearance.reload(this)
         try {
-            com.kingzcheung.xime.ui.theme.LauncherIcons.apply(this, com.kingzcheung.xime.ui.theme.IconAppearance.effective)
+            // 桌面图标固定一个入口：旧版切换过图标的升级用户，启动时只留默认入口。
+            com.kingzcheung.xime.ui.theme.LauncherIcons.ensureDefaultEntry(this)
         } catch (e: RuntimeException) {
-            // A launcher failure must not prevent typing. The explicit settings action reports it too.
-            FileLogger.e(TAG, "Unable to synchronize launcher icon", e)
+            // A launcher failure must not prevent typing.
+            FileLogger.e(TAG, "Unable to migrate launcher icon", e)
         }
         AppFonts.initialize(this)
 

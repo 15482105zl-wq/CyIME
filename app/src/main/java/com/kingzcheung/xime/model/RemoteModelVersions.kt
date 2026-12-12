@@ -2,7 +2,6 @@ package com.kingzcheung.xime.model
 
 import android.content.Context
 import android.os.SystemClock
-import com.kingzcheung.xime.settings.KeysConfigHelper
 import java.io.File
 
 /**
@@ -63,7 +62,8 @@ internal object RemoteModelVersions {
         val now = SystemClock.elapsedRealtime()
         if (lastFetch != 0L && now - lastFetch < MIN_INTERVAL_MS) return null
         lastFetch = now
-        val text = ModelIndexLoader.fetchIndexText(KeysConfigHelper.loadXimeIndexConfig(context).baseUrls) ?: return null
+        // 模型目录跟上游（boss 定版），不读本仓库 store/models 那份旧拷贝。
+        val text = ModelIndexLoader.fetchIndexText(com.kingzcheung.xime.settings.UPSTREAM_STORE_BASE_URLS) ?: return null
         val models = ModelIndexLoader.parseModelsIndex(text).takeIf { it.isNotEmpty() } ?: return null
         runCatching {
             val file = File(context.filesDir, CACHE)

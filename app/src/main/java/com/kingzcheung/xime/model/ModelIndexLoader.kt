@@ -7,7 +7,7 @@ import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlScalar
-import com.kingzcheung.xime.settings.KeysConfigHelper
+import com.kingzcheung.xime.settings.UPSTREAM_STORE_BASE_URLS
 import com.kingzcheung.xime.util.FileLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,8 +29,8 @@ object ModelIndexLoader {
     private val yaml = Yaml(configuration = YamlConfiguration(strictMode = false))
 
     suspend fun loadFromRemote(context: Context): List<ModelInfo> = withContext(Dispatchers.IO) {
-        val cfg = KeysConfigHelper.loadXimeIndexConfig(context)
-        val baseUrls = cfg.baseUrls
+        // 模型目录跟上游（boss 定版），不读本仓库 store/models 那份旧拷贝。
+        val baseUrls = UPSTREAM_STORE_BASE_URLS
 
         FileLogger.i(TAG, "Loading model index from ${baseUrls.size} mirrors")
         fetchIndexText(baseUrls)?.let(::parseModelsIndex).orEmpty()
