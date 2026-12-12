@@ -328,14 +328,14 @@ class SpaceVoiceHoldHintTest {
     @Test fun `right pill says send with the paper plane when the field can send, newline otherwise`() {
         setPanelOnly()
         rule.mainClock.autoAdvance = false
-        lock.holding = true
+        rule.runOnIdle { lock.holding = true }
         rule.mainClock.advanceTimeBy(300L)
         onNodeWithTextSafe("换行")
         rule.onNodeWithTag("space-voice-hold-release-hint").assertTextEquals("松手结束")
-        rightIsSend = true
+        rule.runOnIdle { rightIsSend = true }
         rule.mainClock.advanceTimeBy(300L)
         onNodeWithTextSafe("发送")
-        lock.holding = false
+        rule.runOnIdle { lock.holding = false }
         settle()
     }
 
@@ -347,21 +347,20 @@ class SpaceVoiceHoldHintTest {
         setPanelOnly()
         rule.mainClock.autoAdvance = false
         // 没按住过（工具栏点按结束那条路）：识别中不自己冒出来。
-        recognizing = true
+        rule.runOnIdle { recognizing = true }
         rule.mainClock.advanceTimeBy(300L)
         rule.onNodeWithTag("space-voice-hold-recognizing").assertDoesNotExist()
-        recognizing = false
+        rule.runOnIdle { recognizing = false }
         rule.mainClock.advanceTimeBy(300L)
         // 按住说话，松手后结果还没回来：识别中。
-        lock.holding = true
+        rule.runOnIdle { lock.holding = true }
         rule.mainClock.advanceTimeBy(300L)
         rule.onNodeWithTag("space-voice-hold-retract").assertExists()
-        lock.holding = false
-        recognizing = true
+        rule.runOnIdle { lock.holding = false; recognizing = true }
         rule.mainClock.advanceTimeBy(300L)
         rule.onNodeWithTag("space-voice-hold-recognizing").assertExists()
         // 结果上屏或出错：识别中消失，面板收起。
-        recognizing = false
+        rule.runOnIdle { recognizing = false }
         settle()
         rule.onNodeWithTag("space-voice-hold-recognizing").assertDoesNotExist()
         rule.onNodeWithTag("space-voice-hold-panel").assertDoesNotExist()
@@ -370,17 +369,16 @@ class SpaceVoiceHoldHintTest {
     @Test fun `recognizing gives the keyboard back after about a second and a half`() {
         setPanelOnly()
         rule.mainClock.autoAdvance = false
-        lock.holding = true
+        rule.runOnIdle { lock.holding = true }
         rule.mainClock.advanceTimeBy(300L)
-        lock.holding = false
-        recognizing = true
+        rule.runOnIdle { lock.holding = false; recognizing = true }
         rule.mainClock.advanceTimeBy(300L)
         rule.onNodeWithTag("space-voice-hold-recognizing").assertExists()
         // 结果一直不回来：约 1.5 秒后先收面板，不卡住（发送照旧等结果上屏后执行）。
         rule.mainClock.advanceTimeBy(1600L)
         rule.mainClock.advanceTimeBy(300L)
         rule.onNodeWithTag("space-voice-hold-recognizing").assertDoesNotExist()
-        recognizing = false
+        rule.runOnIdle { recognizing = false }
         settle()
     }
 
