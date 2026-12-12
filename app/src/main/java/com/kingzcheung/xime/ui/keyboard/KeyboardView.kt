@@ -242,6 +242,8 @@ fun KeyboardView(
     glideRimePreview: State<RimeProcessResult?> = remember { mutableStateOf(null) },
     glideEnglishPreview: State<GlideEnglishPreview?> = remember { mutableStateOf(null) },
     voiceAmplitudeState: State<Float> = remember { mutableFloatStateOf(0f) },
+    /** 松手后识别还没出结果（结果上屏或出错后变回 false）：按住说话面板转“识别中…”收尾态。 */
+    voiceRecognizingState: State<Boolean> = remember { mutableStateOf(false) },
     voiceSpectrumState: State<FloatArray> = remember { mutableStateOf(FloatArray(16)) },
     /**
      * 非按键交互（符号/表情面板、菜单栏、候选栏按钮等）的振动钩子。
@@ -3069,11 +3071,12 @@ fun KeyboardView(
                     }
                 }
             }
-            // 按住说话的面板（豆包式，2026-12-10 精简改版）：顶部音量波形 + 撤回/换行两个大按钮 + 松手结束。
-            // 最上面一层，不接触摸、不占布局；手指已经按在空格上，手势照旧由空格键自己算。
+            // 按住说话的面板（2026-12-13 重做，boss 已批模板）：实底盖键盘、圆弧从空格生长、居中波形、
+            // 左右药丸滑入才亮、松手后“识别中…”收尾。最上面一层，不接触摸、不占布局；手势照旧由空格键自己算。
             SpaceVoiceHoldPanel(spaceVoiceLock, accentColor, keyBgColor, candidateTextColor, state.isDarkTheme,
                 modifier = Modifier.matchParentSize().zIndex(30f),
-                rightIsSend = callbacks.voiceHoldRightIsSend?.invoke() ?: false)
+                rightIsSend = callbacks.voiceHoldRightIsSend?.invoke() ?: false,
+                recognizing = voiceRecognizingState.value)
             }
             // 横条和快捷按钮共用卡片底部，系统导航区仍由宿主避让。
             if (state.bottomRowDp > 0) {

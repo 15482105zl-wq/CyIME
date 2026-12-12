@@ -371,6 +371,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     internal val glideEnglishPreview = mutableStateOf<com.kingzcheung.xime.ui.keyboard.GlideEnglishPreview?>(null)
     private val clipboardItemsState = mutableStateOf<List<com.kingzcheung.xime.clipboard.ClipboardItem>>(emptyList())
     private val voiceAmplitudeState = mutableFloatStateOf(0f)
+    /** 松手后识别还没出结果：结束会话时置 true，最终结果上屏或出错（onVoiceComplete）时清掉。按住说话面板靠它显示“识别中…”收尾态。 */
+    private val voiceRecognizingState = mutableStateOf(false)
     private val voiceSpectrumState = mutableStateOf(FloatArray(16))
     /** 实体键盘 Caps Lock 状态，按键事件到达即更新，供收起栏显示 ⇪。 */
     private val hardwareCapsLockState = mutableStateOf(false)
@@ -1077,9 +1079,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         onStateChanged = { newState -> uiState.value = newState },
         getState = { uiState.value },
         getInputConnection = { voiceTarget.connection() },
-        // 松手即收面板、恢复键盘（体验不变）；发送/换行不在这里执行，等最终结果上屏。
+        // 松手即恢复键盘（面板转“识别中…”收尾态）；发送/换行不在这里执行，等最终结果上屏。
         onRecordingStopped = { restoreAfterVoiceFinish() },
         onVoiceComplete = { recognized ->
+            // 结果上屏或出错：面板的“识别中…”收尾态到此结束。
+            voiceRecognizingState.value = false
             val action = pendingVoiceAction
             pendingVoiceAction = null
             action?.invoke()
@@ -1101,6 +1105,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         onSessionStart = {
             // 上一次滑右的发送还没等到最终结果就又开始说话：作废，不带到这次。
             voiceSendOrNewlineAfterFinish = false
+            voiceRecognizingState.value = false
             voiceTarget.begin()
         },
     )
@@ -1138,7 +1143,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
      */
     internal fun endVoiceSession() {
         // 已经要求收尾：收尾期间点了发送也不再接着听（连续语音只接被发送打断的那句）。
-        if (uiState.value.isVoiceMode || voiceRecordingStarted) voiceEnding = true
+        if (uiState.value.isVoiceMode || voiceRecordingStarted) {
+            voiceEnding = true
+            // 松手到结果上屏之间面板显示“识别中…”；没内容可等时 finishRecognition 同步走 onVoiceComplete 清掉，不闪。
+            voiceRecognizingState.value = true
+        }
         voiceRecognitionHandler.cancelPreStart()
         voiceRecognitionHandler.finishRecognition()
     }
@@ -1146,6 +1155,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     /** 按住空格说话上滑取消：停麦，撤掉这次已经写进输入框的字，迟到的识别结果也不再写。 */
     internal fun cancelVoiceSession() {
         voiceSendOrNewlineAfterFinish = false
+        voiceRecognizingState.value = false
         voiceRecognitionHandler.discardSession()
         voiceRecognitionHandler.cancelPreStart()
         restoreAfterVoiceFinish()
@@ -3616,6 +3626,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                                 glideRimePreview = glideRimePreview,
                                 glideEnglishPreview = glideEnglishPreview,
                                 voiceAmplitudeState = this@XimeInputMethodService.voiceAmplitudeState,
+                                voiceRecognizingState = this@XimeInputMethodService.voiceRecognizingState,
                                 voiceSpectrumState = this@XimeInputMethodService.voiceSpectrumState,
                                 callbacks = callbacks,
                                 inlineSuggestions = if (settingsPreviewEditor) emptyList() else inlineSuggestionManager?.suggestions.orEmpty(),

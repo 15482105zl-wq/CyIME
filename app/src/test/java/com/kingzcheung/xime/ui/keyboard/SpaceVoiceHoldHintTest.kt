@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -304,6 +305,83 @@ class SpaceVoiceHoldHintTest {
         rule.onNodeWithTag("space").performTouchInput { up() }
         settle()
         assertTrue("the middle without cancel just ends\n${state()}", !listening && !cancelled && !lock.locked)
+    }
+
+    // ---- 面板重做（2026-12-13，boss 已批模板）：右药丸发送/换行、识别中收尾态 ----
+    private var recognizing by mutableStateOf(false)
+    private var rightIsSend by mutableStateOf(false)
+
+    private fun setPanelOnly() {
+        recognizing = false
+        rightIsSend = false
+        lock.holding = false
+        lock.holdAction = 0
+        rule.setContent {
+            Box(Modifier.size(360.dp, 300.dp)) {
+                SpaceVoiceHoldPanel(lock, Color.Blue, Color.White, Color.Black, false,
+                    rightIsSend = rightIsSend, recognizing = recognizing,
+                    modifier = Modifier.matchParentSize())
+            }
+        }
+    }
+
+    @Test fun `right pill says send with the paper plane when the field can send, newline otherwise`() {
+        setPanelOnly()
+        rule.mainClock.autoAdvance = false
+        lock.holding = true
+        rule.mainClock.advanceTimeBy(300L)
+        onNodeWithTextSafe("换行")
+        rule.onNodeWithTag("space-voice-hold-release-hint").assertTextEquals("松手结束")
+        rightIsSend = true
+        rule.mainClock.advanceTimeBy(300L)
+        onNodeWithTextSafe("发送")
+        lock.holding = false
+        settle()
+    }
+
+    private fun onNodeWithTextSafe(text: String) {
+        rule.onNodeWithText(text, useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun `recognizing shows after release until the result lands, and never on its own`() {
+        setPanelOnly()
+        rule.mainClock.autoAdvance = false
+        // 没按住过（工具栏点按结束那条路）：识别中不自己冒出来。
+        recognizing = true
+        rule.mainClock.advanceTimeBy(300L)
+        rule.onNodeWithTag("space-voice-hold-recognizing").assertDoesNotExist()
+        recognizing = false
+        rule.mainClock.advanceTimeBy(300L)
+        // 按住说话，松手后结果还没回来：识别中。
+        lock.holding = true
+        rule.mainClock.advanceTimeBy(300L)
+        rule.onNodeWithTag("space-voice-hold-retract").assertExists()
+        lock.holding = false
+        recognizing = true
+        rule.mainClock.advanceTimeBy(300L)
+        rule.onNodeWithTag("space-voice-hold-recognizing").assertExists()
+        // 结果上屏或出错：识别中消失，面板收起。
+        recognizing = false
+        settle()
+        rule.onNodeWithTag("space-voice-hold-recognizing").assertDoesNotExist()
+        rule.onNodeWithTag("space-voice-hold-panel").assertDoesNotExist()
+    }
+
+    @Test fun `recognizing gives the keyboard back after about a second and a half`() {
+        setPanelOnly()
+        rule.mainClock.autoAdvance = false
+        lock.holding = true
+        rule.mainClock.advanceTimeBy(300L)
+        lock.holding = false
+        recognizing = true
+        rule.mainClock.advanceTimeBy(300L)
+        rule.onNodeWithTag("space-voice-hold-recognizing").assertExists()
+        // 结果一直不回来：约 1.5 秒后先收面板，不卡住（发送照旧等结果上屏后执行）。
+        rule.mainClock.advanceTimeBy(1600L)
+        rule.mainClock.advanceTimeBy(300L)
+        rule.onNodeWithTag("space-voice-hold-recognizing").assertDoesNotExist()
+        recognizing = false
+        settle()
     }
 
     @Test fun `no lock button and no lock when the microphone did not start`() {

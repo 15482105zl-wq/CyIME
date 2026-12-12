@@ -309,17 +309,14 @@ fun SpaceKeyButton(
                             lastX = change.position.x
                             val dy = change.position.y - lastY
                             lastY = change.position.y
-                            // 按住说话滑到两边大按钮（豆包式面板）：手指在空格顶边以上、滑出空格左右边，
-                            // 就到那边的按钮（左撤回、右发送/换行）；中间直上是取消，两边按钮优先。
+                            // 按住说话滑到两边药丸（面板重做，boss 2026-12-13 已批模板）：按手指相对空格中心
+                            // 的角度和距离判，左右各约 35° 外算滑到那一边（左撤回、右发送/换行），
+                            // 和面板上圆弧、药丸的位置一致；中间直上是取消，两边药丸优先。
                             // 右“发送或换行”走 onVoiceHoldNewline（松手结算处）；锁状态机保留，但不再从右按钮进入。
                             if (startedVoice && voiceLock != null) {
                                 val inRoot = Offset(spaceOrigin[0] + change.position.x, spaceOrigin[1] + change.position.y)
-                                val action = when {
-                                    inRoot.y >= voiceLock.space.top -> 0
-                                    inRoot.x < voiceLock.space.left -> -1
-                                    inRoot.x > voiceLock.space.right -> 1
-                                    else -> 0
-                                }
+                                val action = spaceVoiceHoldAction(voiceLock.space.center, inRoot,
+                                    minDistance = 36.dp.toPx(), minUp = 24.dp.toPx())
                                 if (action != voiceLock.holdAction) {
                                     voiceLock.holdAction = action
                                     if (action != 0) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)

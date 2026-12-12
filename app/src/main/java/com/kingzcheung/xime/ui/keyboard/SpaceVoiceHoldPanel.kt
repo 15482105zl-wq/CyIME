@@ -1,21 +1,32 @@
 package com.kingzcheung.xime.ui.keyboard
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -23,23 +34,35 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
 
 /**
- * 按住说话的面板（豆包式，2026-12-10 精简改版；设计板第 2 帧；boss 2026-12-11 11:24 定右按钮为“发送或换行”，取代 19:41 的“锁定”）：
- * 顶部是跟随音量的波形，中间是两个大按钮——左“撤回输入”、右“发送”或“换行”（按输入框的回车动作定），下面居中写提示（滑到哪边就写哪边的松手提示）。
- * 面板盖住键区、不接触摸：手指已经按在空格上，手势照旧由空格键自己算（滑到哪边按钮、松手结算）；
- * 右边松手走 onVoiceHoldNewline：结束本次语音，最终结果上屏后，输入框动作是发送、前往、搜索就执行它，否则补一个换行。左撤回不动。
- * 锁状态机保留，但不再从右按钮进入。
+ * 按住说话的面板（2026-12-13 重做，Cloud 方案、boss 已批模板）：
+ * 整块实底盖住键盘、颜色跟随主题；圆弧从空格位置生长淡入，波形居中（约 15 根圆头竖条、主题强调色、
+ * 高度跟随实时音量），两个小药丸贴着圆弧排布——左“撤回输入”、右“发送”（纸飞机）或“换行”（回车，
+ * 按输入框的回车动作定，和松手结算同一规则）；药丸默认较暗，手指滑进去才亮（右边强调色、左边淡红色、
+ * 轻微放大回弹、字色变亮，触感在空格手势进入亮区时震一次）；底部提示渐变切换松手结束/撤回/发送/换行。
+ * 松手后到识别结果上屏（或出错）之间显示“识别中…”收尾态，最多约 1.5 秒，不卡住。
  *
- * 两个按钮是滑过去松手触发，不是点按：按住说话时手指本来就在空格上，点按够不着。
- * 滑到按钮上时按钮高亮（强调色填满），松手按它结算；中间直上是取消，按钮优先。
+ * 面板不接触摸：手指已经按在空格上，手势照旧由空格键自己算（按相对空格中心的角度和距离判滑到哪边、
+ * 松手结算）；右边松手走 onVoiceHoldNewline，最终结果上屏后才发送或换行。锁状态机保留，不再从右按钮进入。
+ * 全部 animate*AsState，没有无限动画。
  */
 @Composable
 internal fun SpaceVoiceHoldPanel(
@@ -48,100 +71,202 @@ internal fun SpaceVoiceHoldPanel(
     surface: Color,
     textColor: Color,
     isDark: Boolean,
-    /** 右边大按钮是不是“发送”（和松手结算同一规则）：输入框动作是发送、前往、搜索时 true，否则写“换行”。 */
+    /** 右边药丸是不是“发送”（和松手结算同一规则）：输入框动作是发送、前往、搜索时 true，否则写“换行”。 */
     rightIsSend: Boolean = false,
+    /** 松手后识别还没出结果（结果上屏或出错后变回 false）：面板转“识别中…”收尾态。只在刚按住说话松手时出现。 */
+    recognizing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     if (state == null) return
-    // 入场要柔和：整块盖住键区的面板 140ms 淡入看着像“啪”地弹出来，改成 220ms 淡入 + 内容轻微上浮回正；
-    // 退出 160ms 淡出，不生硬消失。只动出现/消失动画，面板内容、按钮和手势逻辑不动。
-    val shown by animateFloatAsState(if (state.holding) 1f else 0f,
-        if (state.holding) tween(220, easing = FastOutSlowInEasing) else tween(160, easing = FastOutSlowInEasing),
+    val holding = state.holding
+    // 识别中只接按住说话的松手：工具栏点按结束等别的路径不把面板叫出来。
+    var wasHolding by remember { mutableStateOf(false) }
+    var recognizingTimedOut by remember { mutableStateOf(false) }
+    LaunchedEffect(holding) {
+        if (holding) {
+            wasHolding = true
+            recognizingTimedOut = false
+        }
+    }
+    val recognizingShown = recognizing && !holding && wasHolding && !recognizingTimedOut
+    LaunchedEffect(recognizingShown) {
+        if (recognizingShown) {
+            delay(SPACE_VOICE_RECOGNIZING_MAX_MS)
+            recognizingTimedOut = true
+        }
+    }
+    LaunchedEffect(recognizing, holding) {
+        if (!recognizing && !holding) wasHolding = false
+    }
+    val visible = holding || recognizingShown
+    // 入场约 200ms 淡入，退出 160ms 淡出；实底盖住键盘，不再半透明（淡入淡出过程除外）。
+    val shown by animateFloatAsState(if (visible) 1f else 0f,
+        if (visible) tween(200, easing = FastOutSlowInEasing) else tween(160, easing = FastOutSlowInEasing),
         label = "voiceHoldPanelShown")
-    if (!state.holding && shown <= 0.01f) return
+    if (!visible && shown <= 0.01f) return
+    // 圆弧从空格位置生长：半径和张角一起长到满，约 200ms。
+    val arcProgress by animateFloatAsState(if (holding) 1f else 0f,
+        tween(200, easing = FastOutSlowInEasing), label = "voiceHoldArc")
     val density = LocalDensity.current
-    val risePx = with(density) { 12.dp.toPx() }
-    Box(modifier.then(Modifier.fillMaxSize().zIndex(30f)
-        .background(surface.copy(alpha = 0.88f * shown))
+    var panelOrigin by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(modifier.then(Modifier.fillMaxSize().zIndex(30f)
+        .onGloballyPositioned {
+            val origin = it.boundsInRoot().topLeft
+            if (origin != panelOrigin) panelOrigin = origin
+        }
+        .background(surface)
         .graphicsLayer { alpha = shown }
-        .testTag("space-voice-hold-panel")),
-        contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.fillMaxSize()
-            .graphicsLayer {
-                val settle = 0.97f + 0.03f * shown
-                scaleX = settle
-                scaleY = settle
-                translationY = (1f - shown) * risePx
-            },
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(20.dp))
-            // 顶部音量波形：30 根竖条，中部高、两端矮，高度跟随实时音量。
-            VoiceHoldWaveform(Modifier.testTag("space-voice-hold-waveform"))
-            Spacer(Modifier.weight(1f))
-            // 两个大按钮：各占一半宽，贴左右边缘，分别向外倾斜 5°。
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                HoldActionButton("撤回输入", armed = state.holdAction == -1, tiltDegrees = -5f,
-                    accent = accent, textColor = textColor, isDark = isDark,
-                    modifier = Modifier.weight(1f).testTag("space-voice-hold-retract"))
-                HoldActionButton(if (rightIsSend) "发送" else "换行", armed = state.holdAction == 1, tiltDegrees = 5f,
-                    accent = accent, textColor = textColor, isDark = isDark,
-                    modifier = Modifier.weight(1f).testTag("space-voice-hold-lock"))
+        .testTag("space-voice-hold-panel"))) {
+        val panelW = maxWidth
+        val panelH = maxHeight
+        // 空格中心换算到面板坐标：圆弧和药丸都以它为圆心；还没量到时退回面板底部中央。
+        val centerX: Dp
+        val centerY: Dp
+        if (state.space.width > 0f) {
+            centerX = with(density) { (state.space.center.x - panelOrigin.x).toDp() }
+            centerY = with(density) { (state.space.center.y - panelOrigin.y).toDp() }
+        } else {
+            centerX = panelW / 2f
+            centerY = panelH - 32.dp
+        }
+        val radius = min(panelW.value * 0.46f, panelH.value * 0.46f).dp
+        // 药丸贴在圆弧上、偏离竖直方向约 50°：手指滑向药丸时先过 35° 判定线，亮起来再到位。
+        val pillDx = (radius.value * sin(Math.toRadians(50.0))).toFloat().dp
+        val pillDy = (radius.value * cos(Math.toRadians(50.0))).toFloat().dp
+        val pillY = centerY - pillDy - PILL_HEIGHT / 2f
+        Box(Modifier.fillMaxSize().drawBehind {
+            val center = Offset(centerX.toPx(), centerY.toPx())
+            val r = radius.toPx() * (0.55f + 0.45f * arcProgress)
+            if (r > 0f && arcProgress > 0.01f) {
+                drawArc(
+                    color = accent.copy(alpha = 0.45f * shown),
+                    startAngle = -90f - 65f * arcProgress,
+                    sweepAngle = 130f * arcProgress,
+                    useCenter = false,
+                    topLeft = center - Offset(r, r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+                )
             }
-            Spacer(Modifier.height(22.dp))
-            Text(when (state.holdAction) {
-                -1 -> "松手撤回"
-                1 -> if (rightIsSend) "松手发送" else "松手换行"
-                else -> "松手结束"
-            }, color = if (isDark) Color(0xFF9AA3AD) else Color(0xFF8B939E),
-                fontSize = 15.sp, lineHeight = (15 * 1.2f).sp,
-                modifier = Modifier.testTag("space-voice-hold-release-hint"))
-            Spacer(Modifier.weight(1f))
+        }) {
+            Crossfade(targetState = recognizingShown, animationSpec = tween(160), label = "voiceHoldRecognizing") { rec ->
+                if (rec) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        Text("识别中…", color = textColor.copy(alpha = 0.85f),
+                            fontSize = 17.sp, lineHeight = (17 * 1.2f).sp,
+                            modifier = Modifier.offset(y = panelH * 0.36f)
+                                .testTag("space-voice-hold-recognizing"))
+                    }
+                } else {
+                    Box(Modifier.fillMaxSize()) {
+                        // 居中波形：15 根圆头竖条，主题强调色，高度跟随实时音量。
+                        VoiceHoldWaveform(accent,
+                            Modifier.offset(x = (panelW - WAVE_WIDTH) / 2f, y = panelH * 0.26f - WAVE_HEIGHT / 2f)
+                                .testTag("space-voice-hold-waveform"))
+                        HoldPill("撤回输入", icon = null, armed = state.holdAction == -1, retract = true,
+                            accent = accent, surface = surface, textColor = textColor, isDark = isDark,
+                            modifier = Modifier.offset(
+                                x = (centerX - pillDx - PILL_WIDTH / 2f).coerceIn(4.dp, maxOf(4.dp, panelW - PILL_WIDTH - 4.dp)),
+                                y = pillY).testTag("space-voice-hold-retract"))
+                        HoldPill(if (rightIsSend) "发送" else "换行",
+                            icon = if (rightIsSend) Icons.AutoMirrored.Filled.Send
+                                else Icons.AutoMirrored.Filled.KeyboardReturn,
+                            armed = state.holdAction == 1, retract = false,
+                            accent = accent, surface = surface, textColor = textColor, isDark = isDark,
+                            modifier = Modifier.offset(
+                                x = (centerX + pillDx - PILL_WIDTH / 2f).coerceIn(4.dp, maxOf(4.dp, panelW - PILL_WIDTH - 4.dp)),
+                                y = pillY).testTag("space-voice-hold-lock"))
+                        // 底部提示：滑到哪边就写哪边的松手提示，渐变切换；到位时字色变亮。
+                        val hint = when (state.holdAction) {
+                            -1 -> "松手撤回"
+                            1 -> if (rightIsSend) "松手发送" else "松手换行"
+                            else -> "松手结束"
+                        }
+                        val hintColor by animateColorAsState(
+                            if (state.holdAction != 0) textColor.copy(alpha = 0.92f)
+                            else textColor.copy(alpha = 0.55f),
+                            tween(140), label = "voiceHoldHintColor")
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            Crossfade(targetState = hint, animationSpec = tween(160), label = "voiceHoldHint") { text ->
+                                Text(text, color = hintColor,
+                                    fontSize = 15.sp, lineHeight = (15 * 1.2f).sp,
+                                    modifier = Modifier.offset(y = maxOf(centerY - 58.dp, pillY + PILL_HEIGHT + 16.dp))
+                                        .testTag("space-voice-hold-release-hint"))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-/** 两个大按钮共用的样子：半透明蓝灰底、深色大字；滑到时强调色填满、白字。 */
+private val PILL_WIDTH = 108.dp
+private val PILL_HEIGHT = 40.dp
+private val WAVE_WIDTH = 170.dp
+private val WAVE_HEIGHT = 56.dp
+/** “识别中…”收尾态最多显示多久：结果再慢也先把键盘还给用户，发送照旧等结果上屏后执行。 */
+private const val SPACE_VOICE_RECOGNIZING_MAX_MS = 1500L
+
+/** 两个药丸共用的样子：默认较暗（主题底色上淡淡一层、字色压暗）；滑进去才亮并轻微放大回弹。 */
 @Composable
-private fun HoldActionButton(
+private fun HoldPill(
     label: String,
+    icon: ImageVector?,
     armed: Boolean,
-    tiltDegrees: Float,
+    retract: Boolean,
     accent: Color,
+    surface: Color,
     textColor: Color,
     isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val idleBg = if (isDark) Color(0xFF46586A).copy(alpha = 0.6f) else Color(0xFFA8C4DB).copy(alpha = 0.55f)
-    val shape = if (tiltDegrees < 0) RoundedCornerShape(topStart = 0.dp, topEnd = 44.dp, bottomEnd = 44.dp, bottomStart = 0.dp)
-        else RoundedCornerShape(topStart = 44.dp, topEnd = 0.dp, bottomEnd = 0.dp, bottomStart = 44.dp)
-    Box(modifier.then(Modifier.height(86.dp)
-        .graphicsLayer { rotationZ = tiltDegrees }
-        .background(if (armed) accent else idleBg, shape)),
+    val idleBg = lerp(surface, textColor, if (isDark) 0.14f else 0.08f)
+    val armedBg = if (retract) {
+        if (isDark) Color(0xFF8F3A36) else Color(0xFFF6D5D2)
+    } else accent
+    val bg by animateColorAsState(if (armed) armedBg else idleBg, tween(140), label = "voiceHoldPillBg")
+    val fg by animateColorAsState(
+        when {
+            !armed -> textColor.copy(alpha = 0.6f)
+            retract -> if (isDark) Color(0xFFFFD9D6) else Color(0xFFB3261E)
+            else -> Color.White
+        }, tween(140), label = "voiceHoldPillFg")
+    val scale by animateFloatAsState(if (armed) 1.12f else 1f,
+        spring(dampingRatio = 0.45f, stiffness = 600f), label = "voiceHoldPillScale")
+    Box(modifier.then(Modifier.size(PILL_WIDTH, PILL_HEIGHT)
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .background(bg, RoundedCornerShape(50))),
         contentAlignment = Alignment.Center) {
-        Text(label, color = if (armed) Color.White else textColor,
-            fontSize = 20.sp, lineHeight = (20 * 1.2f).sp, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(label, color = fg, fontSize = 16.sp, lineHeight = (16 * 1.2f).sp, maxLines = 1)
+        }
     }
 }
 
-/** 顶部音量波形：30 根竖条，蓝绿到蓝渐变，中部最高、两端渐矮；高度跟随实时音量（没声时停在 30% 高，不用无限动画，免得测试里时钟等不到空闲）。 */
-private val VOICE_WAVE_BASE = listOf(7, 10, 13, 10, 15, 18, 13, 20, 16, 22, 18, 24, 20, 26, 22, 20, 25, 19, 23, 17, 21, 15, 19, 13, 16, 11, 14, 9, 11, 8)
+/** 居中音量波形：15 根圆头竖条，中部高、两端矮，主题强调色；高度跟随实时音量（没声时停在 30% 高，不用无限动画，免得测试里时钟等不到空闲）。 */
+private val VOICE_WAVE_BASE = listOf(10, 16, 24, 18, 30, 38, 28, 42, 34, 44, 32, 40, 26, 18, 12)
 
 @Composable
-private fun VoiceHoldWaveform(modifier: Modifier = Modifier) {
+private fun VoiceHoldWaveform(accent: Color, modifier: Modifier = Modifier) {
     val levelSource = LocalKeyGapLightVoice.current
-    Box(modifier.then(Modifier.fillMaxWidth().height(52.dp).drawBehind {
-        val barW = 4.dp.toPx()
-        val gap = 4.5.dp.toPx()
+    Box(modifier.then(Modifier.size(WAVE_WIDTH, WAVE_HEIGHT).drawBehind {
+        val barW = 5.dp.toPx()
+        val gap = 6.5.dp.toPx()
         val count = VOICE_WAVE_BASE.size
         val totalW = count * barW + (count - 1) * gap
         val startX = (size.width - totalW) / 2f
         val level = (levelSource?.invoke() ?: 0f).coerceIn(0f, 1f)
         VOICE_WAVE_BASE.forEachIndexed { i, base ->
-            val barH = (base * 1.45f * (0.3f + 0.7f * level)).dp.toPx().coerceAtLeast(2.dp.toPx())
+            val barH = (base * (0.3f + 0.7f * level)).dp.toPx().coerceAtLeast(3.dp.toPx())
             val x = startX + i * (barW + gap)
             val y = (size.height - barH) / 2f
             drawRoundRect(
-                color = lerp(Color(0xFF22B8D8), Color(0xFF2F7FE0), i / (count - 1).toFloat()),
+                color = accent,
                 topLeft = Offset(x, y), size = Size(barW, barH),
                 cornerRadius = CornerRadius(barW / 2f, barW / 2f))
         }

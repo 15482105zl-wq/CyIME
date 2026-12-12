@@ -38,6 +38,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.tan
 
 /**
  * 按住空格说话，滑到左右任意一把浮起来的锁上松手 = 锁定：手指离开也一直听，点一下空格结束并上屏
@@ -160,6 +163,24 @@ internal const val SPACE_VOICE_LOCK_ICON_LIFT = 0.06f
  */
 internal fun spaceVoiceCancelArmed(lockArmed: Boolean, yInKey: Float, keyHeight: Float, onCancelButton: Boolean = false): Boolean =
     !lockArmed && (yInKey < -keyHeight || onCancelButton)
+
+/** 按住说话滑到左右药丸的判定半角：手指相对空格中心偏离竖直方向超过这个角度才算滑到那一边（Cloud 2026-12-13 面板重做，boss 已批模板）。 */
+private val SPACE_VOICE_HOLD_TAN = tan(Math.toRadians(35.0)).toFloat()
+
+/**
+ * 按住说话手指滑到哪边：-1 左“撤回输入”、1 右“发送/换行”、0 都不在。
+ * 按手指相对空格中心的角度和距离判，和面板上圆弧、药丸的位置一致：偏离竖直方向超过约 35° 算滑到那一边，
+ * 中间直上不算（留给上滑取消）。离中心太近（[minDistance] 以内）不算，手指刚按上空格时的抖动不触发；
+ * 还没高过空格多少（[minUp] 以内）也不算，沿着底排横滑不会误触。
+ */
+internal fun spaceVoiceHoldAction(center: Offset, finger: Offset, minDistance: Float, minUp: Float): Int {
+    val dx = finger.x - center.x
+    val up = center.y - finger.y
+    if (up < minUp) return 0
+    if (hypot(dx, up) < minDistance) return 0
+    if (abs(dx) <= up * SPACE_VOICE_HOLD_TAN) return 0
+    return if (dx < 0f) -1 else 1
+}
 
 /** 到位时按钮往手指那边吸多少（像素，最多 [max]）。 */
 internal fun spaceVoiceLockPull(center: Offset, finger: Offset, max: Float): Offset {
